@@ -13,10 +13,11 @@ it in one folder, check that nothing is in it that must not be, write the manife
 makeappx. The Store signs the package it receives, so an upload needs no signature. A package for a test on this machine does:
 set RFIDGEAR_SIGN_PFX and RFIDGEAR_SIGN_PASSWORD and pass -Sign (Make-StorePackage.bat asks for the two and does all of this).
 
-The identity (name, publisher) is in store-identity.json. With the placeholders in it, the package is named -test.msix and the
+The identity (name, publisher) is in store-identity.json: the package that is built from it is the one to upload. With -TestIdentity,
+or while the placeholders are still in the file, the package has the identity Placeholder.RFiDGear, is named -test.msix and the
 script says that it cannot be uploaded. Windows refuses a signed package whose publisher is not the subject of the certificate: a
-test package takes the publisher from the certificate that signs it, and a package with a real identity has to match it (the
-certificate is looked at, and refused if it does not match, before anything is built).
+test package takes the publisher from the certificate that signs it, and a package with the identity of the file has to match it
+(the certificate is looked at, and refused if it does not match, before anything is built).
 
 .PARAMETER OutputFolder
 Where the package is written. Default: RFiDGear.Store\bin\package.
@@ -24,6 +25,11 @@ Where the package is written. Default: RFiDGear.Store\bin\package.
 .PARAMETER Sign
 Signs the package with the certificate of RFIDGEAR_SIGN_PFX (password in RFIDGEAR_SIGN_PASSWORD), so that it can be installed on a
 PC that trusts the certificate. The Store does not need a signature.
+
+.PARAMETER TestIdentity
+Makes a package for a test on this machine, whatever store-identity.json says: the identity is Placeholder.RFiDGear (another package
+family than the app of the Store, so the two never replace each other on a PC), the publisher is taken from the certificate of
+-Sign, so that any certificate can sign it, and the package is named -test.msix. It cannot be uploaded to the Store.
 
 .PARAMETER PassThru
 Hands back the file of the package (a FileInfo) as the last thing it writes, so that a caller uses the package that this run made
@@ -42,6 +48,7 @@ The time stamp server for -Sign.
 param(
     [string]$OutputFolder,
     [switch]$Sign,
+    [switch]$TestIdentity,
     [switch]$PassThru,
     [string]$MakeAppx,
     [string]$SignTool,
@@ -183,6 +190,13 @@ function Assert-StageLayout {
 
 $identity = Get-StoreIdentity
 $version = Get-StoreVersion
+
+# A package for a test on this machine has the test identity, whatever the file says: the publisher in the file is one that a
+# certificate of one's own cannot have as its subject, and the package must not be the app of the Store on that PC.
+if ($TestIdentity) {
+    $identity = [pscustomobject]@{ name = $StoreTestIdentityName; publisher = 'CN=Placeholder'; publisherDisplayName = 'Placeholder' }
+}
+
 $isPlaceholder = $identity.name -like 'Placeholder.*'
 
 # With -Sign the certificate is looked at before anything is built: a wrong password or a certificate that is not valid would
@@ -220,7 +234,7 @@ if ($Sign) {
             $publisherDisplayName = $certificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false)
         }
         elseif ($identity.publisher -ne $certificate.Subject) {
-            throw "The publisher of the package ('$($identity.publisher)', from store-identity.json) is not the subject of the certificate ('$($certificate.Subject)'): Windows refuses a package whose signature has another subject. The Store signs a package that is uploaded, so sign only a package for a test, with a certificate whose subject is the publisher of Partner Center."
+            throw "The publisher of the package ('$($identity.publisher)', from store-identity.json) is not the subject of the certificate ('$($certificate.Subject)'): Windows refuses a package whose signature has another subject. The Store signs a package that is uploaded, so sign only a package for a test, with a certificate whose subject is the publisher of Partner Center, or pass -TestIdentity to make a package for a test that any certificate can sign."
         }
     }
     finally {
@@ -357,7 +371,7 @@ Write-Output "Package: $($info.FullName)"
 Write-Output ("Size: {0:N1} MB, version {1}, SHA-256 {2}" -f ($info.Length / 1MB), $version, (Get-FileSha256 $package))
 
 if ($isPlaceholder) {
-    Write-Warning 'store-identity.json still has the placeholders: this package is for a test on this machine and cannot be uploaded to the Store.'
+    Write-Warning 'This package has the placeholder identity (-TestIdentity, or the placeholders are still in store-identity.json): it is for a test on this machine and cannot be uploaded to the Store.'
 }
 
 if ($PassThru) {

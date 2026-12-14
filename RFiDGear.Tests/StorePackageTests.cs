@@ -219,6 +219,26 @@ namespace RFiDGear.Tests
             Assert.True(File.Exists(PackagingFile("Make-StorePackage.ps1")));
         }
         [Fact]
+        public void TheTestPackage_GetsTheTestIdentity_SoThatAnyCertificateCanSignIt_AndItNeverReplacesTheStoreApp()
+        {
+            var build = File.ReadAllText(PackagingFile("Build-StorePackage.ps1"));
+            var make = File.ReadAllText(PackagingFile("Make-StorePackage.ps1"));
+            var helper = File.ReadAllText(PackagingFile("StoreCertificate.ps1"));
+
+            // The identity file holds the identity of the app of the Store, and a certificate of one's own cannot have its publisher
+            // as its subject: a package for a test is made with the test identity, whatever the file says ...
+            Assert.Matches(@"\[switch\]\$TestIdentity\b", build);
+            Assert.Matches(@"(?s)if \(\$TestIdentity\)\s*\{[^}]*name\s*=\s*\$StoreTestIdentityName", build);
+            Assert.Matches(@"Build-StorePackage\.ps1'\)[^\r\n]*-TestIdentity\b", make);   // the call itself, not only the text that describes it
+
+            // ... which is not the name of the app of the Store, so a test package never replaces it on a PC. The build script names a
+            // package -test.msix, and takes its publisher from the certificate, by the prefix.
+            using var identity = JsonDocument.Parse(File.ReadAllText(PackagingFile("store-identity.json")));
+            var testName = Regex.Match(helper, @"\$StoreTestIdentityName\s*=\s*'([^']+)'").Groups[1].Value;
+            Assert.StartsWith("Placeholder.", testName, StringComparison.Ordinal);
+            Assert.NotEqual(identity.RootElement.GetProperty("name").GetString(), testName);
+        }
+        [Fact]
         public void TheStoreAssembly_IsNotNamedLikeAnExtension_WhichTheProgramScansFor()
         {
             var csproj = XDocument.Load(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGear.Store", "RFiDGear.Store.csproj"));

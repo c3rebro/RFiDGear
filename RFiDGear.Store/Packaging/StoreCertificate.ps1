@@ -1,6 +1,11 @@
 # Shared by Build-StorePackage.ps1 and Make-StorePackage.ps1 (dot-sourced; nothing runs here).
 Set-StrictMode -Version Latest
 
+# The identity of a package for a test on a PC (Build-StorePackage.ps1 -TestIdentity). It is not the identity of the app of the
+# Store, so a test package and the app from the Store never replace each other. The build script names a package -test.msix by the
+# prefix Placeholder.
+$StoreTestIdentityName = 'Placeholder.RFiDGear'
+
 # What a wrong password, an old certificate or a certificate of the wrong kind would otherwise show only after the build, or only when
 # the package is installed. The problems stop the script (no private key, not valid now). The warnings do not: the package is made
 # anyway, but it may not install (a certificate that is not meant for code signing, one that this PC does not trust).
