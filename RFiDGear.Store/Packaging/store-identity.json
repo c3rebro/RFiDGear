@@ -1,6 +1,6 @@
 {
-  "name": "Placeholder.RFiDGear",
-  "publisher": "CN=Placeholder",
-  "publisherDisplayName": "Placeholder",
-  "note": "Replace the three values with the ones of Partner Center (Product management > Product identity: Package/Identity/Name, Package/Identity/Publisher, Package/Properties/PublisherDisplayName). A package that is built with the placeholders is named -test.msix and cannot be uploaded."
+  "name": "StevenHansen.RFiDGear",
+  "publisher": "CN=BC82B6BF-AFD7-4171-B671-77B5A9B8CC81",
+  "publisherDisplayName": "Steven Hansen",
+  "note": "The three values are from Partner Center (Product management > Product identity: Package/Identity/Name, Package/Identity/Publisher, Package/Properties/PublisherDisplayName). A package that is built from them is the one to upload. A package for a test on a PC is made with -TestIdentity instead: it has another identity, is named -test.msix and cannot be uploaded."
 }

@@ -12,9 +12,11 @@ opens with the password, it has a private key, it is valid now, and it is meant 
 trust it (Windows then installs nothing that it signed). Then it shows what it is going to make and asks once. When the package is
 made it offers to install it for your user.
 
-The package is for a test on this machine. While store-identity.json has the placeholders, its publisher is taken from the
-certificate (Windows refuses a package whose publisher is not the subject of the certificate that signed it); with a real identity
-the certificate has to match it. Nothing is uploaded: the Store signs a package that is uploaded, and needs none.
+The package is for a test on this machine and is made with -TestIdentity: it has the identity Placeholder.RFiDGear whatever
+store-identity.json says (the identity of the app of the Store), so any certificate will do, and a test package and the app from
+the Store never replace each other on a PC. Its publisher is taken from the certificate (Windows refuses a package whose publisher
+is not the subject of the certificate that signed it). Nothing is uploaded: the Store signs a package that is uploaded, and needs
+none; for the package to upload run Build-StorePackage.ps1 without -Sign.
 
 .PARAMETER Certificate
 The .pfx file. Asked for when it is not given; Enter takes the value of RFIDGEAR_SIGN_PFX if that is set.
@@ -39,9 +41,6 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\RFiDGearBundleSetup\Release.Common.ps1')
 . (Join-Path $PSScriptRoot 'StoreCertificate.ps1')
-
-$identity = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'store-identity.json') | ConvertFrom-Json
-$isPlaceholder = $identity.name -like 'Placeholder.*'
 
 if (-not $OutputFolder) {
     $OutputFolder = Join-Path $script:RepositoryRoot 'RFiDGear.Store\bin\package'
@@ -102,13 +101,9 @@ finally {
     $opened.Dispose()
 }
 
-if (-not $isPlaceholder -and $identity.publisher -ne $subject) {
-    throw "The publisher of the package ('$($identity.publisher)', from store-identity.json) is not the subject of the certificate ('$subject'). Windows refuses a package whose signature has another subject: use a certificate whose subject is that publisher, or put the placeholders back for a package for a test."
-}
-
 Write-Output ''
 Write-Output "Certificate  $subject (valid until $validTo)"
-Write-Output "Package      $($identity.name), publisher $subject$(if ($isPlaceholder) { ' (taken from the certificate: store-identity.json has the placeholders)' })"
+Write-Output "Package      $StoreTestIdentityName (the test identity), publisher $subject (taken from the certificate)"
 Write-Output "Result       $OutputFolder"
 foreach ($warning in $check.Warnings) {
     Write-Warning $warning
@@ -144,7 +139,7 @@ $env:RFIDGEAR_SIGN_PASSWORD = $plain
 try {
     # -PassThru hands back the file of the package that this run made: what is offered for installation is that file, never the
     # newest .msix of the folder (a package of another build may be there).
-    & (Join-Path $PSScriptRoot 'Build-StorePackage.ps1') -OutputFolder $OutputFolder -Sign -PassThru | ForEach-Object {
+    & (Join-Path $PSScriptRoot 'Build-StorePackage.ps1') -OutputFolder $OutputFolder -Sign -PassThru -TestIdentity | ForEach-Object {
         if ($_ -is [System.IO.FileInfo]) {
             $built = $_
         }
@@ -182,7 +177,7 @@ finally {
 }
 
 if ($installed) {
-    Write-Output "To remove it again: Get-AppxPackage -Name $($identity.name) | Remove-AppxPackage"
+    Write-Output "To remove it again: Get-AppxPackage -Name $StoreTestIdentityName | Remove-AppxPackage"
 }
 else {
     # A caller (the batch file, a script) has to be able to tell a failed install from a good run.
