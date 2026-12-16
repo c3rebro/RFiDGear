@@ -31,9 +31,9 @@ system. It appears in the Extensions menu of the main window.
   `%ProgramData%\RFiDGear\Extensions`. All four come out of the build folder of
   the extension, for the same platform (x64 or x86) as RFiDGear: the build puts
   the driver there (the real one, not the stub of the package, and the
-  `sni.dll` of that platform). The installer takes the same folder, so the
-  feature "Card Check Assistant" brings the driver with it. The host already
-  has the contract, the SDK, Serilog and GemBox.Pdf; a second copy of any of
+  `sni.dll` of that platform). The package takes the same folder, so it brings
+  the driver with it. The host already has the contract, the SDK, Serilog and
+  GemBox.Pdf; a second copy of any of
   them next to the extension would load its types twice. Without the driver
   the window opens, and the order system answers that its driver is missing.
 - Restart RFiDGear. Extensions are discovered once at start-up, so there is no

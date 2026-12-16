@@ -3,15 +3,17 @@
 Builds the installers of a release: the x64 and x86 MSIs (each in German and English) and the setup bundle. Nothing is signed.
 
 .DESCRIPTION
-Builds the host, the sample plugin and the Card Check Assistant in Release for x64 and x86, the two MSI projects and the
-bundle, from a clean build, and puts the result into OutDir:
+Builds the host in Release for x64 and x86, the two MSI projects and the bundle, from a clean build, and puts the result
+into OutDir. The setup carries no extension. The Card Check Assistant is built only to make its package (.rfext) for each
+platform, which is attached to the release as a download (Pack-Release.ps1):
   OutDir\unsigned\RFiDGearBundleSetup.exe   the bundle, to be signed (Sign-Release.ps1) and then packed (Pack-Release.ps1)
   OutDir\msi\                               the four MSIs, for the record (they are inside the bundle)
+  OutDir\extension\                         the Card Check Assistant package for x64 and for x86
   OutDir\update.xml                         the manifest of this commit
   OutDir\SHA256SUMS-unsigned.txt
 
 It stops when the version differs between RFiDGear.csproj, Bundle.wxs and update.xml, when the working tree has changes (use
--AllowDirty for a trial), and when an MSI does not carry the version or the Card Check Assistant feature. It never copies
+-AllowDirty for a trial), and when an MSI does not carry the version or still has an extension feature. It never copies
 anything into a real RFiDGear installation (the deploy step of the extension builds is switched off).
 
 Needs: the .NET SDK, the WiX Toolset 3.14, Visual Studio 2026 (or later) with MSBuild, and a network connection the first time
@@ -56,16 +58,31 @@ $msbuild = Get-MSBuildPath
 # The deploy step of the extension builds copies into a real RFiDGear when asked to: it is off here, whatever the machine says.
 $noDeploy = '-p:DeployExtensionsToRFiDGear=false'
 
+# The package (.rfext) of the Card Check Assistant is written into a folder of this run and asked for by name: the build of an
+# extension makes its package by default, but a failure of that step is only a warning unless the package is asked for. The
+# folder is in the temporary folder of the user, so that it is outside any OutDir: OutDir is deleted and made again below (also
+# when it is the folder release of the repository, or one that holds this one), and the packages are copied into it afterwards.
+$extensionWork = Join-Path ([System.IO.Path]::GetTempPath()) ('RFiDGear-extension-work-' + [guid]::NewGuid().ToString('N'))
+$extensionPackages = [ordered]@{}
+
 foreach ($platform in 'x64', 'x86') {
-    # The MSI projects harvest whole output folders, so that nothing of an earlier build (a file that is not built any
-    # more, one that was copied in by hand) may be left in them.
-    foreach ($folder in "RFiDGear\bin\$platform\Release", "RFiDGear.Extensions\DesfirePluginSample\bin\$platform\Release", "RFiDGear.Extensions\CardCheckAssistant\bin\$platform\Release", "RFiDGearSetup\RFiDGear_Setup_$platform\bin\$platform\Release") {
+    # The MSI project harvests the whole output folder of the host, and the package takes every library of the output folder of
+    # the extension, so that nothing of an earlier build (a file that is not built any more, one that was copied in by hand)
+    # may be left in them.
+    foreach ($folder in "RFiDGear\bin\$platform\Release", "RFiDGear.Extensions\CardCheckAssistant\bin\$platform\Release", "RFiDGearSetup\RFiDGear_Setup_$platform\bin\$platform\Release") {
         Remove-Item -LiteralPath (Join-Path $repo $folder) -Recurse -Force -ErrorAction SilentlyContinue
     }
 
-    foreach ($project in 'RFiDGear\RFiDGear.csproj', 'RFiDGear.Extensions\DesfirePluginSample', 'RFiDGear.Extensions\CardCheckAssistant') {
-        Invoke-Step "dotnet build $project ($platform)" { dotnet build (Join-Path $repo $project) -c Release "-p:Platform=$platform" $noDeploy --no-incremental -nologo -v:m }
+    Invoke-Step "dotnet build RFiDGear ($platform)" { dotnet build (Join-Path $repo 'RFiDGear\RFiDGear.csproj') -c Release "-p:Platform=$platform" $noDeploy --no-incremental -nologo -v:m }
+
+    $packageFolder = Join-Path $extensionWork $platform
+    Invoke-Step "Card Check Assistant package ($platform)" { dotnet build (Join-Path $repo 'RFiDGear.Extensions\CardCheckAssistant') -c Release "-p:Platform=$platform" -p:PackExtension=true "-p:ExtensionPackageFolder=$packageFolder" $noDeploy --no-incremental -nologo -v:m }
+    $made = @(Get-ChildItem -LiteralPath $packageFolder -Filter "*-$platform.rfext" -File -ErrorAction SilentlyContinue)
+    if ($made.Count -ne 1) {
+        throw "The build of the Card Check Assistant made $($made.Count) packages (.rfext) for $platform in its own folder; exactly one was expected."
     }
+
+    $extensionPackages[$platform] = $made[0].FullName
 
     Invoke-Step "MSI $platform (German and English)" { & $msbuild (Join-Path $repo "RFiDGearSetup\RFiDGear_Setup_$platform\RFiDGearSetup_$platform.wixproj") -t:Rebuild -p:Configuration=Release "-p:Platform=$platform" -nologo -v:m }
 }
@@ -94,7 +111,14 @@ if (Test-Path -LiteralPath $OutDir) {
 }
 
 $msiFolder = Join-Path $OutDir 'msi'
-New-Item -ItemType Directory -Force -Path (Join-Path $OutDir 'unsigned'), $msiFolder | Out-Null
+$extensionFolder = Join-Path $OutDir 'extension'
+New-Item -ItemType Directory -Force -Path (Join-Path $OutDir 'unsigned'), $msiFolder, $extensionFolder | Out-Null
+
+foreach ($platform in $extensionPackages.Keys) {
+    Copy-Item -LiteralPath $extensionPackages[$platform] -Destination $extensionFolder
+}
+
+Remove-Item -LiteralPath $extensionWork -Recurse -Force -ErrorAction SilentlyContinue
 
 foreach ($platform in 'x64', 'x86') {
     foreach ($culture in 'de-de', 'en-us') {
@@ -108,8 +132,13 @@ foreach ($platform in 'x64', 'x86') {
             throw "'$source' has the version $msiVersion, not $version."
         }
 
-        if ((Get-MsiFeature $source) -notcontains 'CardCheckAssistant') {
-            throw "'$source' does not have the feature CardCheckAssistant."
+        # The setup carries no extension any more: an MSI that still has one of the two features would put files into
+        # %ProgramData%\RFiDGear\Extensions again.
+        $features = @(Get-MsiFeature $source)
+        foreach ($gone in 'CardCheckAssistant', 'Plugins') {
+            if ($features -contains $gone) {
+                throw "'$source' still has the feature ${gone}: the setup carries no extension any more."
+            }
         }
 
         Copy-Item -LiteralPath $source -Destination (Join-Path $msiFolder "RFiDGear_Setup_${platform}_$culture.msi")

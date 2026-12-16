@@ -63,8 +63,7 @@ The hash in the manifest is not tied to the signature: it says who signed the as
 <li>RFiDGear tidies up: staging folders older than a day, the versions that failed and all but the two newest working versions (plus the newest one that is known to have loaded). Only the process that holds the lock file <code>.lock</code> in <code>InstalledExtensions</code> tidies.</li>
 </ul>
 
-<div class="note">Open is where packages are published. A release of RFiDGear carries exactly the three files of <code>Pack-Release.ps1</code>, and a release for an extension only must not become the "latest" release of the repository (it would break <code>releases/latest/download/update.xml</code>). A package as a fourth file or in a release of its own is a decision for the
-maintainer. An installed extension cannot be removed from the menu: delete its folder under <code>InstalledExtensions</code>.</div>
+<div class="note">Packages are published as files of the release of RFiDGear on GitHub: one for x64 and one for x86 (the database driver of the Card Check Assistant is native, so a package fits one platform), beside the three files that the updater needs. A package is a zip and cannot be signed: compare its SHA-256 with <code>SHA256SUMS.txt</code> of the release. A release for an extension only must not become the "latest" release of the repository (it would break <code>releases/latest/download/update.xml</code>). An installed extension cannot be removed from the menu: delete its folder under <code>InstalledExtensions</code>.</div>
 
 <div class="nav">Previous page: <a href="extensions.html">Writing an extension</a> &middot; Next page: <a href="files_folders.html">Files and folders</a></div>
 

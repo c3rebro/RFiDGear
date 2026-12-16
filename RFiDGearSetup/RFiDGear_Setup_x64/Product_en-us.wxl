@@ -25,8 +25,4 @@
 	<String Id="FeatureStartMenuDescription">A Shortcut in the Start Menu</String>
 	<String Id="FeatureStartMenuTitle">Shortcut</String>
 	
-	<String Id="FeaturePluginsTitle">Plugins</String>
-	<String Id="FeaturePluginsDescription">Available Extensions</String>
-	<String Id="FeatureCardCheckTitle">Card Check Assistant</String>
-	<String Id="FeatureCardCheckDescription">Guided card check with report and order handling (extension). Includes the database driver for the order system.</String>
 </WixLocalization>

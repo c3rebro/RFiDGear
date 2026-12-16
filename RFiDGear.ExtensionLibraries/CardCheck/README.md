@@ -362,8 +362,9 @@ and no backward compatibility is wanted (the extension has one switch for it):
   there only so that their folders are known), so a new version there changes
   the payload by itself, and a file that is not where it is expected fails the
   build. The extension copies the files into its output folder; the copy to
-  RFiDGear's extension folder (`DeployToRFiDGear.targets`) and the installers,
-  which take that folder, carry them along. `SqlDriverPayloadTests` ask MSBuild
+  RFiDGear's extension folder (`DeployToRFiDGear.targets`) and the package
+  (`.rfext`), which take that folder, carry them along. `SqlDriverPayloadTests`
+  ask MSBuild
   what the payload is and load exactly those files in a process of their own.
 
 **What was measured before this library was built** (scratch harness with the

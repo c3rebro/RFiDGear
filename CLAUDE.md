@@ -70,9 +70,9 @@ executables; `dotnet test` and `--filter` work as above (see
 
 Setup/installer projects (`RFiDGearBundleSetup`, `RFiDGearSetup_x64/x86`) use
 WiX 3.14 and are built separately; they are not part of `dotnet build`. Build
-the host and `DesfirePluginSample` in Release for the platform first, then the
-MSI project, then the bundle, with the MSBuild of Visual Studio 2026 (the
-bundle references the host project, which needs SDK 10 and so MSBuild 18):
+the host in Release for the platform first, then the MSI project, then the
+bundle, with the MSBuild of Visual Studio 2026 (the bundle references the host
+project, which needs SDK 10 and so MSBuild 18):
 
 ```powershell
 $msbuild = "C:\Program Files\Microsoft Visual Studio\18\Professional\MSBuild\Current\Bin\MSBuild.exe"
@@ -95,6 +95,16 @@ written by hand in `RFiDGear.csproj`, `Bundle.wxs` and `update.xml`, and
 `ReleaseManifestTests` stops a release in which they differ.
 `RFiDGearBundleSetup/Make-Release.bat` runs the three and asks for the
 certificate and its password. See `DEVELOPER_NOTES.md` (Making a release).
+
+The installers of the free edition carry no extension (no Card Check Assistant,
+no sample plugin). `Build-Release.ps1` builds the Card Check Assistant only to
+make its package (`.rfext`) for x64 and for x86, `Pack-Release.ps1` checks the
+two and puts them into `upload`, and they are attached to the GitHub release
+beside the three files of the updater. A person installs the one for their
+system with File > "Install extension update..." (a zip cannot be signed:
+`SHA256SUMS.txt` is what to compare it with). The Store edition bundles its
+extensions itself. The license pages of both installers show
+`RFiDGear/Resources/license.rtf`, the MIT text of `LICENSE`; a test pins it.
 
 ## Architecture
 
@@ -928,9 +938,9 @@ extension's **payload**: for `CardCheck` the SQL driver, the real
 `System.Data.SqlClient.dll` and the `sni.dll` of the platform. The library names
 the files (`SqlDriverPayload.targets`, target `GetSqlDriverPayload`), the
 extension build copies them into its output folder and lists them as
-`ExtensionPayloadFile` items, and from there the deploy step and the installers
-take them along; an installer build stops without them. A new payload file goes
-through the same three places, and `SqlDriverPayloadTests` load it in a process
+`ExtensionPayloadFile` items, and from there the deploy step and the package
+(`.rfext`) take them along. A new payload file goes through the same three
+places, and `SqlDriverPayloadTests` load it in a process
 of its own, because the test project's own `deps.json` hides a missing file.
 
 ### UI Structure
