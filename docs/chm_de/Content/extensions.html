@@ -45,7 +45,7 @@
 flach neben der Erweiterung, die sie braucht. Halten Sie Typen der Bibliothek aus den Mitgliedern und dem Konstruktor der exportierten Klasse heraus: die Pr&uuml;fung von MEF kann eine fehlende Bibliothek nicht sehen, der Fehler zeigt sich dann erst, wenn die Klasse erzeugt oder verwendet wird.</p>
 
 <p>Was die Bibliothek au&szlig;erdem neben sich braucht, ist die <strong>Nutzlast</strong> der Erweiterung: beim Card Check Assistant der SQL-Treiber (<code>System.Data.SqlClient.dll</code> und die <code>sni.dll</code> der Plattform). Die Bibliothek nennt die Dateien, der Bau der Erweiterung kopiert sie in ihren Ausgabeordner, und von dort nehmen sie der Deploy-Schritt
-und die Installer mit.</p>
+und das Paket (<code>.rfext</code>) mit.</p>
 
 <h2>Eine Erweiterung beim Entwickeln ausprobieren</h2>
 

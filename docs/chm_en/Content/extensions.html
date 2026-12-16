@@ -45,7 +45,7 @@
 flat next to the extension that needs it. Keep library types out of the members and the constructor of the exported class: the checks of MEF cannot see a missing library, and the failure then shows up when the class is created or used.</p>
 
 <p>What the library needs beside it besides that is the <strong>payload</strong> of the extension: for the Card Check Assistant the SQL driver (<code>System.Data.SqlClient.dll</code> and the <code>sni.dll</code> of the platform). The library names the files, the build of the extension copies them into its output folder, and from there the deploy step
-and the installers take them along.</p>
+and the package (<code>.rfext</code>) take them along.</p>
 
 <h2>Trying an extension while you develop it</h2>
 
