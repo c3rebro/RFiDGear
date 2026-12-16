@@ -22,6 +22,7 @@ $StoreExtensionHashPattern = '^[0-9a-fA-F]{64}$'
 $StoreExtensionPlatformPattern = '^[A-Za-z0-9]{1,16}$'
 $StoreExtensionMaxFiles = 64
 $StoreExtensionMaxFileBytes = 64MB
+$StoreExtensionMaxTotalBytes = 256MB
 $StoreExtensionPrefix = 'RFiDGear.Extensions'
 $StoreExtensionManifestName = 'extension.json'
 
@@ -266,7 +267,9 @@ function Read-StoreExtensionPackage {
             throw (Format-StoreExtensionError $name "it holds more than $StoreExtensionMaxFiles files.")
         }
 
-        # A package is flat, like the folder it goes into: a name with a folder in it is never looked at further.
+        # A package is flat, like the folder it goes into: a name with a folder in it is never looked at further. The sizes that the
+        # archive declares are looked at before anything is read (the files are held in memory), the same limits as the program's reader.
+        $total = 0L
         foreach ($entry in $entries) {
             if ($entry.FullName.Length -eq 0 -or $entry.FullName.IndexOfAny([char[]]@('/', '\')) -ge 0) {
                 throw (Format-StoreExtensionError $name "it has an entry that is not a plain file name ('$($entry.FullName)').")
@@ -274,6 +277,11 @@ function Read-StoreExtensionPackage {
 
             if ($entry.Length -gt $StoreExtensionMaxFileBytes) {
                 throw (Format-StoreExtensionError $name "the file '$($entry.FullName)' is larger than 64 MB.")
+            }
+
+            $total += $entry.Length
+            if ($total -gt $StoreExtensionMaxTotalBytes) {
+                throw (Format-StoreExtensionError $name 'its files are larger than 256 MB together.')
             }
         }
 
@@ -417,6 +425,11 @@ function Read-StoreExtensionPackage {
         }
         finally {
             Remove-Item -LiteralPath $temporary -Force -ErrorAction SilentlyContinue
+        }
+
+        # A file without a version resource reads as 0.0.0.0, which the program treats as no version (its installer refuses it).
+        if ($fileVersion -eq (New-Object System.Version(0, 0, 0, 0))) {
+            throw (Format-StoreExtensionError $name "$mainName has no file version.")
         }
 
         if ($fileVersion -ne $version) {

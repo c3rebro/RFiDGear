@@ -69,6 +69,8 @@ namespace RFiDGear.Tests
             Assert.Equal(ExtensionPackageReader.MaxFiles, int.Parse(Regex.Match(script, @"\$StoreExtensionMaxFiles\s*=\s*(\d+)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
             Assert.Equal(ExtensionPackageReader.MaxFileBytes, 64L * 1024 * 1024);
             Assert.Contains("$StoreExtensionMaxFileBytes = 64MB", script, StringComparison.Ordinal);
+            Assert.Equal(ExtensionPackageReader.MaxTotalBytes, 256L * 1024 * 1024);
+            Assert.Contains("$StoreExtensionMaxTotalBytes = 256MB", script, StringComparison.Ordinal);
             Assert.Equal(ExtensionPackageLayout.ManifestFileName, Regex.Match(script, @"\$StoreExtensionManifestName\s*=\s*'([^']+)'").Groups[1].Value);
             Assert.Equal(ExtensionPackageLayout.ExtensionNamePrefix, Regex.Match(script, @"\$StoreExtensionPrefix\s*=\s*'([^']+)'").Groups[1].Value);
         }
@@ -205,6 +207,27 @@ namespace RFiDGear.Tests
             WriteGood("differentlibrary", "RFiDGear.Extensions.Fourth", library: "another build of the library");
             File.WriteAllText(Path.Combine(_root, "notzip.rfext"), "this is not a zip archive");
 
+            // A main assembly without a version resource reads as 0.0.0.0: that is no version, whatever the manifest says.
+            var unversioned = Files();
+            unversioned[Main] = Encoding.UTF8.GetBytes("not an assembly");
+            Write("noversion", unversioned, Json(unversioned, version: "0.0.0"));
+
+            // Many files that are each allowed and are more than the program's reader takes together (the sizes are declared in the
+            // archive, which compresses the zeros to almost nothing).
+            using (var stream = File.Create(Path.Combine(_root, "toolarge.rfext")))
+            using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
+            {
+                var chunk = new byte[1024 * 1024];
+                for (var index = 0; index < 5; index++)
+                {
+                    using var writer = archive.CreateEntry("part" + index + ".dll", CompressionLevel.Fastest).Open();
+                    for (var megabyte = 0; megabyte < 60; megabyte++)
+                    {
+                        writer.Write(chunk, 0, chunk.Length);
+                    }
+                }
+            }
+
             var host = new Version(2, 1, 1, 0).ToString();
             var destination = Path.Combine(_root, "written");
             var script = Path.Combine(_root, "cases.ps1");
@@ -218,7 +241,7 @@ namespace RFiDGear.Tests
                     catch { "$Name|error|" + $_.Exception.Message }
                 }
                 function Package([string]$Name) { Read-StoreExtensionPackage -Path (Join-Path $dir ($Name + '.rfext')) -HostVersion $hostVersion }
-                foreach ($name in 'good', 'badhash', 'extraentry', 'missingentry', 'hostowned', 'otherextension', 'fileversion', 'toonew', 'x86', 'nomanifest', 'folderentry', 'nomain', 'badid', 'notzip') {
+                foreach ($name in 'good', 'badhash', 'extraentry', 'missingentry', 'hostowned', 'otherextension', 'fileversion', 'toonew', 'x86', 'nomanifest', 'folderentry', 'nomain', 'badid', 'notzip', 'noversion', 'toolarge') {
                     Try-Case $name { $null = Package $name }
                 }
                 Try-Case 'sameid' { Get-StoreExtensionPlan -Package @((Package 'good'), (Package 'goodtwice')) | Out-Null }
@@ -248,6 +271,8 @@ namespace RFiDGear.Tests
                 ["nomain"] = "does not list the assembly of the extension",
                 ["badid"] = "RFiDGear.Extensions.<Name>",
                 ["notzip"] = "not a zip archive",
+                ["noversion"] = "has no file version",
+                ["toolarge"] = "larger than 256 MB together",
             };
 
             foreach (var shell in Shells())
@@ -263,7 +288,7 @@ namespace RFiDGear.Tests
                     .Select(line => line.Split('|', 3))
                     .ToDictionary(parts => parts[0], parts => (Outcome: parts[1], Text: parts.Length > 2 ? parts[2] : string.Empty));
 
-                Assert.True(results.Count >= 14 + 6, shell + " answered " + results.Count + " cases.");
+                Assert.True(results.Count >= 16 + 6, shell + " answered " + results.Count + " cases.");
                 Assert.Equal("ok", results["good"].Outcome);
 
                 foreach (var (name, reason) in refused)
