@@ -71,6 +71,8 @@ namespace RFiDGear.Tests
             Assert.Contains("$StoreExtensionMaxFileBytes = 64MB", script, StringComparison.Ordinal);
             Assert.Equal(ExtensionPackageReader.MaxTotalBytes, 256L * 1024 * 1024);
             Assert.Contains("$StoreExtensionMaxTotalBytes = 256MB", script, StringComparison.Ordinal);
+            Assert.Equal(ZipDirectoryCheck.MaxArchiveBytes, 257L * 1024 * 1024);
+            Assert.Contains("$StoreExtensionMaxArchiveBytes = 257MB", script, StringComparison.Ordinal);
             Assert.Equal(ExtensionPackageLayout.ManifestFileName, Regex.Match(script, @"\$StoreExtensionManifestName\s*=\s*'([^']+)'").Groups[1].Value);
             Assert.Equal(ExtensionPackageLayout.ExtensionNamePrefix, Regex.Match(script, @"\$StoreExtensionPrefix\s*=\s*'([^']+)'").Groups[1].Value);
         }
@@ -212,6 +214,13 @@ namespace RFiDGear.Tests
             unversioned[Main] = Encoding.UTF8.GetBytes("not an assembly");
             Write("noversion", unversioned, Json(unversioned, version: "0.0.0"));
 
+            // An archive that is larger than the reader of the program takes at all (padding makes one of any size): it is refused by
+            // its size, before the file is read into memory.
+            using (var padded = File.Create(Path.Combine(_root, "paddedarchive.rfext")))
+            {
+                padded.SetLength(258L * 1024 * 1024);
+            }
+
             // Many files that are each allowed and are more than the program's reader takes together (the sizes are declared in the
             // archive, which compresses the zeros to almost nothing).
             using (var stream = File.Create(Path.Combine(_root, "toolarge.rfext")))
@@ -241,7 +250,7 @@ namespace RFiDGear.Tests
                     catch { "$Name|error|" + $_.Exception.Message }
                 }
                 function Package([string]$Name) { Read-StoreExtensionPackage -Path (Join-Path $dir ($Name + '.rfext')) -HostVersion $hostVersion }
-                foreach ($name in 'good', 'badhash', 'extraentry', 'missingentry', 'hostowned', 'otherextension', 'fileversion', 'toonew', 'x86', 'nomanifest', 'folderentry', 'nomain', 'badid', 'notzip', 'noversion', 'toolarge') {
+                foreach ($name in 'good', 'badhash', 'extraentry', 'missingentry', 'hostowned', 'otherextension', 'fileversion', 'toonew', 'x86', 'nomanifest', 'folderentry', 'nomain', 'badid', 'notzip', 'noversion', 'toolarge', 'paddedarchive') {
                     Try-Case $name { $null = Package $name }
                 }
                 Try-Case 'sameid' { Get-StoreExtensionPlan -Package @((Package 'good'), (Package 'goodtwice')) | Out-Null }
@@ -273,6 +282,7 @@ namespace RFiDGear.Tests
                 ["notzip"] = "not a zip archive",
                 ["noversion"] = "has no file version",
                 ["toolarge"] = "larger than 256 MB together",
+                ["paddedarchive"] = "larger than 257 MB",
             };
 
             foreach (var shell in Shells())
@@ -288,7 +298,7 @@ namespace RFiDGear.Tests
                     .Select(line => line.Split('|', 3))
                     .ToDictionary(parts => parts[0], parts => (Outcome: parts[1], Text: parts.Length > 2 ? parts[2] : string.Empty));
 
-                Assert.True(results.Count >= 16 + 6, shell + " answered " + results.Count + " cases.");
+                Assert.True(results.Count >= 17 + 6, shell + " answered " + results.Count + " cases.");
                 Assert.Equal("ok", results["good"].Outcome);
 
                 foreach (var (name, reason) in refused)

@@ -23,6 +23,7 @@ $StoreExtensionPlatformPattern = '^[A-Za-z0-9]{1,16}$'
 $StoreExtensionMaxFiles = 64
 $StoreExtensionMaxFileBytes = 64MB
 $StoreExtensionMaxTotalBytes = 256MB
+$StoreExtensionMaxArchiveBytes = 257MB
 $StoreExtensionPrefix = 'RFiDGear.Extensions'
 $StoreExtensionManifestName = 'extension.json'
 
@@ -246,6 +247,11 @@ function Read-StoreExtensionPackage {
     $name = Split-Path -Leaf $Path
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
         throw (Format-StoreExtensionError $name 'the file does not exist.')
+    }
+
+    # The size of the file is looked at before it is read (padding makes an archive of any size): the limit of the program's reader.
+    if ((Get-Item -LiteralPath $Path).Length -gt $StoreExtensionMaxArchiveBytes) {
+        throw (Format-StoreExtensionError $name 'the file is larger than 257 MB.')
     }
 
     # The file is read once: the hash that is shown and the files that are written are the ones of these bytes.
