@@ -1,12 +1,14 @@
 <#
 .SYNOPSIS
 Makes the files of a release that are uploaded to GitHub: RFiDGearBundleSetup.exe, update.zip (the bundle in a zip, which is what
-an installed RFiDGear downloads) and update.xml, and the notes of the release.
+an installed RFiDGear downloads) and update.xml, the two extension packages (.rfext, the Card Check Assistant for x64 and for x86),
+and the notes of the release.
 
 .DESCRIPTION
 Checks that the bundle is signed and of the version of this commit, that update.zip holds exactly the bundle under the name the
 update check starts, and that update.xml is the manifest of this version. Writes OutDir\upload\:
-  RFiDGearBundleSetup.exe, update.zip, update.xml, release-notes.md (the text for the GitHub release), SHA256SUMS.txt
+  RFiDGearBundleSetup.exe, update.zip, update.xml, the two .rfext packages, release-notes.md (the text for the GitHub release),
+  SHA256SUMS.txt
 
 .PARAMETER Bundle
 The signed RFiDGearBundleSetup.exe (from Sign-Release.ps1).
@@ -95,6 +97,43 @@ if ($inside -ne (Get-FileSha256 $Bundle)) {
 
 Copy-Item -LiteralPath (Join-Path $repo 'RFiDGear\update.xml') -Destination (Join-Path $upload 'update.xml')
 
+# The extension packages (.rfext) of the Card Check Assistant, one for each platform (the database driver library is native, so a
+# package fits one platform only). They are attached to the release as they are: the updater does not fetch them, a person
+# installs them with File > Install extension update... A zip cannot carry an Authenticode signature, so SHA256SUMS.txt is what
+# a person compares them with.
+$extensionFolder = Join-Path $OutDir 'extension'
+foreach ($platform in 'x64', 'x86') {
+    $found = @(Get-ChildItem -LiteralPath $extensionFolder -Filter "*-$platform.rfext" -File -ErrorAction SilentlyContinue)
+    if ($found.Count -ne 1) {
+        throw "Expected exactly one extension package for $platform in '$extensionFolder' (Build-Release.ps1 makes it), found $($found.Count)."
+    }
+
+    $package = [IO.Compression.ZipFile]::OpenRead($found[0].FullName)
+    try {
+        $entry = $package.GetEntry('extension.json')
+        if (-not $entry) {
+            throw "'$($found[0].Name)' has no extension.json."
+        }
+
+        $reader = New-Object IO.StreamReader($entry.Open())
+        try {
+            $manifest = $reader.ReadToEnd() | ConvertFrom-Json
+        }
+        finally {
+            $reader.Dispose()
+        }
+    }
+    finally {
+        $package.Dispose()
+    }
+
+    if ($manifest.id -notlike 'RFiDGear.Extensions.*' -or $manifest.platform -ne $platform) {
+        throw "'$($found[0].Name)' is not an extension package for $platform (id '$($manifest.id)', platform '$($manifest.platform)')."
+    }
+
+    Copy-Item -LiteralPath $found[0].FullName -Destination $upload
+}
+
 # The notes of the GitHub release are the newest entry of the manifest.
 $info = ([xml](Get-Content -Raw -LiteralPath (Join-Path $upload 'update.xml'))).Manifest.VersionInfoText
 $entries = [regex]::Matches($info, '(?m)^Version ([0-9.]+)\s*$')
@@ -114,4 +153,4 @@ Set-Content -LiteralPath (Join-Path $upload 'SHA256SUMS.txt') -Value $sums
 Write-Output "Release $version, files to upload in $upload"
 Get-ChildItem -LiteralPath $upload -File | ForEach-Object { '  {0,12:N0}  {1}' -f $_.Length, $_.Name }
 Write-Output ''
-Write-Output "GitHub release: tag v$version, title 'RFiDGear v$($version -replace '\.0$', '')', text from release-notes.md; upload RFiDGearBundleSetup.exe, update.zip and update.xml."
+Write-Output "GitHub release: tag v$version, title 'RFiDGear v$($version -replace '\.0$', '')', text from release-notes.md; upload RFiDGearBundleSetup.exe, update.zip and update.xml (the updater needs these three) and the two .rfext packages. SHA256SUMS.txt is what the packages are compared with."

@@ -48,6 +48,19 @@ Available internal Variables
 
 Version 2.1.1.0
 -----------------------------------------------------------------
+Changed:
+- The setup carries no extension any more. The Card Check Assistant and the sample plugin
+  were optional features of the setup; this setup installs neither of them, and updating
+  from an older setup removes the copies that it put into ProgramData\RFiDGear\Extensions.
+  The Card Check Assistant is attached to every release as an extension package (.rfext),
+  one for x64 and one for x86 (RFiDGear.Extensions.CardCheckAssistant-1.1.0-x64.rfext, for
+  example). After the update, install the one for your system with File > Install extension
+  update...: it needs no administrator rights and is installed for the current Windows user
+  only, so every Windows user of a PC installs it once. A package is not signed; compare its
+  SHA-256 with SHA256SUMS.txt of the release.
+- The license pages of the setup show the MIT license of the source code. They showed the
+  GNU GPL (the setup program) and an older license agreement (the installation wizard).
+
 New:
 - Extension updates: File > Install extension update... installs an extension package
   (.rfext) for the current Windows user. It needs no administrator rights and no copying
@@ -60,7 +73,7 @@ New:
 - Card Check Assistant 1.1.0 (its version is shown in the header of its window): one
   header on every step, the order list remembers its grouping, the closed groups and a
   new "Sort by" choice, and a check that answered "No" is shown as "No" instead of
-  "Failed". The setup carries this version (Custom or Complete, as before).
+  "Failed". It is a separate download now (see Changed).
 - A new help in German and English, opened with F1 or Help > Help. Part 1 describes the main
   window, the menus, the settings, projects, every task type, reports, keys, the SAM
   setup, the start-up arguments and troubleshooting; part 2 is for developers (external

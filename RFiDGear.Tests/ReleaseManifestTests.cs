@@ -52,16 +52,55 @@ namespace RFiDGear.Tests
         }
 
         [Fact]
-        public void TheBundle_LetsTheRFiDGearMsisShowTheirOwnWizard_SoThatTheFeaturesCanBeChosen()
+        public void TheBundle_LetsTheRFiDGearMsisShowTheirOwnWizard_SoThatTheFolderAndTheLicenseCanBeChosen()
         {
-            // The bundle has no page for features. A package that does not show its own dialogs is installed silently, with the
-            // features of install level 1 only: the optional ones (Card Check Assistant, sample plugin) could not be chosen.
+            // The bundle has no page for what the MSI asks: the Welcome and license pages, the install folder, the Start-menu
+            // shortcut. A package that does not show its own dialogs is installed silently, with the defaults.
             var packages = XDocument.Parse(Read("RFiDGearBundleSetup", "Bundle.wxs")).Descendants()
                 .Where(element => element.Name.LocalName == "MsiPackage" && ((string?)element.Attribute("Id") ?? string.Empty).StartsWith("RFiDGear_", StringComparison.Ordinal))
                 .ToList();
 
             Assert.Equal(4, packages.Count);   // x64 and x86, German and English
             Assert.All(packages, package => Assert.Equal("yes", (string?)package.Attribute("DisplayInternalUI")));
+        }
+
+        [Fact]
+        public void TheInstallers_CarryNoExtension_BecauseThePackagesAreADownloadOfTheRelease()
+        {
+            // The free edition ships without extensions: the Card Check Assistant is attached to the release as a package (.rfext) and
+            // the Store edition carries it itself. An extension feature in an MSI would put files into ProgramData\RFiDGear\Extensions
+            // again, and the next upgrade would delete them.
+            foreach (var architecture in new[] { "x64", "x86" })
+            {
+                var folder = "RFiDGear_Setup_" + architecture;
+                var product = Read("RFiDGearSetup", folder, "Product.wxs");
+                var project = Read("RFiDGearSetup", folder, "RFiDGearSetup_" + architecture + ".wixproj");
+
+                Assert.DoesNotContain("Feature Id=\"CardCheckAssistant\"", product, StringComparison.Ordinal);
+                Assert.DoesNotContain("Feature Id=\"Plugins\"", product, StringComparison.Ordinal);
+                Assert.DoesNotContain("RFiDGear.Extensions", product, StringComparison.Ordinal);
+                Assert.DoesNotContain("RFiDGear.Extensions", project, StringComparison.Ordinal);
+                Assert.DoesNotContain("CardCheckReleaseDir", project, StringComparison.Ordinal);
+            }
+        }
+
+        [Fact]
+        public void TheInstallersShowTheLicenseOfTheRepository_WhichIsMit()
+        {
+            // The bundle and both MSIs read the one file Resources\license.rtf. It holds the text of LICENSE; the bundle used to show the
+            // GNU GPL and the MSI an old license agreement, which said that a fee is due and that derivative works are not allowed.
+            string Words(string text) => Regex.Replace(text, @"\s+", " ").Trim();
+
+            var license = Read("LICENSE");
+            var plainRtf = Regex.Replace(Read("RFiDGear", "Resources", "license.rtf"), @"\\[a-z]+-?\d* ?|[{}]", " ");
+
+            Assert.StartsWith("MIT License", license.TrimStart(), StringComparison.Ordinal);
+            Assert.Contains(Words(license), Words(plainRtf), StringComparison.Ordinal);
+
+            var bundle = Read("RFiDGearBundleSetup", "Bundle.wxs");
+            Assert.Contains("Resources\\license.rtf", bundle, StringComparison.Ordinal);
+            Assert.DoesNotContain("gpl_v3", bundle, StringComparison.Ordinal);
+            Assert.False(File.Exists(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGear", "Resources", "gpl_v3_license.rtf")));
         }
 
         [Fact]
