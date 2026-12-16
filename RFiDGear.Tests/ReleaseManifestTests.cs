@@ -85,6 +85,17 @@ namespace RFiDGear.Tests
         }
 
         [Fact]
+        public void TheReleaseScript_StagesTheExtensionPackagesOutsideTheOutputFolder_WhichItDeletesBeforeItCopiesThem()
+        {
+            // OutDir is deleted and made again after the builds. A staging folder inside it (the folder release of the repository is a
+            // possible OutDir) would take the freshly built packages with it, and the copy into OutDir\extension would then fail.
+            var script = Read("RFiDGearBundleSetup", "Build-Release.ps1");
+
+            Assert.Matches(@"(?m)^\$extensionWork\s*=\s*Join-Path \(\[System\.IO\.Path\]::GetTempPath\(\)\)", script);
+            Assert.DoesNotContain("_extension-work", script, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void TheInstallersShowTheLicenseOfTheRepository_WhichIsMit()
         {
             // The bundle and both MSIs read the one file Resources\license.rtf. It holds the text of LICENSE; the bundle used to show the

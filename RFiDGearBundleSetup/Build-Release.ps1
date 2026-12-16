@@ -60,9 +60,9 @@ $noDeploy = '-p:DeployExtensionsToRFiDGear=false'
 
 # The package (.rfext) of the Card Check Assistant is written into a folder of this run and asked for by name: the build of an
 # extension makes its package by default, but a failure of that step is only a warning unless the package is asked for. The
-# folder is OUTSIDE OutDir, which is deleted and made again below; the packages are copied into OutDir afterwards.
-$extensionWork = Join-Path $repo 'release\_extension-work'
-Remove-Item -LiteralPath $extensionWork -Recurse -Force -ErrorAction SilentlyContinue
+# folder is in the temporary folder of the user, so that it is outside any OutDir: OutDir is deleted and made again below (also
+# when it is the folder release of the repository, or one that holds this one), and the packages are copied into it afterwards.
+$extensionWork = Join-Path ([System.IO.Path]::GetTempPath()) ('RFiDGear-extension-work-' + [guid]::NewGuid().ToString('N'))
 $extensionPackages = [ordered]@{}
 
 foreach ($platform in 'x64', 'x86') {
@@ -117,6 +117,8 @@ New-Item -ItemType Directory -Force -Path (Join-Path $OutDir 'unsigned'), $msiFo
 foreach ($platform in $extensionPackages.Keys) {
     Copy-Item -LiteralPath $extensionPackages[$platform] -Destination $extensionFolder
 }
+
+Remove-Item -LiteralPath $extensionWork -Recurse -Force -ErrorAction SilentlyContinue
 
 foreach ($platform in 'x64', 'x86') {
     foreach ($culture in 'de-de', 'en-us') {
