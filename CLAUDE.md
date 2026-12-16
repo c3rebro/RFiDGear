@@ -778,6 +778,32 @@ test passes the policy to the constructor of `MainWindowViewModel` or sets
   that run and is written nowhere.
   No driver is part of the package, and a package cannot install one.
   `DEVELOPER_NOTES.md` has the checklist and what has not been verified.
+- **More extensions in the package** (`StoreExtensions.ps1`): the Store
+  edition loads no code that was added after the Store signed the package, so
+  an extension of the Store edition is built into it: a private repository
+  builds its own and hands the package over with `-ExtensionPackage <file or
+  folder of .rfext>` of `Build-StorePackage.ps1` (or the environment variable
+  `RFIDGEAR_STORE_EXTENSIONS`, paths separated by semicolons).
+  `Make-StorePackage.ps1` takes the same parameter, looks at the packages
+  before it asks and forwards them on the line that signs. The script reads
+  each package into memory and checks it by the rules of RFiDGear's own reader
+  (`ExtensionPackageManifest`, `ExtensionPackageReader`: the names, the
+  archive against the list of files, the SHA-256 of each; a test compares the
+  patterns and the list of host-owned assemblies with the program's), and in
+  three things that the installer of the program does at install time and this
+  path never would: the platform is x64 or none, `minHostVersion` is not newer
+  than this package, and the file version of the extension's assembly is the
+  version of its manifest. That happens after the certificate is looked at and
+  before the work folder is cleared or anything is built, and a package inside
+  the work folder is refused. The Card Check Assistant goes through the same
+  checks. All files go into the one flat `Extensions` folder: the same
+  extension twice, or a file of the same name with different content (the
+  support library of the assistant keeps the assembly version 1.0.0.0, and the
+  default load context binds one assembly per name), stops the build with the
+  names of both packages, and the same file with the same content is written
+  once. The id, version and SHA-256 of every extension are shown at the end.
+  Without the parameter the package is the one of before. The hash is
+  integrity, not authenticity: build the packages yourself.
 
 ### Key Design Rule
 

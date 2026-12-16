@@ -5,11 +5,11 @@ Builds the MSIX package of the Microsoft Store edition of RFiDGear (x64, self-co
 .DESCRIPTION
 The package carries the program with its own .NET runtime (a Store package cannot install the runtime), the assembly that talks
 to the Store (RFiDGear.Store.dll and the two assemblies of the Windows SDK projection it calls through), and the Card Check
-Assistant in the folder Extensions. It carries no driver of any reader: a package cannot install one, and the Store edition does
-not offer to.
+Assistant in the folder Extensions, and every further extension whose package (.rfext) is passed with -ExtensionPackage. It carries
+no driver of any reader: a package cannot install one, and the Store edition does not offer to.
 
-The steps: publish the program, build the Store assembly, build the Card Check Assistant and unpack its package, collect all of
-it in one folder, check that nothing is in it that must not be, write the manifest and the logos, and pack the folder with
+The steps: look at the packages that were passed, publish the program, build the Store assembly, build the Card Check Assistant,
+collect all of it and of the packages in one folder, check that nothing is in it that must not be, write the manifest and the logos, and pack the folder with
 makeappx. The Store signs the package it receives, so an upload needs no signature. A package for a test on this machine does:
 set RFIDGEAR_SIGN_PFX and RFIDGEAR_SIGN_PASSWORD and pass -Sign (Make-StorePackage.bat asks for the two and does all of this).
 
@@ -31,6 +31,16 @@ Makes a package for a test on this machine, whatever store-identity.json says: t
 family than the app of the Store, so the two never replace each other on a PC), the publisher is taken from the certificate of
 -Sign, so that any certificate can sign it, and the package is named -test.msix. It cannot be uploaded to the Store.
 
+.PARAMETER ExtensionPackage
+The package (.rfext) of a further extension, or a folder of them. The Store edition loads no extension that was added after the Store
+signed the package, so an extension that belongs to it is built into the package: a private repository builds its extension and hands
+the package over here. Several paths may be given, and the environment variable RFIDGEAR_STORE_EXTENSIONS (paths separated by
+semicolons) is read when the parameter is not. Every package is looked at before anything is deleted or built (StoreExtensions.ps1:
+the rules of the reader of packages of RFiDGear itself, the platform x64, the oldest RFiDGear that it names, the file version of the
+extension against its manifest), and the script stops with a message that names the package when one is not as it must be, when two
+carry the same extension, or when two carry a file of the same name with different content. The id, the version and the SHA-256 of
+every extension are shown at the end. Without it the package holds the Card Check Assistant only.
+
 .PARAMETER PassThru
 Hands back the file of the package (a FileInfo) as the last thing it writes, so that a caller uses the package that this run made
 and not the newest file of the folder.
@@ -49,6 +59,7 @@ param(
     [string]$OutputFolder,
     [switch]$Sign,
     [switch]$TestIdentity,
+    [string[]]$ExtensionPackage,
     [switch]$PassThru,
     [string]$MakeAppx,
     [string]$SignTool,
@@ -58,6 +69,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\RFiDGearBundleSetup\Release.Common.ps1')
 . (Join-Path $PSScriptRoot 'StoreCertificate.ps1')
+. (Join-Path $PSScriptRoot 'StoreExtensions.ps1')
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 Add-Type -AssemblyName System.Drawing
@@ -80,18 +92,6 @@ function Get-StoreIdentity {
     }
 
     return $identity
-}
-
-# The version of the package is the version of the program. The Store keeps the fourth part for itself: it must be 0.
-function Get-StoreVersion {
-    $csproj = [xml](Get-Content -Raw -LiteralPath (Join-Path $script:RepositoryRoot 'RFiDGear\RFiDGear.csproj'))
-    $version = $csproj.SelectSingleNode('//AssemblyVersion').InnerText
-
-    if ($version -notmatch '^\d+\.\d+\.\d+\.0$') {
-        throw "The version '$version' of RFiDGear.csproj is not usable for the Store: it must have four parts and end in .0."
-    }
-
-    return $version
 }
 
 # The newest tool of the Windows SDK (makeappx.exe, signtool.exe).
@@ -130,35 +130,9 @@ function Export-StoreAsset {
     }
 }
 
-# The files of the Card Check Assistant, from the package (.rfext) that its build makes: the same files, the same hashes.
-function Copy-ExtensionFromPackage {
-    param([string]$Package, [string]$Destination)
-
-    New-Item -ItemType Directory -Force -Path $Destination | Out-Null
-    $zip = [System.IO.Compression.ZipFile]::OpenRead($Package)
-
-    try {
-        foreach ($entry in $zip.Entries) {
-            if ($entry.FullName -eq 'extension.json') {
-                continue
-            }
-
-            # The format allows flat, plain file names only (the reader of packages refuses anything else); check it again here.
-            if ($entry.FullName -ne $entry.Name -or [string]::IsNullOrEmpty($entry.Name)) {
-                throw "The extension package has an entry that is not a plain file name: '$($entry.FullName)'."
-            }
-
-            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $Destination $entry.Name), $true)
-        }
-    }
-    finally {
-        $zip.Dispose()
-    }
-}
-
 # Stops the script when the folder that is going to be packed holds something that must not be in a Store package.
 function Assert-StageLayout {
-    param([string]$Stage)
+    param([string]$Stage, [string[]]$ExtensionFile = @())
 
     $problems = @()
 
@@ -173,9 +147,10 @@ function Assert-StageLayout {
         }
     }
 
+    # The Card Check Assistant is named here although the plan of the extensions has it as well: a plan that lost it is caught.
     $required = @('RFiDGear.exe', 'RFiDGear.dll', 'coreclr.dll', 'pcscreaders.dll', 'RFiDGear.Store.dll', 'Microsoft.Windows.SDK.NET.dll',
         'WinRT.Runtime.dll', 'RFiDGear_en.chm', 'RFiDGear_de.chm', 'Extensions\RFiDGear.Extensions.CardCheckAssistant.dll',
-        'Extensions\sni.dll', 'Extensions\System.Data.SqlClient.dll', 'AppxManifest.xml')
+        'Extensions\sni.dll', 'Extensions\System.Data.SqlClient.dll', 'AppxManifest.xml') + $ExtensionFile
 
     foreach ($file in $required) {
         if (-not (Test-Path -LiteralPath (Join-Path $Stage $file))) {
@@ -256,6 +231,17 @@ if (-not $MakeAppx) {
     $MakeAppx = Find-WindowsKitTool 'makeappx.exe'
 }
 
+# The packages of further extensions are looked at before anything is deleted or built: a package that is not as it must be would
+# otherwise show after minutes. They are read into memory, so the files that are written are the ones that were checked, and a package
+# inside the work folder (cleared below) is refused. The collisions among them are looked at now as well; the Card Check Assistant,
+# which is built below, goes through the same check with them.
+$suppliedExtensions = @()
+$requestedPackages = @(Get-StoreExtensionPackageRequest -Path $ExtensionPackage)
+if ($requestedPackages.Count -gt 0) {
+    $suppliedExtensions = @(Resolve-StoreExtensionPackagePath -Path $requestedPackages -NotUnder $work | ForEach-Object { Read-StoreExtensionPackage -Path $_ -HostVersion ([version]$version) })
+    [void](Get-StoreExtensionPlan -Package $suppliedExtensions)
+}
+
 if (Test-Path -LiteralPath $work) {
     Remove-Item -LiteralPath $work -Recurse -Force
 }
@@ -305,13 +291,19 @@ foreach ($item in ($payloadJson | ConvertFrom-Json).Items.StorePayloadFile) {
     Copy-Item -LiteralPath $item.FullPath -Destination $stage -Force
 }
 
-$extensionPackage = @(Get-ChildItem -LiteralPath $extensionPackages -Filter "*-$Platform.rfext")
+# Not named $extensionPackage: variable names are not case sensitive, and that is the parameter (a [string[]]), which would turn the
+# files into their paths.
+$assistantPackage = @(Get-ChildItem -LiteralPath $extensionPackages -Filter "*-$Platform.rfext")
 
-if ($extensionPackage.Count -ne 1) {
-    throw "The build of the Card Check Assistant made $($extensionPackage.Count) packages (.rfext) for Release in its own folder; exactly one was expected."
+if ($assistantPackage.Count -ne 1) {
+    throw "The build of the Card Check Assistant made $($assistantPackage.Count) packages (.rfext) for Release in its own folder; exactly one was expected."
 }
 
-Copy-ExtensionFromPackage -Package $extensionPackage[0].FullName -Destination (Join-Path $stage 'Extensions')
+# The Card Check Assistant goes through the same checks as every other extension, and the files of all of them are written together
+# (two extensions with a file of the same name and different content are refused here, with the names of both packages).
+$assistant = Read-StoreExtensionPackage -Path $assistantPackage[0].FullName -HostVersion ([version]$version)
+$extensionPlan = Get-StoreExtensionPlan -Package (@($assistant) + $suppliedExtensions)
+Write-StoreExtensionPlan -Plan $extensionPlan -Destination (Join-Path $stage 'Extensions')
 
 Write-Output '== logos and manifest'
 $assets = Join-Path $stage 'Assets'
@@ -340,7 +332,7 @@ if ($manifest -match '\{\{') {
 [xml]$manifest | Out-Null
 [System.IO.File]::WriteAllText((Join-Path $stage 'AppxManifest.xml'), $manifest, (New-Object System.Text.UTF8Encoding($false)))
 
-Assert-StageLayout -Stage $stage
+Assert-StageLayout -Stage $stage -ExtensionFile (Get-StoreExtensionRequiredFile -Plan $extensionPlan)
 
 Invoke-Step 'pack the folder (makeappx)' {
     & $MakeAppx pack /d $stage /p $package /o
@@ -369,6 +361,10 @@ Remove-Item -LiteralPath $work -Recurse -Force
 $info = Get-Item -LiteralPath $package
 Write-Output "Package: $($info.FullName)"
 Write-Output ("Size: {0:N1} MB, version {1}, SHA-256 {2}" -f ($info.Length / 1MB), $version, (Get-FileSha256 $package))
+
+foreach ($extension in $extensionPlan.Extensions) {
+    Write-Output ("Extension: {0} {1}, package {2}, SHA-256 {3}" -f $extension.Id, $extension.Version, $extension.Name, $extension.Sha256)
+}
 
 if ($isPlaceholder) {
     Write-Warning 'This package has the placeholder identity (-TestIdentity, or the placeholders are still in store-identity.json): it is for a test on this machine and cannot be uploaded to the Store.'

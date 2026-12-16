@@ -18,6 +18,9 @@ the Store never replace each other on a PC. Its publisher is taken from the cert
 is not the subject of the certificate that signed it). Nothing is uploaded: the Store signs a package that is uploaded, and needs
 none; for the package to upload run Build-StorePackage.ps1 without -Sign.
 
+With -ExtensionPackage the package also holds the extensions whose packages (.rfext) are given, as Build-StorePackage.ps1 does: they
+are looked at before the question, so a package that is not as it must be is found before the build, and the summary lists them.
+
 .PARAMETER Certificate
 The .pfx file. Asked for when it is not given; Enter takes the value of RFIDGEAR_SIGN_PFX if that is set.
 
@@ -27,6 +30,10 @@ The password of the certificate, as a SecureString. Asked for (hidden) when it i
 .PARAMETER OutputFolder
 Where the package is written. Default: RFiDGear.Store\bin\package.
 
+.PARAMETER ExtensionPackage
+The package (.rfext) of a further extension, or a folder of them (see Build-StorePackage.ps1). RFIDGEAR_STORE_EXTENSIONS is read when
+the parameter is not given.
+
 .PARAMETER CheckOnly
 Ask for everything and check it, then stop before the build. A way to try the certificate and the password.
 #>
@@ -35,12 +42,14 @@ param(
     [string]$Certificate,
     [securestring]$Password,
     [string]$OutputFolder,
+    [string[]]$ExtensionPackage,
     [switch]$CheckOnly
 )
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\..\RFiDGearBundleSetup\Release.Common.ps1')
 . (Join-Path $PSScriptRoot 'StoreCertificate.ps1')
+. (Join-Path $PSScriptRoot 'StoreExtensions.ps1')
 
 if (-not $OutputFolder) {
     $OutputFolder = Join-Path $script:RepositoryRoot 'RFiDGear.Store\bin\package'
@@ -101,10 +110,25 @@ finally {
     $opened.Dispose()
 }
 
+# ---- the packages of further extensions: looked at before the question, like the certificate
+$extensionPaths = @()
+$extensionPackages = @()
+$requestedPackages = @(Get-StoreExtensionPackageRequest -Path $ExtensionPackage)
+if ($requestedPackages.Count -gt 0) {
+    $storeVersion = [version](Get-StoreVersion)
+    $extensionPaths = @(Resolve-StoreExtensionPackagePath -Path $requestedPackages -NotUnder (Join-Path $OutputFolder 'work'))
+    $extensionPackages = @($extensionPaths | ForEach-Object { Read-StoreExtensionPackage -Path $_ -HostVersion $storeVersion })
+    [void](Get-StoreExtensionPlan -Package $extensionPackages)
+}
+
 Write-Output ''
 Write-Output "Certificate  $subject (valid until $validTo)"
 Write-Output "Package      $StoreTestIdentityName (the test identity), publisher $subject (taken from the certificate)"
 Write-Output "Result       $OutputFolder"
+foreach ($extension in $extensionPackages) {
+    Write-Output "Extension    $($extension.Id) $($extension.Version) ($($extension.Name))"
+}
+
 foreach ($warning in $check.Warnings) {
     Write-Warning $warning
 }
@@ -132,6 +156,13 @@ finally {
 }
 
 $built = $null
+
+# The packages that were looked at above, as full paths (Build-StorePackage.ps1 looks at them again: it is a script of its own). They are
+# splatted on the line that calls it, next to -Sign -PassThru -TestIdentity, which a test pins.
+$extensionArguments = @{}
+if ($extensionPaths.Count -gt 0) {
+    $extensionArguments['ExtensionPackage'] = $extensionPaths
+}
 $savedPfx = $env:RFIDGEAR_SIGN_PFX
 $savedPassword = $env:RFIDGEAR_SIGN_PASSWORD
 $env:RFIDGEAR_SIGN_PFX = $pfx
@@ -139,7 +170,7 @@ $env:RFIDGEAR_SIGN_PASSWORD = $plain
 try {
     # -PassThru hands back the file of the package that this run made: what is offered for installation is that file, never the
     # newest .msix of the folder (a package of another build may be there).
-    & (Join-Path $PSScriptRoot 'Build-StorePackage.ps1') -OutputFolder $OutputFolder -Sign -PassThru -TestIdentity | ForEach-Object {
+    & (Join-Path $PSScriptRoot 'Build-StorePackage.ps1') -OutputFolder $OutputFolder -Sign -PassThru -TestIdentity @extensionArguments | ForEach-Object {
         if ($_ -is [System.IO.FileInfo]) {
             $built = $_
         }
