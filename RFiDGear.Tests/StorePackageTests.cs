@@ -239,6 +239,62 @@ namespace RFiDGear.Tests
             Assert.NotEqual(identity.RootElement.GetProperty("name").GetString(), testName);
         }
         [Fact]
+        public void TheBuildScript_LooksAtThePackagesOfFurtherExtensions_AfterTheCertificate_AndBeforeAnythingIsClearedOrBuilt()
+        {
+            var script = File.ReadAllText(PackagingFile("Build-StorePackage.ps1"));
+
+            var certificate = script.IndexOf("Test-StoreSigningCertificate -Certificate", StringComparison.Ordinal);
+            var looked = script.IndexOf("Read-StoreExtensionPackage -Path $_", StringComparison.Ordinal);
+            var cleared = script.IndexOf("Remove-Item -LiteralPath $work -Recurse -Force", StringComparison.Ordinal);
+            var built = script.IndexOf("Invoke-Step 'publish the program", StringComparison.Ordinal);
+
+            // A package that is not as it must be would otherwise show after minutes, and a package inside the work folder would be
+            // deleted before it is read.
+            Assert.True(certificate > 0, "The script does not look at the certificate.");
+            Assert.True(looked > certificate, "The packages are looked at after the certificate.");
+            Assert.True(cleared > looked, "The packages are looked at before the work folder is cleared.");
+            Assert.True(built > cleared, "The work folder is cleared before the first build step.");
+
+            // A package that lies in the folder that the build clears is refused, and the Card Check Assistant goes through the same
+            // check and the same plan as every other extension (the old copy of its files is gone).
+            Assert.Matches(@"Resolve-StoreExtensionPackagePath -Path \$requestedPackages -NotUnder \$work\b", script);
+            Assert.Contains("Get-StoreExtensionPlan -Package (@($assistant) + $suppliedExtensions)", script, StringComparison.Ordinal);
+            Assert.DoesNotContain("Copy-ExtensionFromPackage", script, StringComparison.Ordinal);
+            Assert.Contains("-ExtensionFile (Get-StoreExtensionRequiredFile -Plan $extensionPlan)", script, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void TheInteractiveScript_LooksAtThePackagesBeforeItAsks_AndHandsThemOnTheLineThatSigns()
+        {
+            var script = File.ReadAllText(PackagingFile("Make-StorePackage.ps1"));
+
+            var looked = script.IndexOf("Read-StoreExtensionPackage -Path $_", StringComparison.Ordinal);
+            var asked = script.IndexOf("Build and sign the package now?", StringComparison.Ordinal);
+            Assert.True(looked > 0 && asked > looked, "The packages are looked at before the question, and with -CheckOnly too.");
+
+            // On the same line as -Sign -PassThru and -TestIdentity, which the other tests pin.
+            Assert.Matches(@"Build-StorePackage\.ps1'\)[^\r\n]*-Sign -PassThru -TestIdentity @extensionArguments\b", script);
+            Assert.Matches(@"\[string\[\]\]\$ExtensionPackage\b", script);
+        }
+
+        [Fact]
+        public void TheExtensionPackagesAreOptional_SoThatTheBuildWithoutThemIsTheBuildOfBefore()
+        {
+            var script = File.ReadAllText(PackagingFile("Build-StorePackage.ps1"));
+
+            // With no package asked for nothing is read and nothing is checked besides the Card Check Assistant.
+            Assert.Matches(@"(?s)if \(\$requestedPackages\.Count -gt 0\)\s*\{\s*\$suppliedExtensions = ", script);
+            Assert.Matches(@"\[string\[\]\]\$ExtensionPackage\b", script);
+
+            // Variable names are not case sensitive: a local named $extensionPackage would be the parameter, a string array, and the
+            // files of the package of the assistant would become their paths (the first real build stopped on it).
+            Assert.DoesNotMatch(@"(?im)^\s*\$extensionPackage\s*=", script);
+            Assert.DoesNotMatch(@"(?i)\$extensionPackage\[", script);
+
+            Assert.Contains("RFIDGEAR_STORE_EXTENSIONS", File.ReadAllText(PackagingFile("StoreExtensions.ps1")), StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void TheStoreAssembly_IsNotNamedLikeAnExtension_WhichTheProgramScansFor()
         {
             var csproj = XDocument.Load(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGear.Store", "RFiDGear.Store.csproj"));
