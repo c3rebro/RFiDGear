@@ -201,7 +201,7 @@ a look at its license.
   The Card Check Assistant (folder "Extensions"; the free edition has it as a separate package)
       System.Data.SqlClient 4.8.6, MIT license, (c) Microsoft Corporation:
       components\System.Data.SqlClient-LICENSE.txt and
-      components\System.Runtime.WindowsRuntime-THIRD-PARTY-NOTICES.txt.
+      components\System.Data.SqlClient-THIRD-PARTY-NOTICES.txt.
       sni.dll, the native part of that driver, comes in the package
       runtime.win-x64.runtime.native.System.Data.SqlClient.sni 4.4.0
       under the Microsoft .NET Library license; the files are
