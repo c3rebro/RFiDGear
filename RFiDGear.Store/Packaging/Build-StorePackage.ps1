@@ -150,7 +150,9 @@ function Assert-StageLayout {
     # The Card Check Assistant is named here although the plan of the extensions has it as well: a plan that lost it is caught.
     $required = @('RFiDGear.exe', 'RFiDGear.dll', 'coreclr.dll', 'pcscreaders.dll', 'RFiDGear.Store.dll', 'Microsoft.Windows.SDK.NET.dll',
         'WinRT.Runtime.dll', 'RFiDGear_en.chm', 'RFiDGear_de.chm', 'Extensions\RFiDGear.Extensions.CardCheckAssistant.dll',
-        'Extensions\sni.dll', 'Extensions\System.Data.SqlClient.dll', 'AppxManifest.xml') + $ExtensionFile
+        'Extensions\sni.dll', 'Extensions\System.Data.SqlClient.dll', 'AppxManifest.xml',
+        'Licenses\THIRD-PARTY-NOTICES.txt', 'Licenses\LGPL-3.0.txt', 'Licenses\GPL-3.0.txt', 'Licenses\Apache-2.0.txt',
+        'Licenses\components\DotNet-Runtime-THIRD-PARTY-NOTICES.txt') + $ExtensionFile
 
     foreach ($file in $required) {
         if (-not (Test-Path -LiteralPath (Join-Path $Stage $file))) {

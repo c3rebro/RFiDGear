@@ -14,6 +14,8 @@
 *.zip
 *.htm
 *.txt
+# The notices of the third-party components travel with the program (RFiDGear\Licenses): the rule above would hide them.
+!/RFiDGear/Licenses/**/*.txt
 /RFiDGear.Tests/obj
 /RFiDGear.Tests/bin
 /RFiDGearSetup/RFiDGear_Setup_x64/obj

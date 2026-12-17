@@ -1068,6 +1068,19 @@ window title is the one the program looks for, and the csproj copies both files.
 A page of the old help of another product ("Event Messenger") must not
 come back.
 
+### Third-party notices
+
+`RFiDGear/Licenses` (copied next to `RFiDGear.exe`, so it is in both installers
+and in the Store package) holds `THIRD-PARTY-NOTICES.txt`, the long license
+texts and, in `components`, the notice files of the packages, unchanged.
+`docs/Update-ThirdPartyNotices.ps1` copies and checks them, and
+`ThirdPartyNoticesTests` fails when a package of the build is not named with
+its version, so a new or updated package needs a look at its license. The
+repository ignores `*.txt`: `.gitignore` has an exception for this folder,
+and a test asks git. LibLogicalAccess is LGPL 3.0 and stays a separate dll;
+GemBox.Pdf is a commercial component in its free mode (`DEVELOPER_NOTES.md`
+says what is open).
+
 ## Key Dependencies
 
 | Package | Purpose |
