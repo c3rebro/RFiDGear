@@ -27,6 +27,12 @@
 <tr><td>Windows-Anmeldeinformationsverwaltung, Namen unter <code>RFiDGear/key/</code></td><td>die gespeicherten Kartenschl&uuml;ssel (siehe <a href="keys.html">Schl&uuml;ssel</a>)</td></tr>
 </table>
 
+<h2>Die Microsoft-Store-Ausgabe</h2>
+
+<p>Die Store-Ausgabe benutzt dieselben Ordner. In einem Test mit einem Paket auf einem PC hat sie die Dateien in <code>%LocalAppData%\RFiDGear</code> gelesen und beschrieben (die Einstellungen und das Protokoll, die die andere Ausgabe angelegt hatte), und die privaten Ordner des Pakets blieben leer. Windows kann die Schreibzugriffe eines Programms, das als Paket installiert ist, in einen privaten Ordner umleiten, <code>%LocalAppData%\Packages\&lt;Paketfamilie&gt;\LocalCache\Local\RFiDGear</code>; ob es das f&uuml;r Dateien tut, die vorher nicht da waren, ist nicht untersucht. Finden Sie die Einstellungen oder das Protokoll nicht im ersten Ordner, suchen Sie im zweiten.</p>
+
+<p>Die Erweiterungen der Store-Ausgabe liegen in ihrem Paket (der Ordner <code>Extensions</code> neben <code>RFiDGear.exe</code>); <code>%ProgramData%\RFiDGear\Extensions</code> und <code>InstalledExtensions</code> werden dort nicht benutzt.</p>
+
 <h2>Projektdateien</h2>
 
 <ul>

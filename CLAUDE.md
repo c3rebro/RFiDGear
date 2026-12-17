@@ -700,6 +700,29 @@ passed with a real reader; until then a snapshot may be re-baselined.
   `BridgeContractsApiSurface`). A test through the main window view model must
   pass a temporary journal folder.
 
+### Editions at a glance
+
+One codebase, two editions; which one runs is found out at run time
+(`EditionPolicy`).
+
+- **Free** (GitHub, MIT): MSI and bundle, self-updating. The installers carry
+  **no extension**. The Card Check Assistant is attached to each release as an
+  extension package (`.rfext`, x64 and x86), which a person installs with
+  File > "Install extension update...".
+- **Store** (MSIX, paid, the trial is the Store's): self-contained and updated
+  by the Store. It carries **every extension of the edition**: the Card Check
+  Assistant, which the package script builds, and each extension whose
+  `.rfext` is handed to it with `-ExtensionPackage` (private extensions are
+  built in a private repository that has this one as a submodule). It loads
+  no code that was added after the Store signed the package.
+- Both keep their data in `%LocalAppData%\RFiDGear`. For the Store edition
+  that was seen for files that existed already, and not for new ones (see
+  `DEVELOPER_NOTES.md`, "The Store edition").
+- The contract has no edition: `IAppContext` says nothing about it, so an
+  extension that must not run in the free edition has to ask
+  `GetCurrentPackageFullName` itself, and the package of a private extension
+  is never attached to a release.
+
 ### Store Edition (Microsoft Store)
 
 The same binaries are also delivered as a self-contained MSIX from the

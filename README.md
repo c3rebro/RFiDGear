@@ -32,6 +32,11 @@ The original German help includes a concise hardware and OS checklist:
 * At least one PC/SC-compatible encoder—tested examples include HID/Omnikey 5x21 devices, Sciel SCL3711, and ACR 122U
 * Optional: the LibLogicalAccess provider stack supplied with the installer
 
+## Editions
+
+* **Free edition** (this repository, MIT): the MSI and the setup bundle on the [releases page](https://github.com/c3rebro/RFiDGear/releases). It updates itself and carries **no extension**. The Card Check Assistant is attached to every release as an extension package (`.rfext`, one for x64 and one for x86): install the one for your system with **File > Install extension update...** (for your Windows user, no administrator needed).
+* **Microsoft Store edition** (in preparation; paid, with a trial that the Store manages): the same program, delivered and updated by the Store, with every extension of the edition built into its package. It loads no extension that is not part of the package.
+
 ## Android Support
 
 Join the GoogleGroup and become a tester:
