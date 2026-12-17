@@ -97,9 +97,11 @@ written by hand in `RFiDGear.csproj`, `Bundle.wxs` and `update.xml`, and
 certificate and its password. See `DEVELOPER_NOTES.md` (Making a release).
 
 The installers of the free edition carry no extension (no Card Check Assistant,
-no sample plugin). `Build-Release.ps1` builds the Card Check Assistant only to
-make its package (`.rfext`) for x64 and for x86, `Pack-Release.ps1` checks the
-two and puts them into `upload`, and they are attached to the GitHub release
+no sample plugin) from the first release after v2.1.1 (v2.1.0 and v2.1.1 have
+the assistant as an optional feature). `Build-Release.ps1` builds the Card Check
+Assistant only to make its package (`.rfext`) for x64 and for x86,
+`Pack-Release.ps1` checks the two and puts them into `upload`, and they are
+attached to the GitHub release
 beside the three files of the updater. A person installs the one for their
 system with File > "Install extension update..." (a zip cannot be signed:
 `SHA256SUMS.txt` is what to compare it with). The Store edition bundles its
@@ -699,6 +701,32 @@ passed with a real reader; until then a snapshot may be re-baselined.
   regenerated with `RFIDGEAR_UPDATE_API_SNAPSHOT=1` and the filter
   `BridgeContractsApiSurface`). A test through the main window view model must
   pass a temporary journal folder.
+
+### Editions at a glance
+
+One codebase, two editions; which one runs is found out at run time
+(`EditionPolicy`).
+
+- **Free** (GitHub, MIT): MSI and bundle, self-updating. From the first release
+  after v2.1.1 the installers carry **no extension** (v2.1.0 and v2.1.1 have
+  the Card Check Assistant as an optional feature). The assistant is attached
+  to each release as an extension package (`.rfext`, x64 and x86), which a
+  person installs with File > "Install extension update...".
+- **Store** (MSIX, paid, the trial is the Store's): self-contained and updated
+  by the Store. It carries **every extension of the edition**: the Card Check
+  Assistant, which the package script builds, and each extension whose
+  `.rfext` is handed to it with `-ExtensionPackage` (private extensions are
+  built in a private repository that has this one as a submodule). It loads
+  no code that was added after the Store signed the package.
+- Both are meant to keep their data in `%LocalAppData%\RFiDGear`. For the
+  Store edition that was seen for files that existed already; Windows may
+  redirect new files into the private folder of the package under
+  `%LocalAppData%\Packages` (not looked at; see `DEVELOPER_NOTES.md`, "The
+  Store edition").
+- The contract has no edition: `IAppContext` says nothing about it, so an
+  extension that must not run in the free edition has to ask
+  `GetCurrentPackageFullName` itself, and the package of a private extension
+  is never attached to a release.
 
 ### Store Edition (Microsoft Store)
 
