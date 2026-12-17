@@ -1073,13 +1073,15 @@ come back.
 `RFiDGear/Licenses` (copied next to `RFiDGear.exe`, so it is in both installers
 and in the Store package) holds `THIRD-PARTY-NOTICES.txt`, the long license
 texts and, in `components`, the notice files of the packages, unchanged.
-`docs/Update-ThirdPartyNotices.ps1` copies and checks them, and
+`docs/Update-ThirdPartyNotices.ps1` copies and checks them (the Store build
+runs its check against its own publish before it packs), and
 `ThirdPartyNoticesTests` fails when a package of the build is not named with
 its version, so a new or updated package needs a look at its license. The
 repository ignores `*.txt`: `.gitignore` has an exception for this folder,
-and a test asks git. LibLogicalAccess is LGPL 3.0 and stays a separate dll;
-GemBox.Pdf is a commercial component in its free mode (`DEVELOPER_NOTES.md`
-says what is open).
+and a test asks git. The native libraries of LibLogicalAccess are LGPL 3.0 and
+stay separate dlls (the repository of its .NET wrapper carries the LGPL 2.1, so
+the notices name both); GemBox.Pdf is a commercial component in its free mode
+(`DEVELOPER_NOTES.md` says what is open).
 
 ## Key Dependencies
 
