@@ -97,8 +97,8 @@ written by hand in `RFiDGear.csproj`, `Bundle.wxs` and `update.xml`, and
 certificate and its password. See `DEVELOPER_NOTES.md` (Making a release).
 
 The installers of the free edition carry no extension (no Card Check Assistant,
-no sample plugin) from the first release after v2.1.1, which still has the
-assistant as an optional feature. `Build-Release.ps1` builds the Card Check
+no sample plugin) from the first release after v2.1.1 (v2.1.0 and v2.1.1 have
+the assistant as an optional feature). `Build-Release.ps1` builds the Card Check
 Assistant only to make its package (`.rfext`) for x64 and for x86,
 `Pack-Release.ps1` checks the two and puts them into `upload`, and they are
 attached to the GitHub release
@@ -708,10 +708,10 @@ One codebase, two editions; which one runs is found out at run time
 (`EditionPolicy`).
 
 - **Free** (GitHub, MIT): MSI and bundle, self-updating. From the first release
-  after v2.1.1 the installers carry **no extension** (v2.1.1 still has the
-  Card Check Assistant as an optional feature). The assistant is attached to
-  each release as an extension package (`.rfext`, x64 and x86), which a person
-  installs with File > "Install extension update...".
+  after v2.1.1 the installers carry **no extension** (v2.1.0 and v2.1.1 have
+  the Card Check Assistant as an optional feature). The assistant is attached
+  to each release as an extension package (`.rfext`, x64 and x86), which a
+  person installs with File > "Install extension update...".
 - **Store** (MSIX, paid, the trial is the Store's): self-contained and updated
   by the Store. It carries **every extension of the edition**: the Card Check
   Assistant, which the package script builds, and each extension whose

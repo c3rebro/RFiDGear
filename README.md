@@ -34,7 +34,7 @@ The original German help includes a concise hardware and OS checklist:
 
 ## Editions
 
-* **Free edition** (this repository, MIT): the setup bundle on the [releases page](https://github.com/c3rebro/RFiDGear/releases). It updates itself. From the first release after v2.1.1 the installers carry **no extension**, and the Card Check Assistant is attached to each of those releases as an extension package (`.rfext`, one for x64 and one for x86): install the one for your system with **File > Install extension update...** (for your Windows user, no administrator needed). v2.1.1 and earlier install the Card Check Assistant as an optional feature of the setup.
+* **Free edition** (this repository, MIT): the setup bundle on the [releases page](https://github.com/c3rebro/RFiDGear/releases). It updates itself. From the first release after v2.1.1 the installers carry **no extension**, and the Card Check Assistant is attached to each of those releases as an extension package (`.rfext`, one for x64 and one for x86): install the one for your system with **File > Install extension update...** (for your Windows user, no administrator needed). v2.1.0 and v2.1.1 install the Card Check Assistant as an optional feature of the setup.
 * **Microsoft Store edition** (in preparation; paid, with a trial that the Store manages): the same program, delivered and updated by the Store, with every extension of the edition built into its package. It loads no extension that is not part of the package.
 
 ## Android Support
