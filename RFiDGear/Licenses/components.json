@@ -1,0 +1,33 @@
+{
+  "comment": "The notice files in components\\ (docs/Update-ThirdPartyNotices.ps1 copies and checks them, ThirdPartyNoticesTests and Build-StorePackage.ps1 require every one of them). 'package' + 'file' + 'version' name a file of a NuGet package, copied unchanged: version is 'graph' (the version in the build graph of the program), 'sqlclient' and 'sni' (the versions that the Card Check Assistant asks for), 'runtime' and 'desktop' (the runtime that a self-contained publish carries: BundledNETCoreAppPackageVersion of the SDK) or 'cswinrt' (the file version of WinRT.Runtime.dll in the payload of the Store package). 'static' is the address of a license text that is not part of a package; the file is a copy of it.",
+  "components": [
+    { "to": "BouncyCastle.Cryptography-LICENSE.txt", "package": "BouncyCastle.Cryptography", "file": "LICENSE.md", "version": "graph" },
+    { "to": "CommunityToolkit.Mvvm-LICENSE.txt", "package": "CommunityToolkit.Mvvm", "file": "License.md", "version": "graph" },
+    { "to": "CommunityToolkit.Mvvm-ThirdPartyNotices.txt", "package": "CommunityToolkit.Mvvm", "file": "ThirdPartyNotices.txt", "version": "graph" },
+    { "to": "Elatec.NET-LICENSE.txt", "package": "Elatec.NET", "file": "LICENSE", "version": "graph" },
+    { "to": "GemBox.Pdf-EULA.txt", "package": "GemBox.Pdf", "file": "licenses\\EULA.txt", "version": "graph" },
+    { "to": "Newtonsoft.Json-LICENSE.txt", "package": "Newtonsoft.Json", "file": "LICENSE.md", "version": "graph" },
+    { "to": "Pkcs11Interop-NOTICE.txt", "package": "Pkcs11Interop", "file": "NOTICE.txt", "version": "graph" },
+    { "to": "SkiaSharp-LICENSE.txt", "package": "SkiaSharp", "file": "LICENSE.txt", "version": "graph" },
+    { "to": "SkiaSharp-HarfBuzzSharp-THIRD-PARTY-NOTICES.txt", "package": "SkiaSharp", "file": "THIRD-PARTY-NOTICES.txt", "version": "graph" },
+    { "to": "Nerdbank.MessagePack-THIRD-PARTY-NOTICES.txt", "package": "Nerdbank.MessagePack", "file": "THIRD-PARTY-NOTICES.TXT", "version": "graph" },
+    { "to": "Nerdbank.Streams-NOTICE.txt", "package": "Nerdbank.Streams", "file": "NOTICE", "version": "graph" },
+    { "to": "StreamJsonRpc-NOTICE.txt", "package": "StreamJsonRpc", "file": "NOTICE", "version": "graph" },
+    { "to": "Microsoft.VisualStudio.Threading-NOTICE.txt", "package": "Microsoft.VisualStudio.Threading.Only", "file": "NOTICE", "version": "graph" },
+    { "to": "Microsoft.VisualStudio.Validation-NOTICE.txt", "package": "Microsoft.VisualStudio.Validation", "file": "NOTICE", "version": "graph" },
+    { "to": "Microsoft.Extensions-THIRD-PARTY-NOTICES.txt", "package": "Microsoft.Extensions.Logging", "file": "THIRD-PARTY-NOTICES.TXT", "version": "graph" },
+    { "to": "System.IO.Ports-THIRD-PARTY-NOTICES.txt", "package": "System.IO.Ports", "file": "THIRD-PARTY-NOTICES.TXT", "version": "graph" },
+    { "to": "System.Runtime.WindowsRuntime-THIRD-PARTY-NOTICES.txt", "package": "System.Runtime.WindowsRuntime", "file": "THIRD-PARTY-NOTICES.TXT", "version": "graph" },
+    { "to": "DotNet-LICENSE.txt", "package": "System.IO.Ports", "file": "LICENSE.TXT", "version": "graph" },
+    { "to": "DotNet-Runtime-THIRD-PARTY-NOTICES.txt", "package": "Microsoft.NETCore.App.Runtime.win-x64", "file": "THIRD-PARTY-NOTICES.TXT", "version": "runtime" },
+    { "to": "DotNet-Desktop-Runtime-LICENSE.txt", "package": "Microsoft.WindowsDesktop.App.Runtime.win-x64", "file": "LICENSE", "version": "desktop" },
+    { "to": "Microsoft.Windows.CsWinRT-LICENSE.txt", "package": "Microsoft.Windows.CsWinRT", "file": "LICENSE", "version": "cswinrt" },
+    { "to": "Microsoft.Windows.CsWinRT-NOTICE.txt", "package": "Microsoft.Windows.CsWinRT", "file": "NOTICE.txt", "version": "cswinrt" },
+    { "to": "System.Data.SqlClient-LICENSE.txt", "package": "System.Data.SqlClient", "file": "LICENSE.TXT", "version": "sqlclient" },
+    { "to": "SqlClient-SNI-dotnet_library_license.txt", "package": "runtime.win-x64.runtime.native.System.Data.SqlClient.sni", "file": "dotnet_library_license.txt", "version": "sni" },
+    { "to": "SqlClient-SNI-ThirdPartyNotices.txt", "package": "runtime.win-x64.runtime.native.System.Data.SqlClient.sni", "file": "ThirdPartyNotices.txt", "version": "sni" },
+    { "to": "nlohmann_json-LICENSE.txt", "static": "https://raw.githubusercontent.com/nlohmann/json/v3.12.0/LICENSE.MIT" },
+    { "to": "Boost-LICENSE_1_0.txt", "static": "https://www.boost.org/LICENSE_1_0.txt" },
+    { "to": "zlib-LICENSE.txt", "static": "https://raw.githubusercontent.com/madler/zlib/v1.3.1/LICENSE" }
+  ]
+}

@@ -151,8 +151,15 @@ function Assert-StageLayout {
     $required = @('RFiDGear.exe', 'RFiDGear.dll', 'coreclr.dll', 'pcscreaders.dll', 'RFiDGear.Store.dll', 'Microsoft.Windows.SDK.NET.dll',
         'WinRT.Runtime.dll', 'RFiDGear_en.chm', 'RFiDGear_de.chm', 'Extensions\RFiDGear.Extensions.CardCheckAssistant.dll',
         'Extensions\sni.dll', 'Extensions\System.Data.SqlClient.dll', 'AppxManifest.xml',
-        'Licenses\THIRD-PARTY-NOTICES.txt', 'Licenses\LGPL-3.0.txt', 'Licenses\GPL-3.0.txt', 'Licenses\Apache-2.0.txt',
-        'Licenses\components\DotNet-Runtime-THIRD-PARTY-NOTICES.txt') + $ExtensionFile
+        'Licenses\THIRD-PARTY-NOTICES.txt', 'Licenses\RFiDGear-LICENSE.txt', 'Licenses\LGPL-3.0.txt', 'Licenses\GPL-3.0.txt',
+        'Licenses\Apache-2.0.txt', 'Licenses\components.json', 'Licenses\components\DotNet-Runtime-THIRD-PARTY-NOTICES.txt') + $ExtensionFile
+
+    # Every notice file that the index names (the list that docs\Update-ThirdPartyNotices.ps1 copies) has to be in the package, so that a
+    # package with some of them missing is not made.
+    $index = Join-Path $Stage 'Licenses\components.json'
+    if (Test-Path -LiteralPath $index) {
+        $required += @((Get-Content -Raw -LiteralPath $index | ConvertFrom-Json).components | ForEach-Object { 'Licenses\components\' + $_.to })
+    }
 
     foreach ($file in $required) {
         if (-not (Test-Path -LiteralPath (Join-Path $Stage $file))) {

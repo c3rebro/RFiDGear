@@ -1,29 +1,40 @@
 <#
 .SYNOPSIS
-Refreshes the notice files of the third-party components that RFiDGear ships (RFiDGear\Licenses\components) from the NuGet cache, and
-checks that RFiDGear\Licenses\THIRD-PARTY-NOTICES.txt names every package that the program ships, with its version.
+Refreshes the notice files of the third-party components that RFiDGear ships (RFiDGear\Licenses\components) and checks that
+THIRD-PARTY-NOTICES.txt names exactly what the program ships.
 
 .DESCRIPTION
 The program ships NuGet packages (and, in the Store edition, the .NET runtime) whose licenses ask for their notices to travel with the
 binaries. THIRD-PARTY-NOTICES.txt is written by hand (what each component is for, its license, where its source is); the files in
-Licenses\components are the notice files of the packages, copied unchanged. This script copies them and says what is missing:
+Licenses\components are the notice files of the packages, copied unchanged, as RFiDGear\Licenses\components.json lists them. This script
+copies them (and the license of RFiDGear itself, RFiDGear-LICENSE.txt, from the file LICENSE) and says what is wrong:
 
-  * a package in RFiDGear.deps.json that has files in the output and is not named "<id> <version>" in THIRD-PARTY-NOTICES.txt,
-  * a package whose notice file it knows and that is not in the NuGet cache (restore the project first).
+  * a package in RFiDGear.deps.json that has files in the output and is not named "<id> <version>" in THIRD-PARTY-NOTICES.txt (the whole
+    name and the whole version: "LibLogicalAccessNetCE.Native 3.7.0" is not "LibLogicalAccessNetCE.Native 3.7.0.2"),
+  * the SQL driver of the Card Check Assistant, the .NET runtime that a self-contained publish carries (the version that the SDK bundles),
+    and C#/WinRT (the version of WinRT.Runtime.dll in the payload of the Store package) that THIRD-PARTY-NOTICES.txt does not name
+    with the version that the build uses,
+  * a notice file that is not in the NuGet cache (restore the projects first), or that is not the one of the package.
 
-A test (ThirdPartyNoticesTests) makes the same check of the package list in a build, so a new or updated package cannot be merged without
-a look at its license.
+A test (ThirdPartyNoticesTests) makes the check of the package list in a build, so a new or updated package cannot be merged without a
+look at its license.
 
 .PARAMETER DepsJson
-RFiDGear.deps.json of a build of the host. Default: the one of the Debug build for x64 (build the host first).
+RFiDGear.deps.json of a build of the host for the runtime identifier of the Store package (win10-x64): for example from
+dotnet publish RFiDGear\RFiDGear.csproj -c Release -r win10-x64 --self-contained -p:Platform=x64 -p:UseRidGraph=true -o <folder>.
+Default: the deps.json of the Debug build for x64, which has the packages of the graph but no runtime.
 
 .PARAMETER Check
 Only check; copy nothing.
+
+.PARAMETER FetchStatic
+Download the license texts that are not part of a package (the "static" entries of components.json) when they are missing.
 #>
 [CmdletBinding()]
 param(
     [string]$DepsJson,
-    [switch]$Check
+    [switch]$Check,
+    [switch]$FetchStatic
 )
 
 $ErrorActionPreference = 'Stop'
@@ -40,6 +51,23 @@ if (-not $DepsJson -or -not (Test-Path -LiteralPath $DepsJson)) {
     throw 'RFiDGear.deps.json was not found: build the host (dotnet build RFiDGear\RFiDGear.csproj -p:Platform=x64) or pass -DepsJson.'
 }
 
+$problems = New-Object System.Collections.Generic.List[string]
+$notices = Get-Content -Raw -LiteralPath (Join-Path $licenses 'THIRD-PARTY-NOTICES.txt')
+
+# "<name> <version>" as a whole: not followed by more of a name or a version, and not the end of a longer name
+function Test-Named([string]$Name, [string]$Version) {
+    return [regex]::IsMatch($notices, '(?<![0-9A-Za-z_.\-])' + [regex]::Escape("$Name $Version") + '(?![0-9A-Za-z_\-]|\.[0-9])')
+}
+
+# a checkout may convert the line endings of text files (core.autocrlf), the NuGet cache has the files as the packages made them: files are
+# the same when their text is
+function Get-TextHash([string]$Path) {
+    $text = [IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text))) } finally { $sha.Dispose() }
+}
+
+# ---- what the program ships
 $deps = Get-Content -Raw -LiteralPath $DepsJson | ConvertFrom-Json
 $target = @($deps.targets.PSObject.Properties) | Sort-Object { $_.Name.Length } | Select-Object -Last 1
 $shipped = foreach ($library in $target.Value.PSObject.Properties) {
@@ -50,94 +78,96 @@ $shipped = foreach ($library in $target.Value.PSObject.Properties) {
     }
 }
 
-$problems = New-Object System.Collections.Generic.List[string]
-$notices = Get-Content -Raw -LiteralPath (Join-Path $licenses 'THIRD-PARTY-NOTICES.txt')
 foreach ($package in $shipped) {
-    if (-not $notices.Contains("$($package.Id) $($package.Version)")) {
+    if (-not (Test-Named $package.Id $package.Version)) {
         $problems.Add("THIRD-PARTY-NOTICES.txt does not name '$($package.Id) $($package.Version)'.")
     }
 }
 
-# the version of a package that the program does not take through its own graph (the SQL driver of the Card Check Assistant, the runtime packs
-# of the Store package, the projection of the Windows runtime): the one that the project asks for, else the newest of the cache
-function Get-CachedVersion([string]$Id, [string]$Prefix) {
-    $folder = Join-Path $cache $Id.ToLowerInvariant()
-    if (-not (Test-Path -LiteralPath $folder)) { return $null }
-    $candidates = Get-ChildItem -LiteralPath $folder -Directory | Where-Object { $_.Name -like "$Prefix*" }
-    $best = $candidates | Sort-Object { [version]($_.Name -replace '[-+].*', '') } | Select-Object -Last 1
-    if ($best) { return $best.Name }
-    return $null
-}
-
-# A checkout may convert the line endings of text files (core.autocrlf), the NuGet cache has the files as the packages made them:
-# files are the same when their text is.
-function Get-TextHash([string]$Path) {
-    $text = [IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
-    $sha = [System.Security.Cryptography.SHA256]::Create()
-    try { return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text))) } finally { $sha.Dispose() }
-}
-
+# ---- what the build uses besides the graph of the host
 $cardCheck = Get-Content -Raw -LiteralPath (Join-Path $repo 'RFiDGear.ExtensionLibraries\CardCheck\RFiDGear.ExtensionLibraries.CardCheck.csproj')
 $sqlClient = [regex]::Match($cardCheck, 'Include="System\.Data\.SqlClient" Version="([^"]+)"').Groups[1].Value
 $sni = [regex]::Match($cardCheck, 'Include="runtime\.win-x64\.runtime\.native\.System\.Data\.SqlClient\.sni" Version="([^"]+)"').Groups[1].Value
+$runtime = (dotnet msbuild (Join-Path $repo 'RFiDGear\RFiDGear.csproj') -getProperty:BundledNETCoreAppPackageVersion -nologo 2>$null | Select-Object -Last 1)
+if ($runtime) { $runtime = $runtime.Trim() }
 
-function Get-ShippedVersion([string]$Id) {
-    $found = $shipped | Where-Object { $_.Id -eq $Id } | Select-Object -First 1
-    if ($found) { return $found.Version }
-    return $null
+$cswinrt = $null
+$payload = dotnet msbuild (Join-Path $repo 'RFiDGear.Store\RFiDGear.Store.csproj') -p:Configuration=Release -p:Platform=x64 -t:GetStorePayload -getItem:StorePayloadFile -nologo 2>$null | Out-String
+if ($payload.Contains('{')) {
+    $winrt = ($payload.Substring($payload.IndexOf('{')) | ConvertFrom-Json).Items.StorePayloadFile | Where-Object { $_.FullPath -like '*\WinRT.Runtime.dll' } | Select-Object -First 1
+    if ($winrt) { $cswinrt = ((Get-Item -LiteralPath $winrt.FullPath).VersionInfo.FileVersion -split '\.')[0..2] -join '.' }
 }
 
-# target name = package id, version (from the graph, or fixed), file in the package
-$map = @(
-    @{ To = 'BouncyCastle.Cryptography-LICENSE.md'; Id = 'BouncyCastle.Cryptography'; File = 'LICENSE.md' },
-    @{ To = 'CommunityToolkit.Mvvm-LICENSE.md'; Id = 'CommunityToolkit.Mvvm'; File = 'License.md' },
-    @{ To = 'CommunityToolkit.Mvvm-ThirdPartyNotices.txt'; Id = 'CommunityToolkit.Mvvm'; File = 'ThirdPartyNotices.txt' },
-    @{ To = 'Elatec.NET-LICENSE.txt'; Id = 'Elatec.NET'; File = 'LICENSE' },
-    @{ To = 'GemBox.Pdf-EULA.txt'; Id = 'GemBox.Pdf'; File = 'licenses\EULA.txt' },
-    @{ To = 'Newtonsoft.Json-LICENSE.md'; Id = 'Newtonsoft.Json'; File = 'LICENSE.md' },
-    @{ To = 'Pkcs11Interop-NOTICE.txt'; Id = 'Pkcs11Interop'; File = 'NOTICE.txt' },
-    @{ To = 'SkiaSharp-LICENSE.txt'; Id = 'SkiaSharp'; File = 'LICENSE.txt' },
-    @{ To = 'SkiaSharp-HarfBuzzSharp-THIRD-PARTY-NOTICES.txt'; Id = 'SkiaSharp'; File = 'THIRD-PARTY-NOTICES.txt' },
-    @{ To = 'Nerdbank.MessagePack-THIRD-PARTY-NOTICES.txt'; Id = 'Nerdbank.MessagePack'; File = 'THIRD-PARTY-NOTICES.TXT' },
-    @{ To = 'Nerdbank.Streams-NOTICE.txt'; Id = 'Nerdbank.Streams'; File = 'NOTICE' },
-    @{ To = 'StreamJsonRpc-NOTICE.txt'; Id = 'StreamJsonRpc'; File = 'NOTICE' },
-    @{ To = 'Microsoft.VisualStudio.Threading-NOTICE.txt'; Id = 'Microsoft.VisualStudio.Threading.Only'; File = 'NOTICE' },
-    @{ To = 'Microsoft.VisualStudio.Validation-NOTICE.txt'; Id = 'Microsoft.VisualStudio.Validation'; File = 'NOTICE' },
-    @{ To = 'Microsoft.Extensions-THIRD-PARTY-NOTICES.txt'; Id = 'Microsoft.Extensions.Logging'; File = 'THIRD-PARTY-NOTICES.TXT' },
-    @{ To = 'System.IO.Ports-THIRD-PARTY-NOTICES.txt'; Id = 'System.IO.Ports'; File = 'THIRD-PARTY-NOTICES.TXT' },
-    @{ To = 'System.Runtime.WindowsRuntime-THIRD-PARTY-NOTICES.txt'; Id = 'System.Runtime.WindowsRuntime'; File = 'THIRD-PARTY-NOTICES.TXT' },
-    @{ To = 'DotNet-LICENSE.txt'; Id = 'System.IO.Ports'; File = 'LICENSE.TXT' },
-    @{ To = 'DotNet-Runtime-THIRD-PARTY-NOTICES.txt'; Id = 'Microsoft.NETCore.App.Runtime.win-x64'; File = 'THIRD-PARTY-NOTICES.TXT'; Version = (Get-CachedVersion 'Microsoft.NETCore.App.Runtime.win-x64' '10.') },
-    @{ To = 'DotNet-Desktop-Runtime-LICENSE.txt'; Id = 'Microsoft.WindowsDesktop.App.Runtime.win-x64'; File = 'LICENSE'; Version = (Get-CachedVersion 'Microsoft.WindowsDesktop.App.Runtime.win-x64' '10.') },
-    @{ To = 'Microsoft.Windows.CsWinRT-LICENSE.txt'; Id = 'Microsoft.Windows.CsWinRT'; File = 'LICENSE'; Version = (Get-CachedVersion 'Microsoft.Windows.CsWinRT' '2.') },
-    @{ To = 'Microsoft.Windows.CsWinRT-NOTICE.txt'; Id = 'Microsoft.Windows.CsWinRT'; File = 'NOTICE.txt'; Version = (Get-CachedVersion 'Microsoft.Windows.CsWinRT' '2.') },
-    @{ To = 'System.Data.SqlClient-LICENSE.txt'; Id = 'System.Data.SqlClient'; File = 'LICENSE.TXT'; Version = $sqlClient },
-    @{ To = 'SqlClient-SNI-dotnet_library_license.txt'; Id = 'runtime.win-x64.runtime.native.System.Data.SqlClient.sni'; File = 'dotnet_library_license.txt'; Version = $sni },
-    @{ To = 'SqlClient-SNI-ThirdPartyNotices.txt'; Id = 'runtime.win-x64.runtime.native.System.Data.SqlClient.sni'; File = 'ThirdPartyNotices.txt'; Version = $sni }
-)
+$versions = @{ sqlclient = $sqlClient; sni = $sni; runtime = $runtime; desktop = $runtime; cswinrt = $cswinrt }
+foreach ($required in @(
+        @('System.Data.SqlClient', $sqlClient), @('runtime.win-x64.runtime.native.System.Data.SqlClient.sni', $sni),
+        @('.NET', $runtime), @('Microsoft.Windows.CsWinRT', $cswinrt))) {
+    if (-not $required[1]) {
+        $problems.Add("The version of '$($required[0])' that the build uses could not be found (build the Store assembly first: dotnet build RFiDGear.Store\RFiDGear.Store.csproj -c Release -p:Platform=x64).")
+    }
+    elseif (-not (Test-Named $required[0] $required[1])) {
+        $problems.Add("THIRD-PARTY-NOTICES.txt does not name '$($required[0]) $($required[1])', the version that the build uses.")
+    }
+}
 
+# ---- the notice files
+$manifest = Get-Content -Raw -LiteralPath (Join-Path $licenses 'components.json') | ConvertFrom-Json
 if (-not $Check) {
     New-Item -ItemType Directory -Force -Path $components | Out-Null
 }
 
-foreach ($entry in $map) {
-    $version = if ($entry.Version) { $entry.Version } else { Get-ShippedVersion $entry.Id }
-    $source = if ($version) { Join-Path $cache (Join-Path $entry.Id.ToLowerInvariant() (Join-Path $version $entry.File)) } else { $null }
-    if (-not $source -or -not (Test-Path -LiteralPath $source)) {
-        $problems.Add("The notice file '$($entry.File)' of $($entry.Id) $version is not in the NuGet cache (restore the projects first).")
+foreach ($entry in $manifest.components) {
+    $target = Join-Path $components $entry.to
+
+    if ($entry.PSObject.Properties.Name -contains 'static') {
+        if (-not (Test-Path -LiteralPath $target)) {
+            if ($FetchStatic -and -not $Check) {
+                Invoke-WebRequest -Uri $entry.static -OutFile $target -UseBasicParsing -TimeoutSec 60
+                '{0}  <-  {1}' -f $entry.to, $entry.static
+            }
+            else {
+                $problems.Add("components\$($entry.to) is missing (a copy of $($entry.static); pass -FetchStatic to download it).")
+            }
+        }
+
         continue
     }
 
-    $target = Join-Path $components $entry.To
+    $version = if ($entry.version -eq 'graph') { ($shipped | Where-Object { $_.Id -eq $entry.package } | Select-Object -First 1).Version } else { $versions[$entry.version] }
+    $source = if ($version) { Join-Path $cache (Join-Path $entry.package.ToLowerInvariant() (Join-Path $version $entry.file)) } else { $null }
+    if (-not $source -or -not (Test-Path -LiteralPath $source)) {
+        $problems.Add("The notice file '$($entry.file)' of $($entry.package) $version is not in the NuGet cache (restore the projects first).")
+        continue
+    }
+
     if ($Check) {
         if (-not (Test-Path -LiteralPath $target) -or (Get-TextHash $target) -ne (Get-TextHash $source)) {
-            $problems.Add("components\$($entry.To) is not the notice file of $($entry.Id) $version.")
+            $problems.Add("components\$($entry.to) is not the notice file of $($entry.package) $version.")
         }
     }
     else {
         Copy-Item -LiteralPath $source -Destination $target -Force
-        '{0}  <-  {1} {2}' -f $entry.To, $entry.Id, $version
+        '{0}  <-  {1} {2}' -f $entry.to, $entry.package, $version
     }
+}
+
+# every file of the folder is one that the manifest lists
+$listed = @($manifest.components | ForEach-Object { $_.to })
+foreach ($file in (Get-ChildItem -LiteralPath $components -File -ErrorAction SilentlyContinue)) {
+    if ($listed -notcontains $file.Name) {
+        $problems.Add("components\$($file.Name) is not in components.json.")
+    }
+}
+
+# ---- the license of RFiDGear itself: the Store package has no license page of a setup, so the text travels in the folder
+$own = Join-Path $licenses 'RFiDGear-LICENSE.txt'
+if ($Check) {
+    if (-not (Test-Path -LiteralPath $own) -or (Get-TextHash $own) -ne (Get-TextHash (Join-Path $repo 'LICENSE'))) {
+        $problems.Add('Licenses\RFiDGear-LICENSE.txt is not the file LICENSE of the repository.')
+    }
+}
+else {
+    Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination $own -Force
 }
 
 if ($problems.Count -gt 0) {
@@ -145,4 +175,4 @@ if ($problems.Count -gt 0) {
     throw "$($problems.Count) problem(s) with the third-party notices."
 }
 
-Write-Output ("Packages with files in the output: {0}; all of them are named in THIRD-PARTY-NOTICES.txt." -f @($shipped).Count)
+Write-Output ("Packages with files in the output: {0}, and the SQL driver, .NET {1} and C#/WinRT {2}: all of them are named in THIRD-PARTY-NOTICES.txt." -f @($shipped).Count, $runtime, $cswinrt)

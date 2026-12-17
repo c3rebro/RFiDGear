@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -11,17 +12,35 @@ namespace RFiDGear.Tests
     /// <summary>
     /// The notices of the third-party components. The program ships NuGet packages (and the Store edition the .NET runtime) whose licenses ask
     /// for a notice to travel with the binaries: <c>Licenses\THIRD-PARTY-NOTICES.txt</c> names them, the folder <c>components</c> holds the notice
-    /// files of the packages unchanged, and three long license texts sit beside it. These tests keep the list true (a package that is added or
-    /// updated has to be looked at), keep the files that the list refers to there, and keep them in the output of the build.
+    /// files of the packages unchanged (<c>components.json</c> lists them), and three long license texts sit beside it. These tests keep the list
+    /// true (a package that is added or updated has to be looked at), keep the files that the list refers to there, and keep them in the output
+    /// of the build and out of the reach of the ignore rules of git.
     /// </summary>
     public sealed class ThirdPartyNoticesTests
     {
-        private static string LicensesFolder() => Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGear", "Licenses");
+        private static string RepositoryFile(params string[] parts) => Path.Combine(DotNetTool.RepositoryRoot(), Path.Combine(parts));
+
+        private static string LicensesFolder() => RepositoryFile("RFiDGear", "Licenses");
 
         private static string Notices() => File.ReadAllText(Path.Combine(LicensesFolder(), "THIRD-PARTY-NOTICES.txt"));
 
+        private static string Text(string path) => File.ReadAllText(path).Replace("\r\n", "\n", StringComparison.Ordinal);
+
+        // "<name> <version>" as a whole: not the end of a longer name, and not the start of a longer version ("3.7.0" is not "3.7.0.2").
+        private static bool Names(string notices, string nameAndVersion) =>
+            Regex.IsMatch(notices, @"(?<![0-9A-Za-z_.\-])" + Regex.Escape(nameAndVersion) + @"(?![0-9A-Za-z_\-]|\.[0-9])");
+
+        private static List<string> Manifest()
+        {
+            using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(LicensesFolder(), "components.json")));
+            return document.RootElement.GetProperty("components").EnumerateArray().Select(entry => entry.GetProperty("to").GetString()!).ToList();
+        }
+
+        private static List<string> ReferredFiles() =>
+            Regex.Matches(Notices(), @"components\\([A-Za-z0-9._\-]*[A-Za-z0-9])").Select(match => match.Groups[1].Value).Distinct().ToList();
+
         [Fact]
-        public void EveryPackageThatTheProgramShips_IsNamedWithItsVersion()
+        public void EveryPackageThatTheProgramShips_IsNamedWithItsWholeNameAndVersion()
         {
             // The packages of the graph of the host that have files in the output, as the build wrote them (the same list that the Store package
             // is made of): "<name> <version>" has to be in the file, so that an update of a package leads to a look at its license.
@@ -30,7 +49,7 @@ namespace RFiDGear.Tests
             var libraries = deps.RootElement.GetProperty("libraries");
             var target = deps.RootElement.GetProperty("targets").EnumerateObject().OrderBy(entry => entry.Name.Length).Last().Value;
             var notices = Notices();
-            var missing = new System.Collections.Generic.List<string>();
+            var missing = new List<string>();
             var shipped = 0;
 
             foreach (var library in target.EnumerateObject())
@@ -53,7 +72,7 @@ namespace RFiDGear.Tests
 
                 shipped++;
                 var name = library.Name.Replace('/', ' ');
-                if (!notices.Contains(name, StringComparison.Ordinal))
+                if (!Names(notices, name))
                 {
                     missing.Add(name);
                 }
@@ -64,19 +83,67 @@ namespace RFiDGear.Tests
         }
 
         [Fact]
+        public void TheSqlDriverOfTheCardCheckAssistant_IsNamedWithItsVersion()
+        {
+            // Not in the graph of the host: the Card Check Assistant brings it (in the folder Extensions of the Store package).
+            var project = File.ReadAllText(RepositoryFile("RFiDGear.ExtensionLibraries", "CardCheck", "RFiDGear.ExtensionLibraries.CardCheck.csproj"));
+            var notices = Notices();
+
+            foreach (var package in new[] { "System.Data.SqlClient", "runtime.win-x64.runtime.native.System.Data.SqlClient.sni" })
+            {
+                var version = Regex.Match(project, "Include=\"" + Regex.Escape(package) + "\" Version=\"([^\"]+)\"").Groups[1].Value;
+                Assert.NotEqual(string.Empty, version);
+                Assert.True(Names(notices, package + " " + version), "THIRD-PARTY-NOTICES.txt does not name " + package + " " + version + ".");
+            }
+        }
+
+        [Fact]
+        public void TheNamesMatchWholeNamesAndVersions_NotTheirPrefixes()
+        {
+            // "LibLogicalAccessNetCE.Native 3.7.0.2" must not be taken for a notice of the version 3.7.0, nor "SkiaSharp 2.88.9" for the native one.
+            var text = "  LibLogicalAccessNetCE.Native 3.7.0.2  its natives\n  SkiaSharp.NativeAssets.Win32 2.88.9\n  Serilog 4.3.0\n";
+
+            Assert.True(Names(text, "LibLogicalAccessNetCE.Native 3.7.0.2"));
+            Assert.False(Names(text, "LibLogicalAccessNetCE.Native 3.7.0"));
+            Assert.False(Names(text, "SkiaSharp 2.88.9"));
+            Assert.False(Names(text, "Serilog 4.3"));
+            Assert.True(Names(text, "Serilog 4.3.0"));
+            Assert.True(Names("Serilog 4.3.0.", "Serilog 4.3.0"), "a sentence may end after the version");
+        }
+
+        [Fact]
         public void EveryFileThatTheListRefersTo_IsThere()
         {
-            var notices = Notices();
-            var referred = Regex.Matches(notices, @"components\\([A-Za-z0-9._\-]*[A-Za-z0-9])").Select(match => match.Groups[1].Value).Distinct().ToList();
+            var referred = ReferredFiles();
 
             Assert.NotEmpty(referred);
             foreach (var name in referred)
             {
                 Assert.True(File.Exists(Path.Combine(LicensesFolder(), "components", name)), "THIRD-PARTY-NOTICES.txt names components\\" + name + ", which is not there.");
             }
+        }
 
-            // The names of the continued lists ("...-NOTICE.txt" after a first name) are not looked at: the files of the components are the
-            // ones that the script copies, and it checks every one of them against the package (docs/Update-ThirdPartyNotices.ps1 -Check).
+        [Fact]
+        public void TheManifestAndTheFolder_ListTheSameFiles()
+        {
+            var listed = Manifest();
+            var onDisk = Directory.EnumerateFiles(Path.Combine(LicensesFolder(), "components")).Select(file => Path.GetFileName(file)!).ToList();
+
+            Assert.Equal(listed.Count, listed.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+            Assert.Empty(listed.Except(onDisk, StringComparer.OrdinalIgnoreCase));
+            Assert.Empty(onDisk.Except(listed, StringComparer.OrdinalIgnoreCase));
+
+            // Every file that the list of the notices names is one that the manifest has, so that the Store script (which reads the manifest)
+            // requires it as well.
+            Assert.Empty(ReferredFiles().Except(listed, StringComparer.OrdinalIgnoreCase));
+        }
+
+        [Fact]
+        public void NoFileOfTheFolder_IsMarkdown_BecauseTheCopiesAreUnchangedAndTheLintOfTheRepositoryReadsMarkdown()
+        {
+            // The notice files are copies: a .md file of a package (BouncyCastle, Newtonsoft.Json, CommunityToolkit) is stored under a .txt name,
+            // which leaves its content as it is and keeps it out of the markdown lint.
+            Assert.Empty(Directory.EnumerateFiles(LicensesFolder(), "*.md", SearchOption.AllDirectories));
         }
 
         [Theory]
@@ -94,27 +161,59 @@ namespace RFiDGear.Tests
         }
 
         [Fact]
+        public void TheLicenseOfRFiDGearItself_TravelsInTheFolder_AsTheStorePackageHasNoLicensePage()
+        {
+            // The setups show license.rtf; the Store package has no such page and does not copy the file LICENSE of the repository.
+            Assert.Equal(Text(RepositoryFile("LICENSE")), Text(Path.Combine(LicensesFolder(), "RFiDGear-LICENSE.txt")));
+            Assert.Contains("RFiDGear-LICENSE.txt", Notices(), StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void TheListSaysUnderWhichLicenseTheKeyComponentsAre()
         {
             var notices = Notices();
 
-            // The three things that decide what a person who gets the program has to be told, and that must not be lost in an edit.
+            // What decides what a person who gets the program has to be told, and must not be lost in an edit.
             Assert.Contains("LibLogicalAccessNetCE 3.7.0", notices, StringComparison.Ordinal);
             Assert.Matches(@"(?s)LibLogicalAccess \(GNU LGPL 3\.0\).*LGPL-3\.0\.txt.*GPL-3\.0\.txt", notices);
             Assert.Contains("GemBox.Pdf 2025", notices, StringComparison.Ordinal);
             Assert.Contains("not open source software", notices, StringComparison.Ordinal);
-            Assert.Contains("OpenSSL", notices, StringComparison.Ordinal);
+            Assert.Contains("OpenSSL 3.6.0", notices, StringComparison.Ordinal);
+
+            // The libraries that the build recipe of LibLogicalAccess 3.7.0 requires, and that the licenses ask to be named.
+            foreach (var library in new[] { "Boost 1.88.0", "nlohmann/json 3.12.0", "zlib 1.3.1", "cppkcs11 1.2" })
+            {
+                Assert.Contains(library, notices, StringComparison.Ordinal);
+            }
+
+            // The Store package is signed and cannot be changed in place: the statement about replacing the libraries is for the setup.
+            Assert.Contains("cannot be\n  changed in place", notices.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
         }
 
         [Fact]
         public void TheProject_CopiesTheFolderIntoItsOutput_AndTheBuildHasIt()
         {
-            var project = File.ReadAllText(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGear", "RFiDGear.csproj"));
+            var project = File.ReadAllText(RepositoryFile("RFiDGear", "RFiDGear.csproj"));
             Assert.Matches(@"<None Update=""Licenses\\\*\*"" CopyToOutputDirectory=""PreserveNewest"" />", project);
 
             var output = Path.GetDirectoryName(typeof(App).Assembly.Location)!;
             Assert.True(File.Exists(Path.Combine(output, "Licenses", "THIRD-PARTY-NOTICES.txt")), "The build does not carry Licenses next to RFiDGear.dll.");
+            Assert.True(File.Exists(Path.Combine(output, "Licenses", "components.json")));
             Assert.True(File.Exists(Path.Combine(output, "Licenses", "components", "DotNet-Runtime-THIRD-PARTY-NOTICES.txt")));
+        }
+
+        [Fact]
+        public void TheStoreScript_RefusesAPackageWithoutTheNotices_EveryFileOfTheManifestIncluded()
+        {
+            var script = File.ReadAllText(RepositoryFile("RFiDGear.Store", "Packaging", "Build-StorePackage.ps1"));
+
+            foreach (var required in new[] { "Licenses\\THIRD-PARTY-NOTICES.txt", "Licenses\\RFiDGear-LICENSE.txt", "Licenses\\LGPL-3.0.txt", "Licenses\\GPL-3.0.txt", "Licenses\\Apache-2.0.txt", "Licenses\\components.json", "Licenses\\components\\DotNet-Runtime-THIRD-PARTY-NOTICES.txt" })
+            {
+                Assert.Contains("'" + required + "'", script, StringComparison.Ordinal);
+            }
+
+            // The files of the manifest: the list that the refresh script copies and that the tests compare with the folder.
+            Assert.Matches(@"(?s)Licenses\\components\.json.*ConvertFrom-Json.*'Licenses\\components\\' \+ \$_\.to", script);
         }
 
         [Fact]
@@ -122,6 +221,7 @@ namespace RFiDGear.Tests
         {
             // The repository ignores *.txt. Without an exception for this folder the notices would be on the disk of the person who wrote them
             // and in no commit (the first version of this change was nearly made like that), and a build from a clean checkout would have none.
+            // --no-index: the rules are applied to files that git tracks as well, so that taking the exception out fails the test.
             var root = DotNetTool.RepositoryRoot();
             var files = Directory.EnumerateFiles(LicensesFolder(), "*", SearchOption.AllDirectories)
                 .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
@@ -138,6 +238,7 @@ namespace RFiDGear.Tests
                 CreateNoWindow = true,
             };
             start.ArgumentList.Add("check-ignore");
+            start.ArgumentList.Add("--no-index");
             start.ArgumentList.Add("--stdin");
 
             System.Diagnostics.Process process;
@@ -167,17 +268,6 @@ namespace RFiDGear.Tests
                 }
 
                 Assert.True(ignored.Length == 0, "git ignores: " + string.Join(", ", ignored) + ". Add an exception to .gitignore.");
-            }
-        }
-
-        [Fact]
-        public void TheStoreScript_RefusesAPackageWithoutTheNotices()
-        {
-            var script = File.ReadAllText(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGear.Store", "Packaging", "Build-StorePackage.ps1"));
-
-            foreach (var required in new[] { "Licenses\\THIRD-PARTY-NOTICES.txt", "Licenses\\LGPL-3.0.txt", "Licenses\\GPL-3.0.txt", "Licenses\\Apache-2.0.txt", "Licenses\\components\\DotNet-Runtime-THIRD-PARTY-NOTICES.txt" })
-            {
-                Assert.Contains("'" + required + "'", script, StringComparison.Ordinal);
             }
         }
     }
