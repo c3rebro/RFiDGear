@@ -7,7 +7,8 @@ and the notes of the release.
 .DESCRIPTION
 Checks that the bundle is signed and of the version of this commit, that update.zip holds exactly the bundle under the name the
 update check starts, and that update.xml is the manifest of this version. The tag of the release is the version without its fourth
-part (2.1.2.0 is v2.1.2); the script stops when the version is not x.y.z.0 or does not advance it (Release.Common.ps1). Writes
+part (2.1.2.0 is v2.1.2); the script stops when the version is not x.y.z.0, does not advance it, or is published already (its tag exists;
+a trial with -AllowUnsigned only says so). Writes
 OutDir\upload\:
   RFiDGearBundleSetup.exe, update.zip, update.xml, the two .rfext packages, release-notes.md (the text for the GitHub release),
   SHA256SUMS.txt
@@ -35,6 +36,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $repo = $script:RepositoryRoot
 $version = Get-ReleaseVersion
+Assert-ReleaseNotPublished -Version $version -Trial:$AllowUnsigned
 if (-not $OutDir) {
     $OutDir = Join-Path $repo "release\$version"
 }

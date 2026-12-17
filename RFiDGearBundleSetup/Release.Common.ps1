@@ -62,6 +62,49 @@ function Assert-ReleaseVersion {
     }
 }
 
+# Whether a release of this version exists already: its tag is in this clone, or on the remote origin when that can be asked (a release made
+# on GitHub is not in the clone before the next fetch). No answer from the remote is "no". A version that is published has to be raised before
+# another release is made, or the files of the new one would be for the old tag.
+function Test-ReleaseTagPublished {
+    param([Parameter(Mandatory)][string]$Version)
+
+    $tag = Get-ReleaseTag $Version
+    if (@(git -C $script:RepositoryRoot tag --list $tag).Count -gt 0) {
+        return $true
+    }
+
+    $before = $env:GIT_TERMINAL_PROMPT
+    $env:GIT_TERMINAL_PROMPT = '0'
+    try {
+        $null = git -C $script:RepositoryRoot ls-remote --exit-code --tags origin "refs/tags/$tag" 2>$null
+        return ($LASTEXITCODE -eq 0)
+    }
+    catch {
+        return $false
+    }
+    finally {
+        $env:GIT_TERMINAL_PROMPT = $before
+    }
+}
+
+# Stops when the version is published already; a trial only says so. The scripts that make the files of a release call it with the version
+# that Get-ReleaseVersion gave.
+function Assert-ReleaseNotPublished {
+    param([Parameter(Mandatory)][string]$Version, [switch]$Trial)
+
+    if (-not (Test-ReleaseTagPublished $Version)) {
+        return
+    }
+
+    $message = "The tag $(Get-ReleaseTag $Version) exists already: the version $Version is published. Raise the version (RFiDGear.csproj, Bundle.wxs and update.xml) and write its notes, or the files of this release would be for the old tag."
+    if ($Trial) {
+        Write-Warning "$message This is a trial, so it goes on."
+        return
+    }
+
+    throw $message
+}
+
 function Get-ReleaseVersion {
     $csproj = [xml](Get-Content -Raw -LiteralPath (Join-Path $script:RepositoryRoot 'RFiDGear\RFiDGear.csproj'))
     $host_ = $csproj.SelectSingleNode('//AssemblyVersion').InnerText

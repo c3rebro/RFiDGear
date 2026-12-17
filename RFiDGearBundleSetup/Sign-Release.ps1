@@ -31,6 +31,9 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Release.Common.ps1')
 
+# Signing is a step of a release: the version has to be one that can be released (x.y.z.0, advanced, and not published yet).
+Assert-ReleaseNotPublished -Version (Get-ReleaseVersion)
+
 $OutFile = Resolve-FullPath $OutFile
 
 if (-not $env:RFIDGEAR_SIGN_PFX -or -not (Test-Path -LiteralPath $env:RFIDGEAR_SIGN_PFX)) {
