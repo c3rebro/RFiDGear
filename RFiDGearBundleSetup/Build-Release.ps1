@@ -12,7 +12,8 @@ platform, which is attached to the release as a download (Pack-Release.ps1):
   OutDir\update.xml                         the manifest of this commit
   OutDir\SHA256SUMS-unsigned.txt
 
-It stops when the version differs between RFiDGear.csproj, Bundle.wxs and update.xml, when the working tree has changes (use
+It stops when the version differs between RFiDGear.csproj, Bundle.wxs and update.xml, when it is not x.y.z.0 or does not advance
+past the release before it, when the working tree has changes (use
 -AllowDirty for a trial), and when an MSI does not carry the version or still has an extension feature. It never copies
 anything into a real RFiDGear installation (the deploy step of the extension builds is switched off).
 

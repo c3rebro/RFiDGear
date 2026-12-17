@@ -23,6 +23,45 @@ function Invoke-Step {
 
 # The three places that carry the version of a release, by hand: the host (and with it the MSIs and the update check), the
 # bundle, and the update manifest. The release is built only when they agree.
+# The tag of a release has three parts: the version 2.1.2.0 is the tag v2.1.2. The fourth part of the version of the program is always 0
+# (the MSI and the bundle want four parts, and the Store keeps the fourth for itself), so what advances from one release to the next is
+# x.y.z. The releases before 2.1.0 were tagged with four parts (v2.0.10.0), and so is every version of that time that is asked for.
+function Get-ReleaseTag {
+    param([Parameter(Mandatory)][string]$Version)
+
+    if ([version]$Version -lt [version]'2.1.0.0' -or $Version -notmatch '^(\d+\.\d+\.\d+)\.0$') {
+        return 'v' + $Version
+    }
+
+    return 'v' + $Matches[1]
+}
+
+# The version of the release before the one that is made: the first version in the notes of update.xml that is not this one.
+function Get-PreviousReleaseVersion {
+    param([string]$Notes, [Parameter(Mandatory)][string]$Version)
+
+    foreach ($entry in [regex]::Matches($Notes, '(?m)^Version ([0-9.]+)\s*$')) {
+        if ($entry.Groups[1].Value -ne $Version) {
+            return $entry.Groups[1].Value
+        }
+    }
+
+    return $null
+}
+
+# A release advances the tag: its version is x.y.z.0 and is higher than the version of the release before it.
+function Assert-ReleaseVersion {
+    param([Parameter(Mandatory)][string]$Version, [string]$Previous)
+
+    if ($Version -notmatch '^\d+\.\d+\.\d+\.0$') {
+        throw "The version $Version is not of the form x.y.z.0. The tag of a release has three parts (v2.1.2); the fourth part of the version stays 0 (the Store keeps it for itself)."
+    }
+
+    if ($Previous -and [version]$Version -le [version]$Previous) {
+        throw "The version $Version does not advance the tag: the release before it is $Previous ($(Get-ReleaseTag $Previous)). A release is a new x.y.z."
+    }
+}
+
 function Get-ReleaseVersion {
     $csproj = [xml](Get-Content -Raw -LiteralPath (Join-Path $script:RepositoryRoot 'RFiDGear\RFiDGear.csproj'))
     $host_ = $csproj.SelectSingleNode('//AssemblyVersion').InnerText
@@ -34,11 +73,14 @@ function Get-ReleaseVersion {
     }
 
     $bundle = $match.Groups[1].Value
-    $manifest = ([xml](Get-Content -Raw -LiteralPath (Join-Path $script:RepositoryRoot 'RFiDGear\update.xml'))).Manifest.version
+    $manifestFile = [xml](Get-Content -Raw -LiteralPath (Join-Path $script:RepositoryRoot 'RFiDGear\update.xml'))
+    $manifest = $manifestFile.Manifest.version
 
     if ($host_ -ne $bundle -or $host_ -ne $manifest) {
         throw "The versions differ: RFiDGear.csproj $host_, Bundle.wxs $bundle, update.xml $manifest."
     }
+
+    Assert-ReleaseVersion -Version $host_ -Previous (Get-PreviousReleaseVersion -Notes $manifestFile.Manifest.VersionInfoText -Version $host_)
 
     return $host_
 }

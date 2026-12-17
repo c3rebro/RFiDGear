@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -137,55 +136,6 @@ namespace RFiDGear.Tests
             return new Dictionary<string, byte[]>(files, StringComparer.OrdinalIgnoreCase) { [name] = Encoding.UTF8.GetBytes(content) };
         }
 
-        private static string Shell(string name, string script)
-        {
-            var start = new ProcessStartInfo(name)
-            {
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-            };
-            foreach (var argument in new[] { "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script })
-            {
-                start.ArgumentList.Add(argument);
-            }
-
-            using var process = Process.Start(start)!;
-            var output = process.StandardOutput.ReadToEndAsync();
-            var errors = process.StandardError.ReadToEndAsync();
-            if (!process.WaitForExit(TimeSpan.FromMinutes(2)))
-            {
-                process.Kill(entireProcessTree: true);
-                throw new TimeoutException("The shell did not end.");
-            }
-
-            return output.Result + errors.Result;
-        }
-
-        // Windows PowerShell is always there and is what the batch file falls back to; PowerShell 7 is what it prefers, when it is installed.
-        private static IEnumerable<string> Shells()
-        {
-            yield return "powershell.exe";
-
-            string? seven = null;
-            try
-            {
-                using var probe = Process.Start(new ProcessStartInfo("pwsh.exe", "-NoProfile -Command exit") { UseShellExecute = false, CreateNoWindow = true });
-                probe!.WaitForExit();
-                seven = "pwsh.exe";
-            }
-            catch (Win32Exception)
-            {
-                // PowerShell 7 is not installed: the test runs in Windows PowerShell only.
-            }
-
-            if (seven != null)
-            {
-                yield return seven;
-            }
-        }
-
         [Fact]
         public void TheScript_AcceptsAGoodPackage_AndRefusesEachWayThatAPackageCanBeWrong_InBothShells()
         {
@@ -285,14 +235,14 @@ namespace RFiDGear.Tests
                 ["paddedarchive"] = "larger than 257 MB",
             };
 
-            foreach (var shell in Shells())
+            foreach (var shell in PowerShellHost.Shells())
             {
                 if (Directory.Exists(destination))
                 {
                     Directory.Delete(destination, recursive: true);
                 }
 
-                var results = Shell(shell, script)
+                var results = PowerShellHost.Run(shell, script)
                     .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Where(line => line.Contains('|', StringComparison.Ordinal))
                     .Select(line => line.Split('|', 3))
