@@ -1007,6 +1007,12 @@ Views are organized under `Views/` by task category: `CommonTask/`,
 `MifareUltralightTask/`. Dialog flows use the **MVVM Dialogs** library for
 message boxes and file pickers.
 
+The program is per-monitor DPI aware, version 2: `Properties/app.manifest`
+declares `PerMonitorV2,PerMonitor` (without it a WPF program is system aware
+and Windows scales it up on every monitor but the main one). A test reads the
+manifest inside the built exe. There is no Windows Forms, so nothing else
+needs to follow a DPI change.
+
 Every box in which a card key is typed is wrapped by `KeySlotEditor`
 (`Views/KeySlotEditor.xaml`), which shows that a slot names its key by a
 reference to a secure key provider instead of holding it: the box is greyed and
