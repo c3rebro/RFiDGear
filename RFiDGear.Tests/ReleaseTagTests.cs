@@ -52,8 +52,21 @@ namespace RFiDGear.Tests
                 Show 'published 2.1.1.0' { Assert-ReleaseNotPublished -Version '2.1.1.0'; 'ok' }
                 Show 'published 2.1.1.0 in a trial' { Assert-ReleaseNotPublished -Version '2.1.1.0' -Trial 3>$null; 'ok' }
                 Show 'not published 2.1.2.0' { Assert-ReleaseNotPublished -Version '2.1.2.0'; 'ok' }
+                # a release made on GitHub is not in the clone before the next fetch: the tag is on origin only
+                $ErrorActionPreference = 'Continue'
+                $originRepository = Join-Path ([IO.Path]::GetTempPath()) ('rfidgear-origin-' + [guid]::NewGuid().ToString('N'))
+                $cloneRepository = Join-Path ([IO.Path]::GetTempPath()) ('rfidgear-clone-' + [guid]::NewGuid().ToString('N'))
+                $null = git clone -q --bare $tagRepository $originRepository 2>&1
+                $null = git clone -q $originRepository $cloneRepository 2>&1
+                $null = git -C $cloneRepository tag -d v2.1.1 2>&1
+                $ErrorActionPreference = 'Stop'
+                $script:RepositoryRoot = $cloneRepository
+                Show 'tag in the clone' { @(git -C $script:RepositoryRoot tag --list v2.1.1).Count }
+                Show 'published on origin only 2.1.1.0' { Assert-ReleaseNotPublished -Version '2.1.1.0'; 'ok' }
+                Show 'published on origin only 2.1.1.0 in a trial' { Assert-ReleaseNotPublished -Version '2.1.1.0' -Trial 3>$null; 'ok' }
+                Show 'free on origin 2.1.2.0' { Assert-ReleaseNotPublished -Version '2.1.2.0'; 'ok' }
                 $script:RepositoryRoot = $realRoot
-                Remove-Item -LiteralPath $tagRepository -Recurse -Force -ErrorAction SilentlyContinue
+                Remove-Item -LiteralPath $tagRepository, $originRepository, $cloneRepository -Recurse -Force -ErrorAction SilentlyContinue
                 Show 'repository' { Get-ReleaseVersion }
                 """.Replace("@@COMMON@@", Common().Replace("'", "''", StringComparison.Ordinal), StringComparison.Ordinal));
 
@@ -106,6 +119,13 @@ namespace RFiDGear.Tests
                     Assert.Contains("v2.1.1 exists already", Line("published 2.1.1.0"), StringComparison.Ordinal);
                     Assert.Equal("published 2.1.1.0 in a trial = ok", Line("published 2.1.1.0 in a trial"));
                     Assert.Equal("not published 2.1.2.0 = ok", Line("not published 2.1.2.0"));
+
+                    // A release made on GitHub is not in the clone before the next fetch: the tag that is on origin only counts as well.
+                    Assert.Equal("tag in the clone = 0", Line("tag in the clone"));
+                    Assert.Contains("ERROR:", Line("published on origin only 2.1.1.0"), StringComparison.Ordinal);
+                    Assert.Contains("v2.1.1 exists already", Line("published on origin only 2.1.1.0"), StringComparison.Ordinal);
+                    Assert.Equal("published on origin only 2.1.1.0 in a trial = ok", Line("published on origin only 2.1.1.0 in a trial"));
+                    Assert.Equal("free on origin 2.1.2.0 = ok", Line("free on origin 2.1.2.0"));
 
                     // The release before: the first version of the notes that is not this one.
                     Assert.Equal("previous of 2.1.2.0 = 2.1.1.0", Line("previous of 2.1.2.0"));
