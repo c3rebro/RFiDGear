@@ -147,17 +147,19 @@ namespace RFiDGear.Tests
         }
 
         [Theory]
-        [InlineData("LGPL-3.0.txt", "GNU LESSER GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007")]
-        [InlineData("GPL-3.0.txt", "GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007")]
-        [InlineData("Apache-2.0.txt", "Apache License", "Version 2.0, January 2004")]
-        public void TheLongLicenseTexts_AreTheStandardOnes(string file, string title, string version)
+        [InlineData("LGPL-3.0.txt", "GNU LESSER GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007", "E3A994D82E644B03A792A930F574002658412F62407F5FEE083F2555C5F23118")]
+        [InlineData("GPL-3.0.txt", "GNU GENERAL PUBLIC LICENSE", "Version 3, 29 June 2007", "3972DC9744F6499F0F9B2DBF76696F2AE7AD8AF9B23DDE66D6AF86C9DFB36986")]
+        [InlineData("Apache-2.0.txt", "Apache License", "Version 2.0, January 2004", "CFC7749B96F63BD31C3C42B5C471BF756814053E847C10F3EB003417BC523D30")]
+        public void TheLongLicenseTexts_AreTheStandardOnes_WholeAndUnchanged(string file, string title, string version, string sha256)
         {
-            // LibLogicalAccess is LGPL 3 (which refers to the GPL 3), and Serilog, Pkcs11Interop and OpenSSL are Apache 2.0.
-            var text = File.ReadAllText(Path.Combine(LicensesFolder(), file));
+            // LibLogicalAccess is LGPL 3 (which refers to the GPL 3), and Serilog, Pkcs11Interop and OpenSSL are Apache 2.0. The hash is
+            // that of the text as it was taken from gnu.org and apache.org (line endings do not count): a text that was cut or edited
+            // fails, which a few words and a length would not catch. A deliberate change of a file needs the new hash here.
+            var text = Text(Path.Combine(LicensesFolder(), file));
 
             Assert.Contains(title, text, StringComparison.Ordinal);
             Assert.Contains(version, text, StringComparison.Ordinal);
-            Assert.True(text.Length > 7000, file + " is too short to be the whole text.");
+            Assert.Equal(sha256, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(text))));
         }
 
         [Fact]
@@ -175,7 +177,12 @@ namespace RFiDGear.Tests
 
             // What decides what a person who gets the program has to be told, and must not be lost in an edit.
             Assert.Contains("LibLogicalAccessNetCE 3.7.0", notices, StringComparison.Ordinal);
-            Assert.Matches(@"(?s)LibLogicalAccess \(GNU LGPL 3\.0\).*LGPL-3\.0\.txt.*GPL-3\.0\.txt", notices);
+            Assert.Matches(@"(?s)LibLogicalAccess \(GNU LGPL\).*LGPL-3\.0\.txt.*GPL-3\.0\.txt", notices);
+
+            // The wrapper is another repository than the native libraries, and its file LICENSE is another license (LGPL 2.1): named and copied.
+            Assert.Contains("liblogicalaccess-swig", notices, StringComparison.Ordinal);
+            Assert.Contains("components\\LibLogicalAccessNet-LICENSE.txt", notices, StringComparison.Ordinal);
+            Assert.Contains("Version 2.1, February 1999", File.ReadAllText(Path.Combine(LicensesFolder(), "components", "LibLogicalAccessNet-LICENSE.txt")), StringComparison.Ordinal);
             Assert.Contains("GemBox.Pdf 2025", notices, StringComparison.Ordinal);
             Assert.Contains("not open source software", notices, StringComparison.Ordinal);
             Assert.Contains("OpenSSL 3.6.0", notices, StringComparison.Ordinal);
@@ -187,7 +194,7 @@ namespace RFiDGear.Tests
             }
 
             // The Store package is signed and cannot be changed in place: the statement about replacing the libraries is for the setup.
-            Assert.Contains("cannot be\n  changed in place", notices.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+            Assert.Contains("cannot be changed in place", Regex.Replace(notices, @"\s+", " "), StringComparison.Ordinal);
         }
 
         [Fact]

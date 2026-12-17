@@ -38,10 +38,30 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# the Store build runs this under the strict mode of its own script: the same rules here, in either case
+Set-StrictMode -Version Latest
 $repo = Split-Path -Parent $PSScriptRoot
 $licenses = Join-Path $repo 'RFiDGear\Licenses'
 $components = Join-Path $licenses 'components'
-$cache = Join-Path $env:USERPROFILE '.nuget\packages'
+
+# The global packages folder that a restore uses: NUGET_PACKAGES, else what NuGet reports (a NuGet.Config may move it), else the default.
+function Get-GlobalPackagesFolder {
+    if ($env:NUGET_PACKAGES) {
+        return $env:NUGET_PACKAGES
+    }
+
+    $line = @(dotnet nuget locals global-packages --list 2>$null) | Where-Object { $_ -match 'global-packages:' } | Select-Object -First 1
+    if ($line) {
+        $folder = ($line -replace '^.*global-packages:\s*', '').Trim()
+        if ($folder) {
+            return $folder
+        }
+    }
+
+    return Join-Path $env:USERPROFILE '.nuget\packages'
+}
+
+$cache = Get-GlobalPackagesFolder
 
 if (-not $DepsJson) {
     $DepsJson = Get-ChildItem -Path (Join-Path $repo 'RFiDGear\bin\x64\Debug') -Filter 'RFiDGear.deps.json' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName
@@ -72,7 +92,13 @@ $deps = Get-Content -Raw -LiteralPath $DepsJson | ConvertFrom-Json
 $target = @($deps.targets.PSObject.Properties) | Sort-Object { $_.Name.Length } | Select-Object -Last 1
 $shipped = foreach ($library in $target.Value.PSObject.Properties) {
     $names = $library.Value.PSObject.Properties.Name
-    if ($deps.libraries.($library.Name).type -eq 'package' -and ($names -contains 'runtime' -or $names -contains 'native' -or $names -contains 'runtimeTargets')) {
+    # a runtime target counts only for Windows: the setups and the Store package leave out the natives of Linux and macOS
+    $windowsAssets = $false
+    if ($names -contains 'runtimeTargets') {
+        $windowsAssets = @($library.Value.runtimeTargets.PSObject.Properties | Where-Object { $_.Value.PSObject.Properties.Name -contains 'rid' -and $_.Value.rid -like 'win*' }).Count -gt 0
+    }
+
+    if ($deps.libraries.($library.Name).type -eq 'package' -and ($names -contains 'runtime' -or $names -contains 'native' -or $windowsAssets)) {
         $id, $version = $library.Name -split '/', 2
         [pscustomobject]@{ Id = $id; Version = $version }
     }
@@ -120,6 +146,14 @@ foreach ($entry in $manifest.components) {
     $target = Join-Path $components $entry.to
 
     if ($entry.PSObject.Properties.Name -contains 'static') {
+        # an address that names the version of the component: an update of the component must lead to a look at this entry
+        if ($entry.PSObject.Properties.Name -contains 'version') {
+            $expected = $versions[$entry.version]
+            if (-not $expected -or -not [regex]::IsMatch($entry.static, '/' + [regex]::Escape($expected) + '[./]')) {
+                $problems.Add("The address of components\$($entry.to) does not name the version $expected that the build uses ($($entry.version)): $($entry.static)")
+            }
+        }
+
         if (-not (Test-Path -LiteralPath $target)) {
             if ($FetchStatic -and -not $Check) {
                 Invoke-WebRequest -Uri $entry.static -OutFile $target -UseBasicParsing -TimeoutSec 60

@@ -343,6 +343,12 @@ if ($manifest -match '\{\{') {
 
 Assert-StageLayout -Stage $stage -ExtensionFile (Get-StoreExtensionRequiredFile -Plan $extensionPlan)
 
+# The notices say which packages, which runtime and which C#/WinRT the package carries. Assert-StageLayout only sees that their files are
+# there; this looks at what the publish above really made (an SDK that rolls forward carries another runtime than the one the notices
+# name). It stops the build before the package is made, with the list of what to look at (docs/Update-ThirdPartyNotices.ps1).
+Write-Output '== check the third-party notices against this build'
+& (Join-Path $script:RepositoryRoot 'docs\Update-ThirdPartyNotices.ps1') -Check -DepsJson (Join-Path $work 'host\RFiDGear.deps.json')
+
 Invoke-Step 'pack the folder (makeappx)' {
     & $MakeAppx pack /d $stage /p $package /o
 }

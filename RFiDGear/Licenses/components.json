@@ -1,5 +1,5 @@
 {
-  "comment": "The notice files in components\\ (docs/Update-ThirdPartyNotices.ps1 copies and checks them, ThirdPartyNoticesTests and Build-StorePackage.ps1 require every one of them). 'package' + 'file' + 'version' name a file of a NuGet package, copied unchanged: version is 'graph' (the version in the build graph of the program), 'sqlclient' and 'sni' (the versions that the Card Check Assistant asks for), 'runtime' and 'desktop' (the runtime that a self-contained publish carries: BundledNETCoreAppPackageVersion of the SDK) or 'cswinrt' (the file version of WinRT.Runtime.dll in the payload of the Store package). 'static' is the address of a license text that is not part of a package; the file is a copy of it.",
+  "comment": "The notice files in components\\ (docs/Update-ThirdPartyNotices.ps1 copies and checks them, ThirdPartyNoticesTests and Build-StorePackage.ps1 require every one of them). 'package' + 'file' + 'version' name a file of a NuGet package, copied unchanged: version is 'graph' (the version in the build graph of the program), 'sqlclient' and 'sni' (the versions that the Card Check Assistant asks for) or 'runtime' and 'desktop' (the runtime that a self-contained publish carries: BundledNETCoreAppPackageVersion of the SDK). 'static' is the address of a license text that no restore brings into the NuGet cache (the Store build gets C#/WinRT from the Windows SDK reference pack, which has no license files; the wrapper of LibLogicalAccess is another repository than its native libraries; Boost, nlohmann/json and zlib are no packages); the file is a copy of it. A static entry may have a 'version' ('cswinrt': the file version of WinRT.Runtime.dll in the payload of the Store package): the address must then name that version, so that an update of the component is not forgotten here.",
   "components": [
     { "to": "BouncyCastle.Cryptography-LICENSE.txt", "package": "BouncyCastle.Cryptography", "file": "LICENSE.md", "version": "graph" },
     { "to": "CommunityToolkit.Mvvm-LICENSE.txt", "package": "CommunityToolkit.Mvvm", "file": "License.md", "version": "graph" },
@@ -21,12 +21,13 @@
     { "to": "DotNet-LICENSE.txt", "package": "System.IO.Ports", "file": "LICENSE.TXT", "version": "graph" },
     { "to": "DotNet-Runtime-THIRD-PARTY-NOTICES.txt", "package": "Microsoft.NETCore.App.Runtime.win-x64", "file": "THIRD-PARTY-NOTICES.TXT", "version": "runtime" },
     { "to": "DotNet-Desktop-Runtime-LICENSE.txt", "package": "Microsoft.WindowsDesktop.App.Runtime.win-x64", "file": "LICENSE", "version": "desktop" },
-    { "to": "Microsoft.Windows.CsWinRT-LICENSE.txt", "package": "Microsoft.Windows.CsWinRT", "file": "LICENSE", "version": "cswinrt" },
-    { "to": "Microsoft.Windows.CsWinRT-NOTICE.txt", "package": "Microsoft.Windows.CsWinRT", "file": "NOTICE.txt", "version": "cswinrt" },
+    { "to": "Microsoft.Windows.CsWinRT-LICENSE.txt", "static": "https://raw.githubusercontent.com/microsoft/CsWinRT/2.2.0.241111.1/LICENSE", "version": "cswinrt" },
+    { "to": "Microsoft.Windows.CsWinRT-NOTICE.txt", "static": "https://raw.githubusercontent.com/microsoft/CsWinRT/2.2.0.241111.1/nuget/NOTICE.txt", "version": "cswinrt" },
     { "to": "System.Data.SqlClient-LICENSE.txt", "package": "System.Data.SqlClient", "file": "LICENSE.TXT", "version": "sqlclient" },
     { "to": "System.Data.SqlClient-THIRD-PARTY-NOTICES.txt", "package": "System.Data.SqlClient", "file": "THIRD-PARTY-NOTICES.TXT", "version": "sqlclient" },
     { "to": "SqlClient-SNI-dotnet_library_license.txt", "package": "runtime.win-x64.runtime.native.System.Data.SqlClient.sni", "file": "dotnet_library_license.txt", "version": "sni" },
     { "to": "SqlClient-SNI-ThirdPartyNotices.txt", "package": "runtime.win-x64.runtime.native.System.Data.SqlClient.sni", "file": "ThirdPartyNotices.txt", "version": "sni" },
+    { "to": "LibLogicalAccessNet-LICENSE.txt", "static": "https://raw.githubusercontent.com/liblogicalaccess/liblogicalaccess-swig/3.7.0/LICENSE" },
     { "to": "nlohmann_json-LICENSE.txt", "static": "https://raw.githubusercontent.com/nlohmann/json/v3.12.0/LICENSE.MIT" },
     { "to": "Boost-LICENSE_1_0.txt", "static": "https://www.boost.org/LICENSE_1_0.txt" },
     { "to": "zlib-LICENSE.txt", "static": "https://raw.githubusercontent.com/madler/zlib/v1.3.1/LICENSE" }

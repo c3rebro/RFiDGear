@@ -18,10 +18,10 @@ ships is named here with its whole name and version, so that no package is added
 a look at its license.
 
 
-1. Reader access: LibLogicalAccess (GNU LGPL 3.0)
--------------------------------------------------
+1. Reader access: LibLogicalAccess (GNU LGPL)
+----------------------------------------------
 
-  LibLogicalAccessNetCE 3.7.0           the .NET wrapper of LibLogicalAccess
+  LibLogicalAccessNetCE 3.7.0           the .NET wrapper of LibLogicalAccess (LibLogicalAccessNet.dll)
   LibLogicalAccessNetCE.Native 3.7.0.2  its native libraries: pcscreaders.dll, logicalaccess.dll,
                                         llacommon.dll and the dlls of the card and reader plugins
                                         (mifarecards.dll, desfirecards.dll, ...), and the files
@@ -30,15 +30,25 @@ a look at its license.
   What it is for:  talking to PC/SC readers and to the cards on them.
   Copyright:       Copyright (C) LibLogicalAccess 2026 (the copyright of the package; the project
                    is by Islog and contributors).
-  License:         GNU Lesser General Public License, version 3 (LGPL-3.0.txt) with the GNU General
-                   Public License, version 3 (GPL-3.0.txt), which it refers to.
+
+  License of the native libraries: the GNU Lesser General Public License, version 3 (LGPL-3.0.txt)
+                   with the GNU General Public License, version 3 (GPL-3.0.txt), which it refers to.
   Source:          https://github.com/liblogicalaccess/liblogicalaccess (tag 3.7.0). Its license file
                    is the file LICENSE in the root of that repository.
 
-  These libraries are used unchanged. In the setup of the free edition they are separate dll files in
-  the folder of RFiDGear.exe, loaded at run time, so that a person can replace them with another build
-  of the same version of the library. The signed package of the Microsoft Store edition cannot be
-  changed in place; the same program is available as the setup
+  License of the wrapper: the wrapper is a repository of its own,
+                   https://github.com/liblogicalaccess/liblogicalaccess-swig (tag 3.7.0), and the
+                   file LICENSE of that repository is the GNU Lesser General Public License,
+                   version 2.1: components\LibLogicalAccessNet-LICENSE.txt, a copy. The metadata of
+                   the NuGet package points to the license of the native libraries instead (a link
+                   that is dead; the file there is the LGPL 3). The two differ, so both are named
+                   here; which one applies to the wrapper alone is for the authors of
+                   LibLogicalAccess to say.
+
+  The wrapper and the native libraries are used unchanged. In the setup of the free edition they
+  are separate dll files in the folder of RFiDGear.exe, loaded at run time, so that a person can
+  replace them with another build of the same version of the library. The signed package of the
+  Microsoft Store edition cannot be changed in place; the same program is available as the setup
   (https://github.com/c3rebro/RFiDGear/releases), where the libraries can be replaced, and the source
   of the libraries is at the address above. RFiDGear calls them only through their public interface.
 

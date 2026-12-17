@@ -156,6 +156,20 @@ namespace RFiDGear.Tests
         }
 
         [Fact]
+        public void TheBuildScript_ChecksTheNoticesAgainstTheBuildItJustMade_BeforeThePackIsMade()
+        {
+            var script = File.ReadAllText(PackagingFile("Build-StorePackage.ps1"));
+
+            // Not only that the files of the notices exist (Assert-StageLayout): that they name the packages, the runtime and C#/WinRT of
+            // the publish of this very run, so that a roll-forward of the SDK cannot ship the notices of another runtime.
+            var published = script.IndexOf("Invoke-Step 'publish the program", StringComparison.Ordinal);
+            var checkedAt = script.IndexOf("'docs\\Update-ThirdPartyNotices.ps1'", StringComparison.Ordinal);
+            var packed = script.IndexOf("Invoke-Step 'pack the folder", StringComparison.Ordinal);
+            Assert.True(published > 0 && checkedAt > published && packed > checkedAt, "The notices have to be checked after the publish and before the pack step.");
+            Assert.Matches(@"Update-ThirdPartyNotices\.ps1[^\r\n]*-Check -DepsJson \(Join-Path \$work 'host\\RFiDGear\.deps\.json'\)", script);
+        }
+
+        [Fact]
         public void TheInteractiveScript_KeepsThePasswordOutOfFilesAndOutOfTheEnvironmentAfterTheRun()
         {
             var script = File.ReadAllText(PackagingFile("Make-StorePackage.ps1"));
