@@ -92,7 +92,10 @@ A release (the four MSIs, the bundle, `update.zip` and `update.xml`) is made wit
 `RFiDGearBundleSetup/Build-Release.ps1`, `Sign-Release.ps1` and `Pack-Release.ps1`
 in that order, from a clean checkout of the merged commit; the version is
 written by hand in `RFiDGear.csproj`, `Bundle.wxs` and `update.xml`, and
-`ReleaseManifestTests` stops a release in which they differ.
+`ReleaseManifestTests` stops a release in which they differ. It is `x.y.z.0`
+(the Store keeps the fourth part), a release advances x.y.z, and that is its
+tag (`v2.1.2`): the release scripts stop when it is not, does not advance,
+or is published already (the tag exists; a trial only warns).
 `RFiDGearBundleSetup/Make-Release.bat` runs the three and asks for the
 certificate and its password. See `DEVELOPER_NOTES.md` (Making a release).
 

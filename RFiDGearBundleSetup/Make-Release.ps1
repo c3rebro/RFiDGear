@@ -41,6 +41,7 @@ $ErrorActionPreference = 'Stop'
 
 $repo = $script:RepositoryRoot
 $version = Get-ReleaseVersion
+Assert-ReleaseNotPublished -Version $version
 $commit = (git -C $repo rev-parse --short HEAD).Trim()
 $branch = (git -C $repo rev-parse --abbrev-ref HEAD).Trim()
 if (@(git -C $repo status --porcelain).Count -gt 0) {

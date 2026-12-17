@@ -6,7 +6,10 @@ and the notes of the release.
 
 .DESCRIPTION
 Checks that the bundle is signed and of the version of this commit, that update.zip holds exactly the bundle under the name the
-update check starts, and that update.xml is the manifest of this version. Writes OutDir\upload\:
+update check starts, and that update.xml is the manifest of this version. The tag of the release is the version without its fourth
+part (2.1.2.0 is v2.1.2); the script stops when the version is not x.y.z.0, does not advance it, or is published already (its tag exists;
+a trial with -AllowUnsigned only says so). Writes
+OutDir\upload\:
   RFiDGearBundleSetup.exe, update.zip, update.xml, the two .rfext packages, release-notes.md (the text for the GitHub release),
   SHA256SUMS.txt
 
@@ -33,6 +36,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $repo = $script:RepositoryRoot
 $version = Get-ReleaseVersion
+Assert-ReleaseNotPublished -Version $version -Trial:$AllowUnsigned
 if (-not $OutDir) {
     $OutDir = Join-Path $repo "release\$version"
 }
@@ -144,7 +148,9 @@ if ($entries.Count -lt 2 -or $entries[0].Groups[1].Value -ne $version) {
 $newestLines = ($info.Substring($entries[0].Index, $entries[1].Index - $entries[0].Index) -replace '\r', '').Trim() -split "`n" | Where-Object { $_ -notmatch '^-{10,}\s*$' }
 $newest = $newestLines -join "`n"
 $previous = $entries[1].Groups[1].Value
-$notes = $newest + "`n`n**Full Changelog**: https://github.com/c3rebro/RFiDGear/compare/v$previous...v$version`n"
+$tag = Get-ReleaseTag $version
+$previousTag = Get-ReleaseTag $previous
+$notes = $newest + "`n`n**Full Changelog**: https://github.com/c3rebro/RFiDGear/compare/$previousTag...$tag`n"
 [IO.File]::WriteAllText((Join-Path $upload 'release-notes.md'), $notes, (New-Object Text.UTF8Encoding($false)))
 
 $sums = Get-ChildItem -LiteralPath $upload -File | Where-Object { $_.Name -ne 'SHA256SUMS.txt' } | ForEach-Object { '{0}  {1}' -f (Get-FileSha256 $_.FullName), $_.Name }
@@ -153,4 +159,4 @@ Set-Content -LiteralPath (Join-Path $upload 'SHA256SUMS.txt') -Value $sums
 Write-Output "Release $version, files to upload in $upload"
 Get-ChildItem -LiteralPath $upload -File | ForEach-Object { '  {0,12:N0}  {1}' -f $_.Length, $_.Name }
 Write-Output ''
-Write-Output "GitHub release: tag v$version, title 'RFiDGear v$($version -replace '\.0$', '')', text from release-notes.md; upload RFiDGearBundleSetup.exe, update.zip and update.xml (the updater needs these three) and the two .rfext packages. SHA256SUMS.txt is what the packages are compared with."
+Write-Output "GitHub release: tag $tag, title 'RFiDGear $tag', text from release-notes.md; upload RFiDGearBundleSetup.exe, update.zip and update.xml (the updater needs these three) and the two .rfext packages. SHA256SUMS.txt is what the packages are compared with."
