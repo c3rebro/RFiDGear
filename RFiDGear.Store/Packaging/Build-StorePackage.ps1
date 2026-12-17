@@ -150,7 +150,16 @@ function Assert-StageLayout {
     # The Card Check Assistant is named here although the plan of the extensions has it as well: a plan that lost it is caught.
     $required = @('RFiDGear.exe', 'RFiDGear.dll', 'coreclr.dll', 'pcscreaders.dll', 'RFiDGear.Store.dll', 'Microsoft.Windows.SDK.NET.dll',
         'WinRT.Runtime.dll', 'RFiDGear_en.chm', 'RFiDGear_de.chm', 'Extensions\RFiDGear.Extensions.CardCheckAssistant.dll',
-        'Extensions\sni.dll', 'Extensions\System.Data.SqlClient.dll', 'AppxManifest.xml') + $ExtensionFile
+        'Extensions\sni.dll', 'Extensions\System.Data.SqlClient.dll', 'AppxManifest.xml',
+        'Licenses\THIRD-PARTY-NOTICES.txt', 'Licenses\RFiDGear-LICENSE.txt', 'Licenses\LGPL-3.0.txt', 'Licenses\GPL-3.0.txt',
+        'Licenses\Apache-2.0.txt', 'Licenses\components.json', 'Licenses\components\DotNet-Runtime-THIRD-PARTY-NOTICES.txt') + $ExtensionFile
+
+    # Every notice file that the index names (the list that docs\Update-ThirdPartyNotices.ps1 copies) has to be in the package, so that a
+    # package with some of them missing is not made.
+    $index = Join-Path $Stage 'Licenses\components.json'
+    if (Test-Path -LiteralPath $index) {
+        $required += @((Get-Content -Raw -LiteralPath $index | ConvertFrom-Json).components | ForEach-Object { 'Licenses\components\' + $_.to })
+    }
 
     foreach ($file in $required) {
         if (-not (Test-Path -LiteralPath (Join-Path $Stage $file))) {
@@ -334,6 +343,12 @@ if ($manifest -match '\{\{') {
 
 Assert-StageLayout -Stage $stage -ExtensionFile (Get-StoreExtensionRequiredFile -Plan $extensionPlan)
 
+# The notices say which packages, which runtime and which C#/WinRT the package carries. Assert-StageLayout only sees that their files are
+# there; this looks at what the publish above really made (an SDK that rolls forward carries another runtime than the one the notices
+# name). It stops the build before the package is made, with the list of what to look at (docs/Update-ThirdPartyNotices.ps1).
+Write-Output '== check the third-party notices against this build'
+& (Join-Path $script:RepositoryRoot 'docs\Update-ThirdPartyNotices.ps1') -Check -DepsJson (Join-Path $work 'host\RFiDGear.deps.json')
+
 Invoke-Step 'pack the folder (makeappx)' {
     & $MakeAppx pack /d $stage /p $package /o
 }
@@ -364,6 +379,12 @@ Write-Output ("Size: {0:N1} MB, version {1}, SHA-256 {2}" -f ($info.Length / 1MB
 
 foreach ($extension in $extensionPlan.Extensions) {
     Write-Output ("Extension: {0} {1}, package {2}, SHA-256 {3}" -f $extension.Id, $extension.Version, $extension.Name, $extension.Sha256)
+
+    # Licenses\THIRD-PARTY-NOTICES.txt covers the program and the Card Check Assistant. A package (.rfext) carries no notice files, so the
+    # notices of the libraries of any other extension are not in this package unless they were put into RFiDGear\Licenses before the build.
+    if ($extension.Id -ne $assistant.Id) {
+        Write-Warning ("The notices of the extension {0} {1} are not covered by Licenses\THIRD-PARTY-NOTICES.txt (a package carries no notice files): decide how the licenses of its libraries are shipped before this package is uploaded." -f $extension.Id, $extension.Version)
+    }
 }
 
 if ($isPlaceholder) {

@@ -180,6 +180,13 @@
     </None>
   </ItemGroup>
   <ItemGroup>
+    <!-- The notices of the third-party components (THIRD-PARTY-NOTICES.txt, the texts of the licenses, and the notice files of the packages
+         in "components"). They travel with the program, in the folder Licenses next to RFiDGear.exe: in the output that the WiX harvest
+         carries into both installers, and in the output that the Store package is published from. docs\Update-ThirdPartyNotices.ps1
+         copies the notice files of the packages and checks the list. -->
+    <None Update="Licenses\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <None Update="liblogicalaccess.config">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

@@ -1,0 +1,250 @@
+RFiDGear - third-party notices
+==============================
+
+RFiDGear is free software under the MIT license: the file RFiDGear-LICENSE.txt in this folder, which is
+the file LICENSE of the source repository (https://github.com/c3rebro/RFiDGear). It is built from that
+source code and from the third-party components listed here. This file says what each of them is for,
+under which license it is used, and where its source is; the notices that the licenses ask for are in
+the folder "components" next to this file, copied unchanged from the packages, and the license texts
+that are too long to repeat are the files LGPL-3.0.txt, GPL-3.0.txt and Apache-2.0.txt in this folder.
+
+Both editions of the program (the setup of the free edition and the Microsoft Store edition) carry
+the components of sections 1 to 5. Section 6 lists what only the Store edition carries, section 7
+what only the setup of the free edition brings along.
+
+The lists name every package as "<name> <version>", exactly as the build of the program names it.
+A test of the source repository (ThirdPartyNoticesTests) checks that every package that the program
+ships is named here with its whole name and version, so that no package is added or updated without
+a look at its license.
+
+
+1. Reader access: LibLogicalAccess (GNU LGPL)
+----------------------------------------------
+
+  LibLogicalAccessNetCE 3.7.0           the .NET wrapper of LibLogicalAccess (LibLogicalAccessNet.dll)
+  LibLogicalAccessNetCE.Native 3.7.0.2  its native libraries: pcscreaders.dll, logicalaccess.dll,
+                                        llacommon.dll and the dlls of the card and reader plugins
+                                        (mifarecards.dll, desfirecards.dll, ...), and the files
+                                        that go with them
+
+  What it is for:  talking to PC/SC readers and to the cards on them.
+  Copyright:       Copyright (C) LibLogicalAccess 2026 (the copyright of the package; the project
+                   is by Islog and contributors).
+
+  License of the native libraries: the GNU Lesser General Public License, version 3 (LGPL-3.0.txt)
+                   with the GNU General Public License, version 3 (GPL-3.0.txt), which it refers to.
+  Source:          https://github.com/liblogicalaccess/liblogicalaccess (tag 3.7.0). Its license file
+                   is the file LICENSE in the root of that repository.
+
+  License of the wrapper: the wrapper is a repository of its own,
+                   https://github.com/liblogicalaccess/liblogicalaccess-swig (tag 3.7.0), and the
+                   file LICENSE of that repository is the GNU Lesser General Public License,
+                   version 2.1: components\LibLogicalAccessNet-LICENSE.txt, a copy. The metadata of
+                   the NuGet package points to the license of the native libraries instead (a link
+                   that is dead; the file there is the LGPL 3). The two differ, so both are named
+                   here; which one applies to the wrapper alone is for the authors of
+                   LibLogicalAccess to say.
+
+  The wrapper and the native libraries are used unchanged. In the setup of the free edition they
+  are separate dll files in the folder of RFiDGear.exe, loaded at run time, so that a person can
+  replace them with another build of the same version of the library. The signed package of the
+  Microsoft Store edition cannot be changed in place; the same program is available as the setup
+  (https://github.com/c3rebro/RFiDGear/releases), where the libraries can be replaced, and the source
+  of the libraries is at the address above. RFiDGear calls them only through their public interface.
+
+  According to the build recipe of the project (conanfile.py of the tag 3.7.0) the native libraries
+  are built with these third-party libraries, which are not separate files:
+    OpenSSL 3.6.0     shared, as libcrypto-3-x64.dll and libssl-3-x64.dll: see section 3
+    Boost 1.88.0      Boost Software License 1.0: components\Boost-LICENSE_1_0.txt
+    nlohmann/json 3.12.0   MIT license, a header-only library; Copyright (c) 2013-2025 Niels Lohmann:
+                      components\nlohmann_json-LICENSE.txt
+    zlib 1.3.1        components\zlib-LICENSE.txt
+    cppkcs11 1.2      the wrapper of PKCS#11 of the LibLogicalAccess project
+                      (https://github.com/liblogicalaccess/cppkcs11; its repository states no license)
+  How each of them is linked into each of the dlls was not looked at; their notices are the ones of
+  their projects.
+
+
+2. MIT license
+--------------
+
+  The following components are licensed under the MIT license (the text is in section 8). The
+  copyright notice of each is the one that its package states; the license file of the package is
+  in "components" where there is one.
+
+  CommunityToolkit.Mvvm 8.4.0
+      MVVM base classes and commands.
+      (c) .NET Foundation and Contributors. https://github.com/CommunityToolkit/dotnet
+      Files: components\CommunityToolkit.Mvvm-LICENSE.txt,
+      components\CommunityToolkit.Mvvm-ThirdPartyNotices.txt
+
+  Elatec.NET 0.7.0
+      Reader communication of the Elatec TWN4 readers. Written by the author of RFiDGear.
+      Copyright (c) 2022 Steven. https://github.com/c3rebro/Elatec.NET
+      File: components\Elatec.NET-LICENSE.txt
+
+  BouncyCastle.Cryptography 2.4.0
+  Portable.BouncyCastle 1.9.0
+      Cryptography (for example the key derivation of the MIFARE cards). The second one is the file
+      BouncyCastle.Crypto.dll. Both are under the Bouncy Castle license, an MIT-style license.
+      Copyright (c) 2000-2024 The Legion of the Bouncy Castle Inc. (https://www.bouncycastle.org)
+      File: components\BouncyCastle.Cryptography-LICENSE.txt
+
+  Newtonsoft.Json 13.0.4
+      JSON serialization.
+      Copyright (c) James Newton-King. https://www.newtonsoft.com/json
+      File: components\Newtonsoft.Json-LICENSE.txt
+
+  StreamJsonRpc 2.26.150
+  MessagePack 2.5.307
+  MessagePack.Annotations 2.5.307
+  Nerdbank.MessagePack 1.3.88
+  Nerdbank.Streams 2.13.16
+  PolyType 1.4.1
+  Microsoft.VisualStudio.Threading.Only 18.7.23
+  Microsoft.VisualStudio.Validation 17.13.22
+  Microsoft.NET.StringTools 17.6.3
+      The external control interface (JSON-RPC over a named pipe) and what it is built on.
+      StreamJsonRpc, Microsoft.VisualStudio.Threading.Only, Microsoft.VisualStudio.Validation and
+      Microsoft.NET.StringTools: (c) Microsoft Corporation. https://microsoft.github.io/vs-streamjsonrpc/
+      MessagePack, MessagePack.Annotations: (c) Yoshifumi Kawai and contributors.
+      https://github.com/MessagePack-CSharp/MessagePack-CSharp
+      Nerdbank.MessagePack, Nerdbank.Streams: (c) Andrew Arnott. https://github.com/AArnott
+      PolyType: Eirik Tsarpalis, 2024. https://eiriktsarpalis.github.io/PolyType/
+      Files: components\StreamJsonRpc-NOTICE.txt,
+      components\Microsoft.VisualStudio.Threading-NOTICE.txt,
+      components\Microsoft.VisualStudio.Validation-NOTICE.txt,
+      components\Nerdbank.MessagePack-THIRD-PARTY-NOTICES.txt,
+      components\Nerdbank.Streams-NOTICE.txt
+
+  Microsoft.Bcl.AsyncInterfaces 10.0.1
+  Microsoft.Extensions.DependencyInjection 10.0.1
+  Microsoft.Extensions.DependencyInjection.Abstractions 10.0.1
+  Microsoft.Extensions.Logging 10.0.1
+  Microsoft.Extensions.Logging.Abstractions 10.0.1
+  Microsoft.Extensions.Options 10.0.1
+  Microsoft.Extensions.Primitives 10.0.1
+  System.ComponentModel.Composition 10.0.1
+  System.IO.Ports 8.0.0
+  System.Runtime.WindowsRuntime 4.7.0
+  System.Runtime.WindowsRuntime.UI.Xaml 4.7.0
+      Parts of .NET: dependency injection and logging abstractions, the extension loading of the
+      program (MEF), serial ports, and the interface to the Windows Runtime.
+      (c) Microsoft Corporation. https://dot.net/
+      Files: components\DotNet-LICENSE.txt,
+      components\Microsoft.Extensions-THIRD-PARTY-NOTICES.txt,
+      components\System.IO.Ports-THIRD-PARTY-NOTICES.txt,
+      components\System.Runtime.WindowsRuntime-THIRD-PARTY-NOTICES.txt
+
+
+3. Apache license 2.0
+---------------------
+
+  The text is the file Apache-2.0.txt.
+
+  Serilog 4.3.0
+  Serilog.Sinks.File 7.0.0
+      Logging (the log files of the program).
+      Copyright Serilog Contributors. https://serilog.net/
+
+  Pkcs11Interop 5.1.1
+      PKCS#11 access; a dependency of GemBox.Pdf.
+      Copyright (c) 2012-2020 The Pkcs11Interop Project. https://www.pkcs11interop.net/
+      Its NOTICE file, unchanged: components\Pkcs11Interop-NOTICE.txt. It reads:
+        This product includes software developed at
+        The Pkcs11Interop Project (http://www.pkcs11interop.net).
+
+  OpenSSL 3.6.0 (libcrypto-3-x64.dll and libssl-3-x64.dll, in the native package of
+  LibLogicalAccess; the x86 setup carries the x86 build of the same package)
+      Cryptography for LibLogicalAccess.
+      Copyright 1998-2026 The OpenSSL Authors. https://www.openssl.org/
+
+
+4. Graphics and fonts: SkiaSharp and HarfBuzzSharp (MIT, with third-party notices)
+------------------------------------------------------------------------------------
+
+  SkiaSharp 2.88.9
+  SkiaSharp.NativeAssets.Win32 2.88.9
+  HarfBuzzSharp 7.3.0.3
+  HarfBuzzSharp.NativeAssets.Win32 7.3.0.3
+      Drawing and text shaping, used by GemBox.Pdf.
+      (c) Microsoft Corporation. https://go.microsoft.com/fwlink/?linkid=868515
+      The native libraries (libSkiaSharp.dll, libHarfBuzzSharp.dll) contain further third-party code
+      (Skia, HarfBuzz, FreeType, zlib, libpng and others, each under its own license). The notices
+      that go with them, unchanged: components\SkiaSharp-LICENSE.txt and
+      components\SkiaSharp-HarfBuzzSharp-THIRD-PARTY-NOTICES.txt
+
+
+5. PDF reports: GemBox.Pdf (commercial license)
+-----------------------------------------------
+
+  GemBox.Pdf 2025.12.101
+      Filling the PDF forms of the reports.
+      Copyright (c) GemBox Ltd. https://www.gemboxsoftware.com/pdf
+      License: the GemBox End User License Agreement, components\GemBox.Pdf-EULA.txt (the file that
+      the package carries). The program uses the component in the free mode that GemBox offers,
+      with the limits of that mode. GemBox.Pdf is not open source software, and the MIT license of
+      RFiDGear does not apply to it.
+
+
+6. Only in the Microsoft Store edition
+--------------------------------------
+
+  The Store package is self-contained: it carries the runtime of the program, which the setup of
+  the free edition does not (it installs the .NET Desktop Runtime of Microsoft instead).
+
+  .NET 10.0.16 (the runtime and the Windows Presentation Foundation)
+      (c) .NET Foundation and Contributors and Microsoft Corporation, MIT license (section 8).
+      https://github.com/dotnet/runtime and https://github.com/dotnet/wpf
+      Files: components\DotNet-LICENSE.txt, components\DotNet-Desktop-Runtime-LICENSE.txt,
+      components\DotNet-Runtime-THIRD-PARTY-NOTICES.txt (the notices of the runtime, which cover
+      the third-party code inside it) and components\DotNet-Desktop-Runtime-THIRD-PARTY-NOTICES.txt
+      (the notices of the Windows Presentation Foundation, which has third-party code of its own:
+      the file THIRD-PARTY-NOTICES.TXT of the dotnet/wpf repository at the tag of the runtime)
+
+  Microsoft.Windows.SDK.NET.dll and WinRT.Runtime.dll (with RFiDGear.Store.dll, the check of the
+  license of the Store edition)
+      The .NET projection of the Windows SDK, under the terms of the Windows SDK
+      (https://aka.ms/WinSDKLicenseURL), and C#/WinRT:
+      Microsoft.Windows.CsWinRT 2.2.0, MIT license, (c) Microsoft Corporation; files
+      components\Microsoft.Windows.CsWinRT-LICENSE.txt and
+      components\Microsoft.Windows.CsWinRT-NOTICE.txt.
+
+  The Card Check Assistant (folder "Extensions"; the free edition has it as a separate package)
+      System.Data.SqlClient 4.8.6, MIT license, (c) Microsoft Corporation:
+      components\System.Data.SqlClient-LICENSE.txt and
+      components\System.Data.SqlClient-THIRD-PARTY-NOTICES.txt.
+      sni.dll, the native part of that driver, comes in the package
+      runtime.win-x64.runtime.native.System.Data.SqlClient.sni 4.4.0
+      under the Microsoft .NET Library license; the files are
+      components\SqlClient-SNI-dotnet_library_license.txt and
+      components\SqlClient-SNI-ThirdPartyNotices.txt.
+
+
+7. Only with the setup of the free edition
+------------------------------------------
+
+  The setup program chains installers that are not part of RFiDGear and that show their own license
+  terms when they run: the .NET Desktop Runtime 10 and the Visual C++ Redistributable (x86 and x64)
+  of Microsoft, and, as optional packages that you choose in the setup, the drivers for the
+  HID OMNIKEY 5321 and 5422 readers and for the Sciel SCL3711 reader, under the terms of their
+  vendors. None of them is part of the Microsoft Store package: a package cannot install a driver.
+
+
+8. The MIT license
+------------------
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+  associated documentation files (the "Software"), to deal in the Software without restriction,
+  including without limitation the rights to use, copy, modify, merge, publish, distribute,
+  sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all copies or
+  substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+  NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+  DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
