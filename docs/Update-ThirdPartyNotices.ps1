@@ -74,9 +74,10 @@ if (-not $DepsJson -or -not (Test-Path -LiteralPath $DepsJson)) {
 $problems = New-Object System.Collections.Generic.List[string]
 $notices = Get-Content -Raw -LiteralPath (Join-Path $licenses 'THIRD-PARTY-NOTICES.txt')
 
-# "<name> <version>" as a whole: not followed by more of a name or a version, and not the end of a longer name
+# "<name> <version>" as a whole: not followed by more of a name or a version ("1.2.3-preview" is not "1.2.3-preview.next", and
+# "3.7.0" is not "3.7.0.2"; a period that ends a sentence is no part of a version), and not the end of a longer name
 function Test-Named([string]$Name, [string]$Version) {
-    return [regex]::IsMatch($notices, '(?<![0-9A-Za-z_.\-])' + [regex]::Escape("$Name $Version") + '(?![0-9A-Za-z_\-]|\.[0-9])')
+    return [regex]::IsMatch($notices, '(?<![0-9A-Za-z_.\-])' + [regex]::Escape("$Name $Version") + '(?![0-9A-Za-z_\-]|\.[0-9A-Za-z])')
 }
 
 # a checkout may convert the line endings of text files (core.autocrlf), the NuGet cache has the files as the packages made them: files are
@@ -84,7 +85,15 @@ function Test-Named([string]$Name, [string]$Version) {
 function Get-TextHash([string]$Path) {
     $text = [IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
     $sha = [System.Security.Cryptography.SHA256]::Create()
-    try { return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text))) } finally { $sha.Dispose() }
+    try { return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text))).Replace('-', '') } finally { $sha.Dispose() }
+}
+
+# The pin of a static entry: the hash of its address and its text together (text with LF line endings), so that neither a different
+# address nor a different text is taken unseen.
+function Get-StaticPin([string]$Url, [string]$Path) {
+    $text = [IO.File]::ReadAllText($Path).Replace("`r`n", "`n")
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try { return [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Url + "`n" + $text))).Replace('-', '') } finally { $sha.Dispose() }
 }
 
 # ---- what the program ships
@@ -114,8 +123,25 @@ foreach ($package in $shipped) {
 $cardCheck = Get-Content -Raw -LiteralPath (Join-Path $repo 'RFiDGear.ExtensionLibraries\CardCheck\RFiDGear.ExtensionLibraries.CardCheck.csproj')
 $sqlClient = [regex]::Match($cardCheck, 'Include="System\.Data\.SqlClient" Version="([^"]+)"').Groups[1].Value
 $sni = [regex]::Match($cardCheck, 'Include="runtime\.win-x64\.runtime\.native\.System\.Data\.SqlClient\.sni" Version="([^"]+)"').Groups[1].Value
-$runtime = (dotnet msbuild (Join-Path $repo 'RFiDGear\RFiDGear.csproj') -getProperty:BundledNETCoreAppPackageVersion -nologo 2>$null | Select-Object -Last 1)
-if ($runtime) { $runtime = $runtime.Trim() }
+# A self-contained publish names the runtime packs that it carries in its own deps.json (runtimepack.<id>/<version>): those are what is
+# packed, whatever SDK is installed here or whatever RuntimeFrameworkVersion the publish was made with. Only a framework-dependent
+# input has none, and the version that the SDK bundles is the best there is.
+$runtime = $null
+$desktop = $null
+foreach ($library in $deps.libraries.PSObject.Properties) {
+    if ($library.Value.type -eq 'runtimepack') {
+        $packId, $packVersion = ($library.Name -replace '^runtimepack\.', '') -split '/', 2
+        if ($packId -like 'Microsoft.NETCore.App.Runtime.*') { $runtime = $packVersion }
+        elseif ($packId -like 'Microsoft.WindowsDesktop.App.Runtime.*') { $desktop = $packVersion }
+    }
+}
+
+if (-not $runtime) {
+    $runtime = (dotnet msbuild (Join-Path $repo 'RFiDGear\RFiDGear.csproj') -getProperty:BundledNETCoreAppPackageVersion -nologo 2>$null | Select-Object -Last 1)
+    if ($runtime) { $runtime = $runtime.Trim() }
+}
+
+if (-not $desktop) { $desktop = $runtime }
 
 $cswinrt = $null
 $payload = dotnet msbuild (Join-Path $repo 'RFiDGear.Store\RFiDGear.Store.csproj') -p:Configuration=Release -p:Platform=x64 -t:GetStorePayload -getItem:StorePayloadFile -nologo 2>$null | Out-String
@@ -124,10 +150,12 @@ if ($payload.Contains('{')) {
     if ($winrt) { $cswinrt = ((Get-Item -LiteralPath $winrt.FullPath).VersionInfo.FileVersion -split '\.')[0..2] -join '.' }
 }
 
-$versions = @{ sqlclient = $sqlClient; sni = $sni; runtime = $runtime; desktop = $runtime; cswinrt = $cswinrt }
-foreach ($required in @(
-        @('System.Data.SqlClient', $sqlClient), @('runtime.win-x64.runtime.native.System.Data.SqlClient.sni', $sni),
-        @('.NET', $runtime), @('Microsoft.Windows.CsWinRT', $cswinrt))) {
+$versions = @{ sqlclient = $sqlClient; sni = $sni; runtime = $runtime; desktop = $desktop; cswinrt = $cswinrt }
+$requiredVersions = @(
+    @('System.Data.SqlClient', $sqlClient), @('runtime.win-x64.runtime.native.System.Data.SqlClient.sni', $sni),
+    @('.NET', $runtime), @('Microsoft.Windows.CsWinRT', $cswinrt))
+if ($desktop -ne $runtime) { $requiredVersions += ,@('.NET', $desktop) }
+foreach ($required in $requiredVersions) {
     if (-not $required[1]) {
         $problems.Add("The version of '$($required[0])' that the build uses could not be found (build the Store assembly first: dotnet build RFiDGear.Store\RFiDGear.Store.csproj -c Release -p:Platform=x64).")
     }
@@ -149,19 +177,45 @@ foreach ($entry in $manifest.components) {
         # an address that names the version of the component: an update of the component must lead to a look at this entry
         if ($entry.PSObject.Properties.Name -contains 'version') {
             $expected = $versions[$entry.version]
-            if (-not $expected -or -not [regex]::IsMatch($entry.static, '/' + [regex]::Escape($expected) + '[./]')) {
+            if (-not $expected -or -not [regex]::IsMatch($entry.static, '/v?' + [regex]::Escape($expected) + '[./]')) {
                 $problems.Add("The address of components\$($entry.to) does not name the version $expected that the build uses ($($entry.version)): $($entry.static)")
             }
         }
 
-        if (-not (Test-Path -LiteralPath $target)) {
-            if ($FetchStatic -and -not $Check) {
-                Invoke-WebRequest -Uri $entry.static -OutFile $target -UseBasicParsing -TimeoutSec 60
+        # The address and the text are pinned together by one hash (Get-StaticPin). Changing the address of an entry, or the text at an
+        # address, is therefore never accepted unseen: the check fails, a different text is reported with its hash, and it replaces the file
+        # only after that hash has been pinned in components.json on purpose.
+        $pinned = if ($entry.PSObject.Properties.Name -contains 'sha256') { [string]$entry.sha256 } else { '' }
+        if (-not $pinned) {
+            $problems.Add("The static entry components\$($entry.to) has no sha256 (the pin: the hash of its address and of the text that it copies).")
+            continue
+        }
+
+        $current = if (Test-Path -LiteralPath $target) { Get-StaticPin $entry.static $target } else { $null }
+        if ($current -eq $pinned) {
+            continue
+        }
+
+        if (-not ($FetchStatic -and -not $Check)) {
+            $what = if ($current) { 'is not the address and text that components.json pins' } else { 'is missing' }
+            $problems.Add("components\$($entry.to) $what (a copy of $($entry.static); pass -FetchStatic to download it).")
+            continue
+        }
+
+        $download = [IO.Path]::GetTempFileName()
+        try {
+            Invoke-WebRequest -Uri $entry.static -OutFile $download -UseBasicParsing -TimeoutSec 60
+            $downloaded = Get-StaticPin $entry.static $download
+            if ($downloaded -eq $pinned) {
+                Copy-Item -LiteralPath $download -Destination $target -Force
                 '{0}  <-  {1}' -f $entry.to, $entry.static
             }
             else {
-                $problems.Add("components\$($entry.to) is missing (a copy of $($entry.static); pass -FetchStatic to download it).")
+                $problems.Add("The text at $($entry.static) has the pin $downloaded (hash of address and text), not the pinned $pinned. Look at it; if it is the right notice, pin that hash in components.json and run this again.")
             }
+        }
+        finally {
+            Remove-Item -LiteralPath $download -Force -ErrorAction SilentlyContinue
         }
 
         continue

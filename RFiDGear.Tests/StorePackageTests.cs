@@ -170,6 +170,16 @@ namespace RFiDGear.Tests
         }
 
         [Fact]
+        public void TheBuildScript_WarnsThatTheNoticesOfASuppliedExtensionAreNotInThePackage()
+        {
+            var script = File.ReadAllText(PackagingFile("Build-StorePackage.ps1"));
+
+            // A .rfext carries no notice files; the notices cover the program and the Card Check Assistant only. Say so for every other one.
+            Assert.Matches(@"if \(\$extension\.Id -ne \$assistant\.Id\)\s*\{\s*Write-Warning \(""The notices of the extension", script);
+            Assert.Contains("not covered by Licenses\\THIRD-PARTY-NOTICES.txt", script, StringComparison.Ordinal);
+        }
+
+        [Fact]
         public void TheInteractiveScript_KeepsThePasswordOutOfFilesAndOutOfTheEnvironmentAfterTheRun()
         {
             var script = File.ReadAllText(PackagingFile("Make-StorePackage.ps1"));

@@ -196,9 +196,11 @@ a look at its license.
   .NET 10.0.16 (the runtime and the Windows Presentation Foundation)
       (c) .NET Foundation and Contributors and Microsoft Corporation, MIT license (section 8).
       https://github.com/dotnet/runtime and https://github.com/dotnet/wpf
-      Files: components\DotNet-LICENSE.txt, components\DotNet-Desktop-Runtime-LICENSE.txt and
+      Files: components\DotNet-LICENSE.txt, components\DotNet-Desktop-Runtime-LICENSE.txt,
       components\DotNet-Runtime-THIRD-PARTY-NOTICES.txt (the notices of the runtime, which cover
-      the third-party code inside it)
+      the third-party code inside it) and components\DotNet-Desktop-Runtime-THIRD-PARTY-NOTICES.txt
+      (the notices of the Windows Presentation Foundation, which has third-party code of its own:
+      the file THIRD-PARTY-NOTICES.TXT of the dotnet/wpf repository at the tag of the runtime)
 
   Microsoft.Windows.SDK.NET.dll and WinRT.Runtime.dll (with RFiDGear.Store.dll, the check of the
   license of the Store edition)

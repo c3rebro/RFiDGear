@@ -26,9 +26,10 @@ namespace RFiDGear.Tests
 
         private static string Text(string path) => File.ReadAllText(path).Replace("\r\n", "\n", StringComparison.Ordinal);
 
-        // "<name> <version>" as a whole: not the end of a longer name, and not the start of a longer version ("3.7.0" is not "3.7.0.2").
+        // "<name> <version>" as a whole: not the end of a longer name, and not the start of a longer version ("3.7.0" is not "3.7.0.2", and
+        // "1.2.3-preview" is not "1.2.3-preview.next"; a period that ends a sentence is no part of a version).
         private static bool Names(string notices, string nameAndVersion) =>
-            Regex.IsMatch(notices, @"(?<![0-9A-Za-z_.\-])" + Regex.Escape(nameAndVersion) + @"(?![0-9A-Za-z_\-]|\.[0-9])");
+            Regex.IsMatch(notices, @"(?<![0-9A-Za-z_.\-])" + Regex.Escape(nameAndVersion) + @"(?![0-9A-Za-z_\-]|\.[0-9A-Za-z])");
 
         private static List<string> Manifest()
         {
@@ -109,6 +110,9 @@ namespace RFiDGear.Tests
             Assert.False(Names(text, "Serilog 4.3"));
             Assert.True(Names(text, "Serilog 4.3.0"));
             Assert.True(Names("Serilog 4.3.0.", "Serilog 4.3.0"), "a sentence may end after the version");
+            Assert.False(Names("Foo 1.2.3-preview.next", "Foo 1.2.3-preview"), "a dotted suffix is part of a longer version");
+            Assert.True(Names("Foo 1.2.3-preview.", "Foo 1.2.3-preview"));
+            Assert.True(Names("Foo 1.2.3-preview\n", "Foo 1.2.3-preview"));
         }
 
         [Fact]
@@ -136,6 +140,33 @@ namespace RFiDGear.Tests
             // Every file that the list of the notices names is one that the manifest has, so that the Store script (which reads the manifest)
             // requires it as well.
             Assert.Empty(ReferredFiles().Except(listed, StringComparer.OrdinalIgnoreCase));
+        }
+
+        [Fact]
+        public void EveryStaticEntry_IsPinnedByTheHashOfItsAddressAndText()
+        {
+            // A static entry is a copy of a text at an address (C#/WinRT, WPF, the wrapper of LibLogicalAccess, Boost, nlohmann/json, zlib).
+            // The pin covers the address and the text together, so that changing either leaves the check failing until the new text has been
+            // looked at and pinned (docs/Update-ThirdPartyNotices.ps1 does the same with a download).
+            using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(LicensesFolder(), "components.json")));
+            var pinned = 0;
+            foreach (var entry in document.RootElement.GetProperty("components").EnumerateArray())
+            {
+                if (!entry.TryGetProperty("static", out var address))
+                {
+                    continue;
+                }
+
+                var to = entry.GetProperty("to").GetString()!;
+                Assert.True(entry.TryGetProperty("sha256", out var pin), "components\\" + to + " has no sha256.");
+                var text = Text(Path.Combine(LicensesFolder(), "components", to));
+                var actual = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(address.GetString() + "\n" + text)));
+
+                Assert.True(string.Equals(pin.GetString(), actual, StringComparison.Ordinal), "components\\" + to + " is not the address and text that components.json pins (" + actual + ").");
+                pinned++;
+            }
+
+            Assert.True(pinned >= 7, "Only " + pinned + " static entries were found.");
         }
 
         [Fact]
@@ -186,6 +217,9 @@ namespace RFiDGear.Tests
             Assert.Contains("GemBox.Pdf 2025", notices, StringComparison.Ordinal);
             Assert.Contains("not open source software", notices, StringComparison.Ordinal);
             Assert.Contains("OpenSSL 3.6.0", notices, StringComparison.Ordinal);
+
+            // The Store package carries WPF, which has third-party code of its own (its notices are not those of the core runtime).
+            Assert.Contains("components\\DotNet-Desktop-Runtime-THIRD-PARTY-NOTICES.txt", notices, StringComparison.Ordinal);
 
             // The libraries that the build recipe of LibLogicalAccess 3.7.0 requires, and that the licenses ask to be named.
             foreach (var library in new[] { "Boost 1.88.0", "nlohmann/json 3.12.0", "zlib 1.3.1", "cppkcs11 1.2" })
