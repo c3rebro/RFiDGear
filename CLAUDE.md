@@ -1084,9 +1084,12 @@ runs its check against its own publish before it packs), and
 `ThirdPartyNoticesTests` fails when a package of the build is not named with
 its version, so a new or updated package needs a look at its license. The
 repository ignores `*.txt`: `.gitignore` has an exception for this folder,
-and a test asks git. The native libraries of LibLogicalAccess are LGPL 3.0 and
-stay separate dlls (the repository of its .NET wrapper carries the LGPL 2.1, so
-the notices name both); GemBox.Pdf is a commercial component in its free mode
+and a test asks git. LibLogicalAccess (wrapper and natives) is LGPL 3.0 and
+stays separate dlls (the wrapper's repository ships an LGPL 2.1 text, of which
+the folder keeps a copy). An extension package (`.rfext`) cannot carry license
+texts, so the notices of what an extension brings (the SQL driver of the Card
+Check Assistant) ship with the program, in both editions, and say what they
+are used for. GemBox.Pdf is a commercial component in its free mode
 (`DEVELOPER_NOTES.md` says what is open).
 
 ## Key Dependencies
