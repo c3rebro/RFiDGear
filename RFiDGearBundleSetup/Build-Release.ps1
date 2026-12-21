@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
-Builds the installers of a release: the x64 and x86 MSIs (each in German and English) and the setup bundle. Nothing is signed.
+Builds the installers of a release: the x64 MSI (in German and English) and the setup bundle. Nothing is signed.
 
 .DESCRIPTION
-Builds the host in Release for x64 and x86, the two MSI projects and the bundle, from a clean build, and puts the result
-into OutDir. The setup carries no extension. The Card Check Assistant is built only to make its package (.rfext) for each
-platform, which is attached to the release as a download (Pack-Release.ps1):
+Builds the host in Release for x64 (RFiDGear 2.2 and later is 64-bit only), the MSI project and the bundle, from a clean build,
+and puts the result into OutDir. The setup carries no extension. The Card Check Assistant is built only to make its package
+(.rfext) for x64, which is attached to the release as a download (Pack-Release.ps1):
   OutDir\unsigned\RFiDGearBundleSetup.exe   the bundle, to be signed (Sign-Release.ps1) and then packed (Pack-Release.ps1)
-  OutDir\msi\                               the four MSIs, for the record (they are inside the bundle)
-  OutDir\extension\                         the Card Check Assistant package for x64 and for x86
+  OutDir\msi\                               the two MSIs, for the record (they are inside the bundle)
+  OutDir\extension\                         the Card Check Assistant package for x64
   OutDir\update.xml                         the manifest of this commit
   OutDir\SHA256SUMS-unsigned.txt
 
@@ -67,7 +67,7 @@ $noDeploy = '-p:DeployExtensionsToRFiDGear=false'
 $extensionWork = Join-Path ([System.IO.Path]::GetTempPath()) ('RFiDGear-extension-work-' + [guid]::NewGuid().ToString('N'))
 $extensionPackages = [ordered]@{}
 
-foreach ($platform in 'x64', 'x86') {
+foreach ($platform in 'x64') {
     # The MSI project harvests the whole output folder of the host, and the package takes every library of the output folder of
     # the extension, so that nothing of an earlier build (a file that is not built any more, one that was copied in by hand)
     # may be left in them.
@@ -96,6 +96,8 @@ Remove-Item -LiteralPath (Join-Path $repo 'RFiDGearBundleSetup\bin\Release') -Re
 $savedModulePath = $env:PSModulePath
 $env:PSModulePath = (@([Environment]::GetEnvironmentVariable('PSModulePath', 'User'), [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')) | Where-Object { $_ }) -join ';'
 try {
+    # The bundle is built as x86: that is the platform of the Burn engine, a 32-bit exe that runs on every Windows and finds an installed
+    # 2.1.x bundle (same upgrade code). It chains x64 packages only and stops on a 32-bit Windows (Bundle.wxs).
     Invoke-Step 'bundle' { & $msbuild (Join-Path $repo 'RFiDGearBundleSetup\RFiDGearBundleSetup.wixproj') -t:Rebuild -p:Configuration=Release -p:Platform=x86 -nologo -v:m }
 }
 finally {
@@ -122,7 +124,7 @@ foreach ($platform in $extensionPackages.Keys) {
 
 Remove-Item -LiteralPath $extensionWork -Recurse -Force -ErrorAction SilentlyContinue
 
-foreach ($platform in 'x64', 'x86') {
+foreach ($platform in 'x64') {
     foreach ($culture in 'de-de', 'en-us') {
         $source = Join-Path $repo "RFiDGearSetup\RFiDGear_Setup_$platform\bin\$platform\Release\$culture\RFiDGear_Setup_$platform.msi"
         if (-not (Test-Path -LiteralPath $source)) {

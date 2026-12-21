@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="4.0" DefaultTargets="Build" InitialTargets="EnsureWixToolsetInstalled" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -91,10 +91,10 @@
       <HarvestOutputDir>$(IntermediateOutputPath)harvest\</HarvestOutputDir>
     </PropertyGroup>
     <MakeDir Directories="$(HarvestOutputDir)" />
-    <!-- Use heat.exe directly to pass -x flags and exclude non-Windows NuGet native runtimes.
+    <!-- Use heat.exe directly to pass -x flags and exclude the NuGet native runtimes of other systems and platforms (RFiDGear is 64-bit Windows only).
          The HeatDirectory MSBuild task has no Exclude parameter, and GetShortPathName fails
          on paths like runtimes\linux-x64\native\libseoscards.so.3.7.0. -->
-    <Exec Command='"$(WixToolPath)heat.exe" dir "$(RFiDGearReleaseDir)" -ag -cg RFiDGear.ReleaseFiles.x64 -dr INSTALLDIR -gg -nologo -out "$(HarvestOutputDir)RFiDGear.Release.x64.wxs" -sw5150 -sw5151 -srd -var var.RFiDGearReleaseDir -x "$(RFiDGearReleaseDir)\runtimes\linux-arm" -x "$(RFiDGearReleaseDir)\runtimes\linux-arm64" -x "$(RFiDGearReleaseDir)\runtimes\linux-x64" -x "$(RFiDGearReleaseDir)\runtimes\osx" -x "$(RFiDGearReleaseDir)\runtimes\osx-arm64" -x "$(RFiDGearReleaseDir)\runtimes\osx-x64" -x "$(RFiDGearReleaseDir)\runtimes\unix"'
+    <Exec Command='"$(WixToolPath)heat.exe" dir "$(RFiDGearReleaseDir)" -ag -cg RFiDGear.ReleaseFiles.x64 -dr INSTALLDIR -gg -nologo -out "$(HarvestOutputDir)RFiDGear.Release.x64.wxs" -sw5150 -sw5151 -srd -var var.RFiDGearReleaseDir -x "$(RFiDGearReleaseDir)\runtimes\linux-arm" -x "$(RFiDGearReleaseDir)\runtimes\linux-arm64" -x "$(RFiDGearReleaseDir)\runtimes\linux-x64" -x "$(RFiDGearReleaseDir)\runtimes\osx" -x "$(RFiDGearReleaseDir)\runtimes\osx-arm64" -x "$(RFiDGearReleaseDir)\runtimes\osx-x64" -x "$(RFiDGearReleaseDir)\runtimes\unix" -x "$(RFiDGearReleaseDir)\runtimes\win10-x86" -x "$(RFiDGearReleaseDir)\runtimes\win-x86" -x "$(RFiDGearReleaseDir)\runtimes\win-arm" -x "$(RFiDGearReleaseDir)\runtimes\win-arm64"'
          Condition="Exists('$(RFiDGearReleaseDir)')" />
     <ItemGroup>
       <Compile Include="$(HarvestOutputDir)RFiDGear.Release.x64.wxs" Condition="Exists('$(HarvestOutputDir)RFiDGear.Release.x64.wxs')" />

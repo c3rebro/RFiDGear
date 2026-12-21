@@ -61,24 +61,13 @@
   <ItemGroup>
     <Content Include="rtftheme.xml" />
   </ItemGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\RFiDGearSetup\RFiDGear_Setup_x86\RFiDGearSetup_x86.wixproj">
-      <Name>RFiDGearSetup_x86</Name>
-      <Project>{ba120da6-2db3-4d16-8203-e7b369dbf123}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-    <ProjectReference Include="..\RFiDGear\RFiDGear.csproj">
-      <Name>RFiDGear</Name>
-      <Project>{80e91db3-851e-4e6d-8f90-d2099c01a2e6}</Project>
-      <Private>True</Private>
-      <DoNotHarvest>True</DoNotHarvest>
-      <RefProjectOutputGroups>Binaries;Content;Satellites</RefProjectOutputGroups>
-      <RefTargetDir>INSTALLFOLDER</RefTargetDir>
-    </ProjectReference>
-  </ItemGroup>
+  <!-- Bundle.wxs needs the folder of the host project for the icon and the license. It used to get it from a project reference to
+       RFiDGear.csproj (and another one to the 32-bit MSI), but a reference builds the host again for the platform of the bundle
+       (x86: the Burn engine is a 32-bit exe that runs on every Windows), and RFiDGear has no x86 platform any more. The setup
+       packages are built by Build-Release.ps1, one after the other. -->
+  <PropertyGroup>
+    <DefineConstants>$(DefineConstants);RFiDGearDir=$(MSBuildProjectDirectory)\..\RFiDGear</DefineConstants>
+  </PropertyGroup>
   <Import Project="$(WixTargetsPath)" Condition=" '$(WixTargetsPath)' != '' " />
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\WiX\v3.x\Wix.targets" Condition=" '$(WixTargetsPath)' == '' AND Exists('$(MSBuildExtensionsPath32)\Microsoft\WiX\v3.x\Wix.targets') " />
   <Target Name="EnsureWixToolsetInstalled" Condition=" '$(WixTargetsImported)' != 'true' ">

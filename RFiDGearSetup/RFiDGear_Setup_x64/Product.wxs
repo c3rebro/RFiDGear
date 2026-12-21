@@ -89,7 +89,7 @@
          2. Check OS bitness
             The installer is x64-only and requires a 64-bit Windows edition.
       -->
-                <Condition Message="!(loc.x86VersionRequired)"><![CDATA[VersionNT64]]></Condition>
+                <Condition Message="!(loc.x64VersionRequired)"><![CDATA[VersionNT64]]></Condition>
 		
 		<!--
          Launch conditions end

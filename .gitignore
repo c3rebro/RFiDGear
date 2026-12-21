@@ -20,7 +20,6 @@
 /RFiDGear.Tests/bin
 /RFiDGearSetup/RFiDGear_Setup_x64/obj
 /RFiDGearSetup/RFiDGear_Setup_x64/obj
-/RFiDGearSetup/RFiDGear_Setup_x86/obj
 /RFiDGearSetup/RFiDGear_Setup_x64/obj
 /VCNEditor/bin
 /VCNEditor/obj
@@ -36,7 +35,6 @@
 /RFiDGear.Store/obj
 /RFiDGear.Store/bin
 /RFiDGearSetup/RFiDGear_Setup_x64/bin
-/RFiDGearSetup/RFiDGear_Setup_x86/bin
 /RFiDGear.Extensions/VCNEditor
 /RFiDGearBundleSetup/obj
 /RFiDGearBundleSetup/bin

@@ -1,45 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Wix xmlns="http://schemas.microsoft.com/wix/2006/wi" xmlns:util="http://schemas.microsoft.com/wix/UtilExtension" xmlns:bal="http://schemas.microsoft.com/wix/BalExtension">
 	<?define VersionNumber="2.1.1.0" ?>
-	
+
 	<?define UpgradeCode="a34bc413-e349-4fd1-8b90-32f95a333477" ?>
 	<!-- The URL for add/remove programs -->
 	<?define InfoURL="https://github.com/c3rebro" ?>
-	<!-- 32-bit / 64-bit variables -->
-	<?if $(var.Platform) = x64 ?>
-	<?define Win64 = "yes" ?>
-	<?define PlatformProgramFilesFolder = "ProgramFiles64Folder" ?>
-	<?define RFiDGearExeSourcePath = "$(var.ProjectDir)..\RFiDGear\bin\Release\RFiDGear.exe" ?>
-	<?else ?>
-	<?define Win64 = "no" ?>
-	<?define PlatformProgramFilesFolder = "ProgramFilesFolder" ?>
-	<?define RFiDGearExeSourcePath = "$(var.ProjectDir)..\RFiDGear\bin\Release\RFiDGear.exe" ?>
-	<?endif ?>
-	
-	<Bundle Name="$(var.RFiDGear.ProjectName)" Version="$(var.VersionNumber)" Manufacturer="Messgeraetetechnik Hansen" UpgradeCode="$(var.UpgradeCode)" Copyright="Messgeraetetechnik Hansen 2026" IconSourceFile="$(var.RFiDGear.ProjectDir)Resources\logo.ico" AboutUrl="https://github.com/c3rebro">
+	<!-- RFiDGearDir (the folder of the host project, without a trailing backslash) is defined by RFiDGearBundleSetup.wixproj. -->
+
+	<Bundle Name="RFiDGear" Version="$(var.VersionNumber)" Manufacturer="Messgeraetetechnik Hansen" UpgradeCode="$(var.UpgradeCode)" Copyright="Messgeraetetechnik Hansen 2026" IconSourceFile="$(var.RFiDGearDir)\Resources\logo.ico" AboutUrl="https://github.com/c3rebro">
 		<BootstrapperApplicationRef Id="WixStandardBootstrapperApplication.RtfLicense">
-			<bal:WixStandardBootstrapperApplication LicenseFile="$(var.RFiDGear.ProjectDir)Resources\license.rtf" LogoFile="setuplogo.ico" ThemeFile="rtftheme.xml"/>
+			<bal:WixStandardBootstrapperApplication LicenseFile="$(var.RFiDGearDir)\Resources\license.rtf" LogoFile="setuplogo.ico" ThemeFile="rtftheme.xml"/>
 		</BootstrapperApplicationRef>
-		
+
+		<!-- RFiDGear 2.2 and later is 64-bit only (Windows 11 has no 32-bit edition, and the reader library never worked in a 32-bit process).
+		     The bundle itself is a 32-bit exe (the Burn engine), so it starts on every Windows and says so, instead of failing in the chain.
+		     The installed version stays as it is. -->
+		<bal:Condition Message="RFiDGear 2.2 und neuer benoetigt ein 64-Bit-Windows. Die installierte Version bleibt unveraendert. / RFiDGear 2.2 and later needs 64-bit Windows. Your installed version stays as it is.">VersionNT64</bal:Condition>
+
 		<Chain>
-			<!-- Runtime dependency: Microsoft Visual C++ x86 libraries -->
-			<ExePackage
-				Cache="no"
-				Compressed="yes"
-				PerMachine="yes"
-				Permanent="yes"
-				Vital="yes"
-				Name="vcredist_x86.exe"
-				SourceFile="runtime\vcredist_x86.exe"
-				InstallCommand="/install /quiet /norestart">
-				
-				<!-- -->
-				<ExitCode Value="3010" Behavior="forceReboot"/>
-				
-				<!-- Ignore "Newer version installed" error -->
-				<ExitCode Value="1638" Behavior="success"/>
-			</ExePackage>
-			
 			<!-- Runtime dependency: Microsoft Visual C++ x64 libraries -->
 			<ExePackage
 				Cache="no"
@@ -50,10 +28,10 @@
 				Name="vcredist_x64.exe"
 				SourceFile="runtime\vcredist_x64.exe"
 				InstallCommand="/install /quiet /norestart">
-				
+
 				<!-- -->
 				<ExitCode Value="3010" Behavior="forceReboot"/>
-				
+
 				<!-- Ignore "Newer version installed" error -->
 				<ExitCode Value="1638" Behavior="success"/>
 			</ExePackage>
@@ -65,77 +43,36 @@
 				PerMachine="yes"
 				Permanent="yes"
 				Vital="yes"
-				Name="windowsdesktop-runtime-10.0.15-win-x86.exe"
-				SourceFile="runtime\windowsdesktop-runtime-10.0.15-win-x86.exe"
-				InstallCommand="/install /quiet /norestart"
-				InstallCondition="NOT VersionNT64">
-				<ExitCode Value="3010" Behavior="forceReboot"/>
-				<ExitCode Value="1638" Behavior="success"/>
-			</ExePackage>
-			<ExePackage
-				Cache="no"
-				Compressed="yes"
-				PerMachine="yes"
-				Permanent="yes"
-				Vital="yes"
 				Name="windowsdesktop-runtime-10.0.15-win-x64.exe"
 				SourceFile="runtime\windowsdesktop-runtime-10.0.15-win-x64.exe"
-				InstallCommand="/install /quiet /norestart"
-				InstallCondition="VersionNT64">
+				InstallCommand="/install /quiet /norestart">
 				<ExitCode Value="3010" Behavior="forceReboot"/>
 				<ExitCode Value="1638" Behavior="success"/>
 			</ExePackage>
 			<RollbackBoundary />
-			<!-- Optional driver packages (selectable in the installer). -->
+			<!-- Reader driver packages. The standard bootstrapper application (rtftheme.xml) has no page for choosing packages, so every one
+			     of them is installed on every PC; Vital="no" only means that a failure does not stop the setup. The Omnikey 5422 needs no
+			     driver of ours: Windows' own CCID driver works with it (the HID driver 2.3.4.121 answers 6E00 to a SELECT that follows a SELECT). -->
 			<MsiPackage Id="Driver_Omnikey_5321_x64" Cache="yes" Compressed="yes" Vital="no" Visible="yes" ForcePerMachine="yes" EnableFeatureSelection="yes"
 			            DisplayName="Omnikey 5321 driver (x64)"
-			            SourceFile="drivers\HID_Global_xchip_driver_1.2.29.156\HID_Global_xchip_driver_1.2.29.156_x64.msi"
-			            InstallCondition="VersionNT64" />
-			<MsiPackage Id="Driver_Omnikey_5321_x86" Cache="yes" Compressed="yes" Vital="no" Visible="yes" ForcePerMachine="yes" EnableFeatureSelection="yes"
-			            DisplayName="Omnikey 5321 driver (x86)"
-			            SourceFile="drivers\HID_Global_xchip_driver_1.2.29.156\HID_Global_xchip_driver_1.2.29.156_x86.msi"
-			            InstallCondition="NOT VersionNT64" />
-			<MsiPackage Id="Driver_Omnikey_5422_x64" Cache="yes" Compressed="yes" Vital="no" Visible="yes" ForcePerMachine="yes" EnableFeatureSelection="yes"
-			            DisplayName="Omnikey 5422 driver (x64)"
-			            SourceFile="drivers\sfw-01556-revC-hid-omnikey-ccid-driver-2.3.4.121\HID-OMNIKEY-CCID-Driver-Installer-2.3.4.121-x64.msi"
-			            InstallCondition="VersionNT64" />
-			<MsiPackage Id="Driver_Omnikey_5422_x86" Cache="yes" Compressed="yes" Vital="no" Visible="yes" ForcePerMachine="yes" EnableFeatureSelection="yes"
-			            DisplayName="Omnikey 5422 driver (x86)"
-			            SourceFile="drivers\sfw-01556-revC-hid-omnikey-ccid-driver-2.3.4.121\HID-OMNIKEY-CCID-Driver-Installer-2.3.4.121-x86.msi"
-			            InstallCondition="NOT VersionNT64" />
-			<ExePackage Id="Driver_Sciel_SCL3711_x64" Cache="no" Compressed="yes" Vital="no" 
+			            SourceFile="drivers\HID_Global_xchip_driver_1.2.29.156\HID_Global_xchip_driver_1.2.29.156_x64.msi" />
+			<ExePackage Id="Driver_Sciel_SCL3711_x64" Cache="no" Compressed="yes" Vital="no"
 			            PerMachine="yes" Permanent="yes"
 			            DisplayName="Sciel SCL3711 driver (x64)"
 			            SourceFile="pnputil.exe"
-			            InstallCommand="/add-driver &quot;SCL3711.inf&quot; /install"
-			            InstallCondition="VersionNT64">
+			            InstallCommand="/add-driver &quot;SCL3711.inf&quot; /install">
 				<Payload Name="SCL3711.inf"
 				         SourceFile="drivers\scl3711_windows_driver\X64\SCL3711.inf" />
 			</ExePackage>
-			<ExePackage Id="Driver_Sciel_SCL3711_x86" Cache="no" Compressed="yes" Vital="no"
-			            PerMachine="yes" Permanent="yes"
-			            DisplayName="Sciel SCL3711 driver (x86)"
-			            SourceFile="pnputil.exe"
-			            InstallCommand="/add-driver &quot;SCL3711.inf&quot; /install"
-			            InstallCondition="NOT VersionNT64">
-				<Payload Name="SCL3711.inf"
-				         SourceFile="drivers\scl3711_windows_driver\X86\SCL3711.inf" />
-			</ExePackage>
-			<!-- RFiDGear MSI selection based on OS architecture and UI language (German = 1031). The MSI shows its own wizard
+			<!-- The RFiDGear MSI is selected by the UI language (German = 1031). The MSI shows its own wizard
 			     (Welcome and license pages, the install folder, the Start-menu shortcut), because the bundle itself has no page for
 			     them. Without it the MSI would run silently and install with the defaults. -->
 			<MsiPackage Id="RFiDGear_x64_de" Cache="no" Compressed="yes" Vital="yes" ForcePerMachine="yes" DisplayInternalUI="yes"
 			            SourceFile="..\RFiDGearSetup\RFiDGear_Setup_x64\bin\x64\Release\de-de\RFiDGear_Setup_x64.msi"
-			            InstallCondition="VersionNT64 AND (WixBundleUILanguage = 1031)" />
-			<MsiPackage Id="RFiDGear_x86_de" Cache="no" Compressed="yes" Vital="yes" ForcePerMachine="yes" DisplayInternalUI="yes"
-			            SourceFile="..\RFiDGearSetup\RFiDGear_Setup_x86\bin\x86\Release\de-de\RFiDGear_Setup_x86.msi"
-			            InstallCondition="NOT VersionNT64 AND (WixBundleUILanguage = 1031)" />
+			            InstallCondition="WixBundleUILanguage = 1031" />
 			<MsiPackage Id="RFiDGear_x64_en" Cache="no" Compressed="yes" Vital="yes" ForcePerMachine="yes" DisplayInternalUI="yes"
 			            SourceFile="..\RFiDGearSetup\RFiDGear_Setup_x64\bin\x64\Release\en-us\RFiDGear_Setup_x64.msi"
-			            InstallCondition="VersionNT64 AND NOT (WixBundleUILanguage = 1031)" />
-			<MsiPackage Id="RFiDGear_x86_en" Cache="no" Compressed="yes" Vital="yes" ForcePerMachine="yes" DisplayInternalUI="yes"
-			            SourceFile="..\RFiDGearSetup\RFiDGear_Setup_x86\bin\x86\Release\en-us\RFiDGear_Setup_x86.msi"
-			            InstallCondition="NOT VersionNT64 AND NOT (WixBundleUILanguage = 1031)" />
+			            InstallCondition="NOT (WixBundleUILanguage = 1031)" />
 		</Chain>
 	</Bundle>
 </Wix>

@@ -9,7 +9,7 @@
     signature of Microsoft. Nothing is executed.
 
     To move to a new runtime version: take the file names, URLs and hashes of the Windows Desktop
-    Runtime (win-x64 and win-x86 installer) from the release metadata named in "source" and change
+    Runtime (win-x64 installer) from the release metadata named in "source" and change
     dotnet-runtime.json.
 
     The MSBuild project of the bundle runs this script before the build, so a plain msbuild is enough.
