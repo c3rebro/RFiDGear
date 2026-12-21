@@ -1053,6 +1053,7 @@ allowlist is structural (`Infrastructure/ExtensionHost/CardTagSessions.cs`).
   No reader implements it yet (M2b to M2d of the NFC plan): a real host
   answers `ReaderNotSupported` until they do. The tests use scripted and
   simulated links (`RFiDGear.Tests/CardAccess`).
+
 ### UI Structure
 
 Views are organized under `Views/` by task category: `CommonTask/`,

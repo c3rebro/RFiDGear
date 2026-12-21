@@ -253,6 +253,7 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   slot is taken (the same order as `TryBeginExecution`), so either it sees the
   block or the license gate sees it in progress. A session that is open when
   the trial ends is not cut off.
+
 ## 64-bit only since 2.2.0
 
 Windows 11 has no 32-bit edition, Windows 10 support ended in October 2025, the Store package was x64 only from the start, and LibLogicalAccess never worked in a 32-bit process: the native dll of its wrapper in `runtimes/win10-x86` is a 64-bit file in every package on nuget.org, so a 32-bit RFiDGear could not use a PC/SC reader. So there is no x86 platform in the solution and the projects, no x86 MSI, runtime, redistributable or driver, and the setup is the x64 MSI in German and English.

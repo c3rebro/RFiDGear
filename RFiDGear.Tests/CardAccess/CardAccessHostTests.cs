@@ -348,14 +348,16 @@ namespace RFiDGear.Tests.CardAccess
         [Fact]
         public async Task ALinkThatDoesNotMatchItsKind_IsRefused_AndLetGo()
         {
-            foreach (var make in new Func<TestCardLink>[]
+            Func<TestCardLink>[] wrongLinks =
             {
                 () => new TestCardLink(Uid, CardSessionKind.Iso14443Part4),                                                     // no Type 4 link
                 () => new TestCardLink(Uid, CardSessionKind.Type2),                                                              // no Type 2 link
                 () => new TestCardLink(Uid, CardSessionKind.Type2, type4: ScriptedType4Link.Always9000()),                        // the wrong one
                 () => new TestCardLink(Uid, CardSessionKind.Iso14443Part4, ScriptedType4Link.Always9000(), new SimulatedType2Link(null, 16)), // both
                 () => new TestCardLink(Uid, (CardSessionKind)9, ScriptedType4Link.Always9000()),                                  // no kind
-            })
+            };
+
+            foreach (var make in wrongLinks)
             {
                 var rig = new Rig(make);
 

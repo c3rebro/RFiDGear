@@ -104,7 +104,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
     }
 
     /// <summary>What a page command of a <see cref="IType2Link"/> came back with.</summary>
-    internal readonly struct CardLinkAnswer
+    internal sealed class CardLinkAnswer
     {
         public CardLinkAnswer(bool answered, int statusWord, byte[]? data)
         {

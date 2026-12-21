@@ -76,7 +76,7 @@ namespace RFiDGear.Tests.CardAccess
             var (session, link, tag) = Open();
             using (session)
             {
-                await Prepared(tag, 0xE104);
+                await Prepared(tag);
                 Assert.True((await tag.UpdateBinaryAsync(0, Hex.Bytes("0000"))).IsOk);
                 Assert.True((await tag.UpdateBinaryAsync(2, Hex.Bytes("D1010E5402656E48656C6C6F"))).IsOk);
                 Assert.True((await tag.UpdateBinaryAsync(0, Hex.Bytes("0010"))).IsOk);
