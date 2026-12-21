@@ -41,6 +41,8 @@ verwendet werden kann: schlie&szlig;en Sie das andere Programm und klicken Sie <
 <p>W&auml;hlen Sie unter <strong>Gefundene PC/SC-Leseger&auml;te</strong> den Leser, in dem die Karte liegt. Bei einem Leserpaar wie dem
 OMNIKEY 5422 mit Kontaktschacht und Kontaktlos-Schacht ist das der Kontaktlos-Schacht.</p>
 
+<div class="note">OMNIKEY 5422 und 5422CL: lassen Sie Windows seinen eigenen Treiber verwenden (den Microsoft-CCID-Treiber). Der HID-Treiber 2.3.4.121 antwortet auf ein SELECT, das auf ein SELECT folgt (zum Beispiel erst die Anwendung, dann eine Datei einer DESFire-Karte), mit 6E00 und l&auml;sst den Leser danach unzuverl&auml;ssig. Das Setup installiert ihn nicht mehr. Hat Ihr PC ihn, deinstallieren Sie ihn (Einstellungen &gt; Apps) und stecken Sie den Leser neu ein: Windows nimmt dann seinen eigenen Treiber.</div>
+
 <p>Eine <strong>MIFARE SAM AV3</strong> steckt in einem eigenen Leser, bei einem Paar im Kontaktschacht. W&auml;hlen Sie ihn unter
 <strong>SAM-Leser:</strong>. RFiDGear nimmt diesen Leser nie f&uuml;r die Karte. W&auml;hlen Sie zwei verschiedene Leser: nennen Sie denselben Leser
 f&uuml;r Karte und SAM, warnt das Fenster, dass die Karte dann nie gelesen wird. Ohne eine SAM lassen Sie <strong>(keiner)</strong> stehen. Einen

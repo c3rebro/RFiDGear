@@ -34,7 +34,7 @@ extension.</p>
 
 <h3>The Card Check Assistant</h3>
 
-<p>The <strong>Card Check Assistant</strong> is the first extension that belongs to RFiDGear. It leads through the check and the programming of a card in steps; its page describes itself. From the first release after 2.1.1 the setup does not install it; it is a separate download. Each of those releases on GitHub carries it as a package (<code>RFiDGear.Extensions.CardCheckAssistant-&lt;version&gt;-x64.rfext</code> or <code>-x86.rfext</code>, the one that matches your RFiDGear): install it as described below. A package is not signed; compare its SHA-256 with <code>SHA256SUMS.txt</code> of the release. Setups 2.1.0 and 2.1.1 install it as an optional feature for all users; an update to a later setup removes that copy, so install the package once after the update. Whether it is installed shows in the menu
+<p>The <strong>Card Check Assistant</strong> is the first extension that belongs to RFiDGear. It leads through the check and the programming of a card in steps; its page describes itself. From the first release after 2.1.1 the setup does not install it; it is a separate download. Each of those releases on GitHub carries it as a package (<code>RFiDGear.Extensions.CardCheckAssistant-&lt;version&gt;-x64.rfext</code>): install it as described below. A package is not signed; compare its SHA-256 with <code>SHA256SUMS.txt</code> of the release. Setups 2.1.0 and 2.1.1 install it as an optional feature for all users; an update to a later setup removes that copy, so install the package once after the update. Whether it is installed shows in the menu
 <strong>Extensions</strong>.</p>
 
 <h3>Install an extension update</h3>
@@ -57,7 +57,7 @@ extension.</p>
 <tr><td>The file is not an extension package, or it is damaged.</td><td>not an <code>.rfext</code> file, or it is incomplete</td></tr>
 <tr><td>The package cannot be used. It is damaged, changed, or not made for this version of RFiDGear.</td><td>the checksums or the layout do not match</td></tr>
 <tr><td>This extension needs a newer RFiDGear.</td><td>update RFiDGear first</td></tr>
-<tr><td>This package is made for the other platform (x64 or x86) than this RFiDGear.</td><td>take the package of the platform of your RFiDGear</td></tr>
+<tr><td>This package is made for another platform than this RFiDGear, which is 64-bit (x64). Packages for a 32-bit RFiDGear are not supported any more.</td><td>install the x64 package</td></tr>
 <tr><td>This version of the extension is installed already. / A newer version ... is installed already.</td><td>nothing to do</td></tr>
 <tr><td>RFiDGear cannot write to your folder of installed extensions.</td><td>check the rights on <code>%LocalAppData%\RFiDGear</code></td></tr>
 </table>

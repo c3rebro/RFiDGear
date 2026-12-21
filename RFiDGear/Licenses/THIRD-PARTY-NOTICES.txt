@@ -67,7 +67,7 @@ a look at its license.
 
   According to the build recipe of the project (conanfile.py of the tag 3.7.0) the native libraries
   are built with these third-party libraries, which are not separate files:
-    OpenSSL 3.6.0     shared, as libcrypto and libssl (x64 and x86): see section 3
+    OpenSSL 3.6.0     shared, as libcrypto and libssl (x64): see section 3
     Boost 1.88.0      Boost Software License 1.0: components\Boost-LICENSE_1_0.txt
     nlohmann/json 3.12.0   MIT license, a header-only library; Copyright (c) 2013-2025 Niels Lohmann:
                       components\nlohmann_json-LICENSE.txt
@@ -168,8 +168,7 @@ a look at its license.
         The Pkcs11Interop Project (http://www.pkcs11interop.net).
 
   OpenSSL 3.6.0 (in the native package of LibLogicalAccess: libcrypto-3-x64.dll and
-  libssl-3-x64.dll for x64, libcrypto-3.dll and libssl-3.dll for x86; both are version 3.6.0, as
-  read from the files)
+  libssl-3-x64.dll, version 3.6.0, as read from the files)
       Cryptography for LibLogicalAccess.
       Copyright 1998-2026 The OpenSSL Authors. https://www.openssl.org/
 
@@ -216,9 +215,8 @@ a look at its license.
       (c) Microsoft Corporation: components\System.Data.SqlClient-LICENSE.txt and
       components\System.Data.SqlClient-THIRD-PARTY-NOTICES.txt.
       sni.dll is the native part of that driver (its network layer for SQL Server). It comes in
-      the package runtime.win-x64.runtime.native.System.Data.SqlClient.sni 4.4.0 for x64 and in the
-      package runtime.win-x86.runtime.native.System.Data.SqlClient.sni 4.4.0 for x86, under the
-      Microsoft .NET Library license. The two packages carry the same license files:
+      the package runtime.win-x64.runtime.native.System.Data.SqlClient.sni 4.4.0, under the
+      Microsoft .NET Library license; its license files are
       components\SqlClient-SNI-dotnet_library_license.txt and
       components\SqlClient-SNI-ThirdPartyNotices.txt.
 
@@ -255,10 +253,11 @@ a look at its license.
 ------------------------------------------
 
   The setup program chains installers that are not part of RFiDGear and that show their own license
-  terms when they run: the .NET Desktop Runtime 10 and the Visual C++ Redistributable (x86 and x64)
-  of Microsoft, and, as optional packages that you choose in the setup, the drivers for the
-  HID OMNIKEY 5321 and 5422 readers and for the Sciel SCL3711 reader, under the terms of their
-  vendors. None of them is part of the Microsoft Store package: a package cannot install a driver.
+  terms when they run: the .NET Desktop Runtime 10 and the Visual C++ Redistributable (x64)
+  of Microsoft, and the drivers for the HID OMNIKEY 5321 reader and for the Sciel SCL3711 reader,
+  under the terms of their vendors (the setup has no page for choosing among them). None of them is
+  part of the Microsoft Store package: a package cannot install a driver. The HID OMNIKEY 5422 needs
+  none: Windows uses its own CCID driver for it.
 
 
 9. The MIT license

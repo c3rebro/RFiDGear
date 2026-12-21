@@ -6,8 +6,8 @@ code in this repository.
 ## What This Project Is
 
 RFIDGear is a .NET 10 WPF desktop application for MIFARE chip encoding and batch
-processing, targeting x64/x86 Windows. It supports Elatec TWN4 readers and PC/SC
-compatible readers (via LibLogicalAccess).
+processing, targeting 64-bit Windows (x64). It supports Elatec TWN4 readers and
+PC/SC compatible readers (via LibLogicalAccess).
 
 ## Build & Test Commands
 
@@ -68,11 +68,16 @@ and the commands, filters and loggers here use that path), so they are
 executables; `dotnet test` and `--filter` work as above (see
 `DEVELOPER_NOTES.md`).
 
-Setup/installer projects (`RFiDGearBundleSetup`, `RFiDGearSetup_x64/x86`) use
+Since 2.2.0 RFiDGear is 64-bit only: Windows 11 has no 32-bit edition, and
+LibLogicalAccess never worked in a 32-bit process (the native dll of its wrapper
+in `runtimes/win10-x86` is a 64-bit file). There is no x86 platform in the
+solution; the bundle is still a 32-bit exe (the Burn engine) that chains x64
+packages only and stops on a 32-bit Windows (`bal:Condition VersionNT64`).
+
+Setup/installer projects (`RFiDGearBundleSetup`, `RFiDGearSetup_x64`) use
 WiX 3.14 and are built separately; they are not part of `dotnet build`. Build
-the host in Release for the platform first, then the MSI project, then the
-bundle, with the MSBuild of Visual Studio 2026 (the bundle references the host
-project, which needs SDK 10 and so MSBuild 18):
+the host in Release for x64 first, then the MSI project, then the bundle, with
+the MSBuild of Visual Studio 2026:
 
 ```powershell
 $msbuild = "C:\Program Files\Microsoft Visual Studio\18\Professional\MSBuild\Current\Bin\MSBuild.exe"
@@ -80,7 +85,7 @@ $msbuild = "C:\Program Files\Microsoft Visual Studio\18\Professional\MSBuild\Cur
   -p:Configuration=Release -p:Platform=x86
 ```
 
-The bundle carries the .NET 10 Desktop Runtime (x64 and x86). The installers are
+The bundle carries the .NET 10 Desktop Runtime (x64). The installers are
 not in the repository: `RFiDGearBundleSetup/Get-DotNetRuntime.ps1` downloads the
 versions pinned in `dotnet-runtime.json` (SHA-512 and Microsoft signature are
 checked) into the git-ignored `runtime/` folder, and the bundle project runs it
@@ -88,7 +93,7 @@ before every build. A new runtime version means new file names in
 `dotnet-runtime.json` and in `Bundle.wxs`. Signing needs `RFIDGEAR_SIGN_PFX` and
 `RFIDGEAR_SIGN_PASSWORD`; no certificate is kept in the repository.
 
-A release (the four MSIs, the bundle, `update.zip` and `update.xml`) is made with
+A release (the two MSIs, the bundle, `update.zip` and `update.xml`) is made with
 `RFiDGearBundleSetup/Build-Release.ps1`, `Sign-Release.ps1` and `Pack-Release.ps1`
 in that order, from a clean checkout of the merged commit; the version is
 written by hand in `RFiDGear.csproj`, `Bundle.wxs` and `update.xml`, and
@@ -102,11 +107,11 @@ certificate and its password. See `DEVELOPER_NOTES.md` (Making a release).
 The installers of the free edition carry no extension (no Card Check Assistant,
 no sample plugin) from the first release after v2.1.1 (v2.1.0 and v2.1.1 have
 the assistant as an optional feature). `Build-Release.ps1` builds the Card Check
-Assistant only to make its package (`.rfext`) for x64 and for x86,
-`Pack-Release.ps1` checks the two and puts them into `upload`, and they are
+Assistant only to make its package (`.rfext`) for x64,
+`Pack-Release.ps1` checks it and puts it into `upload`, and it is
 attached to the GitHub release
-beside the three files of the updater. A person installs the one for their
-system with File > "Install extension update..." (a zip cannot be signed:
+beside the three files of the updater. A person installs it
+with File > "Install extension update..." (a zip cannot be signed:
 `SHA256SUMS.txt` is what to compare it with). The Store edition bundles its
 extensions itself. The license pages of both installers show
 `RFiDGear/Resources/license.rtf`, the MIT text of `LICENSE`; a test pins it.
@@ -713,7 +718,7 @@ One codebase, two editions; which one runs is found out at run time
 - **Free** (GitHub, MIT): MSI and bundle, self-updating. From the first release
   after v2.1.1 the installers carry **no extension** (v2.1.0 and v2.1.1 have
   the Card Check Assistant as an optional feature). The assistant is attached
-  to each release as an extension package (`.rfext`, x64 and x86), which a
+  to each release as an extension package (`.rfext`, x64), which a
   person installs with File > "Install extension update...".
 - **Store** (MSIX, paid, the trial is the Store's): self-contained and updated
   by the Store. It carries **every extension of the edition**: the Card Check

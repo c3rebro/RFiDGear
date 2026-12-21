@@ -52,6 +52,20 @@ namespace RFiDGear.Tests
         }
 
         [Fact]
+        public void TheUpdateText_StartsWithTheNoticeForThe32BitWindows_BeforeTheNotesOfAnyVersion()
+        {
+            // An installed 2.1.x on a 32-bit Windows is offered 2.2.0 (the updater has no platform logic: one update.zip for everybody) and the
+            // bundle cannot install it there. Every installed program shows the whole text in its update dialog, so the warning is the first
+            // thing in it, before the usage information and before the heading of any version (the release tools read the headings).
+            var text = new Manifest(ManifestText).VersionInfoText;
+            var heading = Regex.Match(text, @"(?m)^Version [0-9.]+\s*$");
+
+            Assert.StartsWith("!!! 32-BIT WINDOWS", text.TrimStart(), StringComparison.Ordinal);
+            Assert.Contains("64-bit Windows only", text, StringComparison.Ordinal);
+            Assert.Contains("64-Bit-Windows", text, StringComparison.Ordinal);
+            Assert.True(heading.Success && text.IndexOf("32-BIT WINDOWS", StringComparison.Ordinal) < heading.Index, "the notice has to come before the first version heading");
+        }
+        [Fact]
         public void TheBundle_LetsTheRFiDGearMsisShowTheirOwnWizard_SoThatTheFolderAndTheLicenseCanBeChosen()
         {
             // The bundle has no page for what the MSI asks: the Welcome and license pages, the install folder, the Start-menu

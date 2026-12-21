@@ -33,7 +33,7 @@ meldet RFiDGear <em>Die Erweiterung ... konnte nicht ge&ouml;ffnet werden. Einze
 
 <h3>Der Card Check Assistant</h3>
 
-<p>Der <strong>Card Check Assistant</strong> ist die erste Erweiterung, die zu RFiDGear geh&ouml;rt. Er f&uuml;hrt in Schritten durch die Pr&uuml;fung und das Programmieren einer Karte; seine Seite beschreibt sich selbst. Ab dem ersten Release nach 2.1.1 installiert das Setup ihn nicht; er ist ein eigener Download. Jedes dieser Releases auf GitHub tr&auml;gt ihn als Paket (<code>RFiDGear.Extensions.CardCheckAssistant-&lt;Version&gt;-x64.rfext</code> oder <code>-x86.rfext</code>, das zu Ihrem RFiDGear passende): installieren Sie es wie unten beschrieben. Ein Paket ist nicht signiert; vergleichen Sie seinen SHA-256 mit <code>SHA256SUMS.txt</code> des Releases. Die Setups 2.1.0 und 2.1.1 installieren ihn als optionales Merkmal f&uuml;r alle Benutzer; ein Update auf ein sp&auml;teres Setup entfernt diese Kopie, installieren Sie das Paket daher nach dem Update einmal. Ob er installiert ist, zeigt das Men&uuml;
+<p>Der <strong>Card Check Assistant</strong> ist die erste Erweiterung, die zu RFiDGear geh&ouml;rt. Er f&uuml;hrt in Schritten durch die Pr&uuml;fung und das Programmieren einer Karte; seine Seite beschreibt sich selbst. Ab dem ersten Release nach 2.1.1 installiert das Setup ihn nicht; er ist ein eigener Download. Jedes dieser Releases auf GitHub tr&auml;gt ihn als Paket (<code>RFiDGear.Extensions.CardCheckAssistant-&lt;Version&gt;-x64.rfext</code>): installieren Sie es wie unten beschrieben. Ein Paket ist nicht signiert; vergleichen Sie seinen SHA-256 mit <code>SHA256SUMS.txt</code> des Releases. Die Setups 2.1.0 und 2.1.1 installieren ihn als optionales Merkmal f&uuml;r alle Benutzer; ein Update auf ein sp&auml;teres Setup entfernt diese Kopie, installieren Sie das Paket daher nach dem Update einmal. Ob er installiert ist, zeigt das Men&uuml;
 <strong>Erweiterungen</strong>.</p>
 
 <h3>Ein Erweiterungs-Update installieren</h3>
@@ -56,7 +56,7 @@ meldet RFiDGear <em>Die Erweiterung ... konnte nicht ge&ouml;ffnet werden. Einze
 <tr><td>Die Datei ist kein Erweiterungspaket oder sie ist besch&auml;digt.</td><td>keine <code>.rfext</code>-Datei, oder sie ist unvollst&auml;ndig</td></tr>
 <tr><td>Das Paket kann nicht verwendet werden. Es ist besch&auml;digt, ver&auml;ndert oder nicht f&uuml;r diese Version von RFiDGear gemacht.</td><td>die Pr&uuml;fsummen oder der Aufbau stimmen nicht</td></tr>
 <tr><td>Diese Erweiterung ben&ouml;tigt ein neueres RFiDGear.</td><td>aktualisieren Sie zuerst RFiDGear</td></tr>
-<tr><td>Dieses Paket ist f&uuml;r die andere Plattform (x64 oder x86) gemacht.</td><td>nehmen Sie das Paket der Plattform Ihres RFiDGear</td></tr>
+<tr><td>Dieses Paket ist f&uuml;r eine andere Plattform gemacht als dieses RFiDGear, das 64-Bit (x64) ist. Pakete f&uuml;r ein 32-Bit-RFiDGear werden nicht mehr unterst&uuml;tzt.</td><td>installieren Sie das x64-Paket</td></tr>
 <tr><td>Diese Version der Erweiterung ist bereits installiert. / Eine neuere Version ... ist bereits installiert.</td><td>nichts zu tun</td></tr>
 <tr><td>RFiDGear kann nicht in Ihren Ordner f&uuml;r installierte Erweiterungen schreiben.</td><td>pr&uuml;fen Sie die Rechte an <code>%LocalAppData%\RFiDGear</code></td></tr>
 </table>

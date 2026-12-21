@@ -5,7 +5,16 @@
   <SecurityToken>D68EF3A7-E787-4CC4-B020-878BA649B4DC</SecurityToken>
   <BaseUri>https://github.com/c3rebro/RFiDGear/releases/latest/download/</BaseUri>
   <Payload>update.zip</Payload>
-  <VersionInfoText>################## GENERAL USAGE INFORMATION ####################
+  <VersionInfoText>!!! 32-BIT WINDOWS: RFiDGear 2.2.0 and later runs on 64-bit Windows only. !!!
+If your Windows is 32-bit, do NOT install this update: your installed version
+stays as it is and keeps working. On 64-bit Windows nothing changes: this
+update replaces your installed version.
+(32-Bit-Windows: RFiDGear 2.2.0 und neuer laeuft nur unter 64-Bit-Windows.
+Bei 32-Bit-Windows installieren Sie dieses Update NICHT: Ihre installierte
+Version bleibt unveraendert und funktioniert weiter. Unter 64-Bit-Windows
+aendert sich nichts: das Update ersetzt Ihre installierte Version.)
+
+################## GENERAL USAGE INFORMATION ####################
 
 Available Arguments:
 
