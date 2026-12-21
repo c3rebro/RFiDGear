@@ -1,0 +1,4 @@
+# SHA-256 of the files of LibLogicalAccessNetCE.Native 3.7.0.3-rfidgear.2 (made by Make-Package.ps1)
+# The original package 3.7.0.2: 3CE7501B308517056EFBCD9424F2E11E4EB0D177FC96064237DFD4A4DFA46366  liblogicalaccessnetce.native.3.7.0.2.nupkg
+87A541E4BEF7F7534C0D57A30A79B2ED4AE828695B688EE1349B13B00AE51DA2  runtimes/win10-x64/native/mifareultralightcards.dll
+56A70534AEA58F9C74128286F21865CAFFB26A4A45E1FFDEDC9D1241312C344C  LibLogicalAccessNetCE.Native.3.7.0.3-rfidgear.2.nupkg
