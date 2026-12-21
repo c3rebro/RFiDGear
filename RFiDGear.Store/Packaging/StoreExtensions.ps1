@@ -3,7 +3,8 @@
 # The Store edition loads extensions only from the folder Extensions next to the program, and it loads no code that was added after
 # the Store signed the package: every extension that belongs to the Store edition is part of the package. The Card Check Assistant is
 # built by Build-StorePackage.ps1 itself. The packages (.rfext) of other extensions, which a private repository builds, are handed to
-# it with -ExtensionPackage, and go into the same flat folder.
+# it with -ExtensionPackage, and go into the same flat folder. A package carries no notice files, and the Store edition cannot get any
+# later, so the notices of a further extension are handed over with -ExtensionNotice and go into Licenses\extensions of the package.
 #
 # A package is looked at the way RFiDGear looks at one when a person installs it (ExtensionPackageManifest.cs and
 # ExtensionPackageReader.cs: the names, the files that the archive holds, the hash of each), and in three more things that the
@@ -26,6 +27,11 @@ $StoreExtensionMaxTotalBytes = 256MB
 $StoreExtensionMaxArchiveBytes = 257MB
 $StoreExtensionPrefix = 'RFiDGear.Extensions'
 $StoreExtensionManifestName = 'extension.json'
+
+# The notice files of further extensions (-ExtensionNotice): plain text, named after the extension, in the folder Licenses\extensions.
+$StoreExtensionNoticeFileNamePattern = '^[A-Za-z0-9][A-Za-z0-9_.\-]{0,127}\.txt$'
+$StoreExtensionNoticeMaxBytes = 2MB
+$StoreExtensionNoticeFolder = 'Licenses\extensions'
 
 # The assemblies that RFiDGear owns: an extension must not carry a copy of one (two copies of the contract types are two sets of
 # types). It is the list of ExtensionPackageManifest.HostOwnedAssemblies and of RejectPrivateCopiesOfHostAssemblies; a test compares it.
@@ -523,4 +529,228 @@ function Get-StoreExtensionRequiredFile {
     param([Parameter(Mandatory)]$Plan)
 
     return @($Plan.Files | Where-Object { $_.Name -like '*.dll' } | ForEach-Object { 'Extensions\' + $_.Name })
+}
+
+# ---- the notices of the further extensions
+#
+# The notices of the libraries that a package (.rfext) brings cannot travel in the package: its manifest lists libraries and symbols and
+# nothing else. The notices of the Card Check Assistant are in THIRD-PARTY-NOTICES.txt, which ships with the program. The notices of an
+# extension that a private repository builds are handed to the Store build with -ExtensionNotice (a file for each extension, named after
+# it: <id>.txt, or <id>-<anything>.txt) and go into Licenses\extensions of the package, which THIRD-PARTY-NOTICES.txt says. An extension
+# without a notice file is refused, and so is a notice file that belongs to no extension that was passed.
+
+# What the person is told when a notice file is refused: which file, and why.
+function Format-StoreExtensionNoticeError {
+    param([string]$File, [string]$Reason)
+
+    return "The notice file '$File' cannot go into the Store package: $Reason"
+}
+
+# The paths of the notice files that were asked for: the parameter, or else the environment variable RFIDGEAR_STORE_EXTENSION_NOTICES
+# (paths separated by semicolons), like the packages of RFIDGEAR_STORE_EXTENSIONS.
+function Get-StoreExtensionNoticeRequest {
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param([string[]]$Path)
+
+    $given = @($Path | Where-Object { $_ -and $_.Trim() })
+    if ($given.Count -gt 0) {
+        return $given
+    }
+
+    if ($env:RFIDGEAR_STORE_EXTENSION_NOTICES) {
+        return @($env:RFIDGEAR_STORE_EXTENSION_NOTICES -split ';' | Where-Object { $_.Trim() })
+    }
+
+    return @()
+}
+
+# Turns what was asked for (files, or folders of *.txt files) into full paths of files, each once. A file inside the folder that the
+# build clears (NotUnder) is refused: the build deletes it before it reads it.
+function Resolve-StoreExtensionNoticePath {
+    [CmdletBinding()]
+    [OutputType([string[]])]
+    param(
+        [string[]]$Path = @(),
+        [string]$NotUnder
+    )
+
+    $files = New-Object System.Collections.Generic.List[string]
+
+    foreach ($entry in $Path) {
+        $text = $entry.Trim().Trim('"')
+        if (-not $text) {
+            continue
+        }
+
+        if (-not (Test-Path -LiteralPath $text)) {
+            throw "The notice path '$text' does not exist."
+        }
+
+        $item = Get-Item -LiteralPath $text
+        if ($item.PSIsContainer) {
+            $inside = @(Get-ChildItem -LiteralPath $item.FullName -File | Where-Object { $_.Extension -ieq '.txt' } | Sort-Object Name)
+            if ($inside.Count -eq 0) {
+                throw "The folder '$text' holds no notice file (*.txt)."
+            }
+
+            foreach ($file in $inside) {
+                $files.Add($file.FullName)
+            }
+        }
+        else {
+            if ($item.Extension -ine '.txt') {
+                throw "'$text' is not a notice file (.txt)."
+            }
+
+            $files.Add($item.FullName)
+        }
+    }
+
+    $seen = @{}
+    $unique = New-Object System.Collections.Generic.List[string]
+    foreach ($file in $files) {
+        if (-not $seen.ContainsKey($file.ToLowerInvariant())) {
+            $seen[$file.ToLowerInvariant()] = $true
+            $unique.Add($file)
+        }
+    }
+
+    if ($NotUnder) {
+        $root = [System.IO.Path]::GetFullPath($NotUnder).TrimEnd('\') + '\'
+        foreach ($file in $unique) {
+            if ($file.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) {
+                throw "The notice file '$file' is inside '$root', the work folder of the build, which is cleared before it is read and again at the end. Keep the file somewhere else."
+            }
+        }
+    }
+
+    return $unique.ToArray()
+}
+
+# Reads one notice file into memory and checks that it is a text file that can be shipped: a plain name, not empty, not larger than the
+# limit, valid UTF-8 without a zero byte, and with something in it besides white space. The bytes that are written are these bytes.
+function Read-StoreExtensionNotice {
+    [CmdletBinding()]
+    param([Parameter(Mandatory)][string]$Path)
+
+    $item = Get-Item -LiteralPath $Path
+    $name = $item.Name
+
+    if ($name -notmatch $StoreExtensionNoticeFileNamePattern) {
+        throw (Format-StoreExtensionNoticeError $name 'the name is not a plain file name of letters, digits, dots, hyphens and underscores that ends in .txt.')
+    }
+
+    if ($item.Length -eq 0) {
+        throw (Format-StoreExtensionNoticeError $name 'the file is empty.')
+    }
+
+    if ($item.Length -gt $StoreExtensionNoticeMaxBytes) {
+        throw (Format-StoreExtensionNoticeError $name "the file is larger than $($StoreExtensionNoticeMaxBytes / 1MB) MB.")
+    }
+
+    $bytes = [System.IO.File]::ReadAllBytes($item.FullName)
+    if ([Array]::IndexOf($bytes, [byte]0) -ge 0) {
+        throw (Format-StoreExtensionNoticeError $name 'the file has a zero byte: it is not a text file.')
+    }
+
+    try {
+        $content = (New-Object System.Text.UTF8Encoding($false, $true)).GetString($bytes)
+    }
+    catch {
+        throw (Format-StoreExtensionNoticeError $name 'the file is not valid UTF-8 text.')
+    }
+
+    if (-not $content.Trim().Trim([char]0xFEFF).Trim()) {
+        throw (Format-StoreExtensionNoticeError $name 'the file has no text in it.')
+    }
+
+    return [pscustomobject]@{
+        Path   = $item.FullName
+        Name   = $name
+        Bytes  = $bytes
+        Sha256 = Get-StoreBytesHash $bytes
+    }
+}
+
+# Which extension a notice file belongs to, and what goes into the package: the files, each once. A file belongs to the extension whose
+# id is its name (without .txt) or the start of it, followed by a hyphen. A file that belongs to none of the extensions that were passed
+# is refused (the notices of the Card Check Assistant are in THIRD-PARTY-NOTICES.txt), and so is an extension without a file. The same
+# name twice with different content is refused; with the same content it is written once.
+function Get-StoreExtensionNoticePlan {
+    [CmdletBinding()]
+    param(
+        [object[]]$Notice = @(),
+        [object[]]$Extension = @()
+    )
+
+    $byName = @{}
+    $covered = @{}
+    $planned = New-Object System.Collections.Generic.List[object]
+    $ids = (@($Extension | ForEach-Object { $_.Id }) -join ', ')
+
+    foreach ($file in $Notice) {
+        $key = $file.Name.ToLowerInvariant()
+        if ($byName.ContainsKey($key)) {
+            if ($byName[$key].Sha256 -ne $file.Sha256) {
+                throw (Format-StoreExtensionNoticeError $file.Name "two files of this name have different content: '$($byName[$key].Path)' and '$($file.Path)'.")
+            }
+
+            continue
+        }
+
+        $base = [System.IO.Path]::GetFileNameWithoutExtension($file.Name)
+        $owner = $null
+        foreach ($candidate in $Extension) {
+            if ($base -ieq $candidate.Id -or $base.StartsWith($candidate.Id + '-', [System.StringComparison]::OrdinalIgnoreCase)) {
+                $owner = $candidate
+                break
+            }
+        }
+
+        if (-not $owner) {
+            $known = if ($ids) { "the extensions that were passed are: $ids" } else { 'no extension was passed with -ExtensionPackage' }
+            throw (Format-StoreExtensionNoticeError $file.Name "it belongs to none of the extensions that were passed (its name has to be the id of an extension, or the id, a hyphen and anything, then .txt; $known). The notices of the Card Check Assistant are in THIRD-PARTY-NOTICES.txt.")
+        }
+
+        $byName[$key] = $file
+        $covered[$owner.Id.ToLowerInvariant()] = $true
+        $planned.Add([pscustomobject]@{ Name = $file.Name; Sha256 = $file.Sha256; Bytes = $file.Bytes; Extension = $owner.Id })
+    }
+
+    foreach ($candidate in $Extension) {
+        if (-not $covered.ContainsKey($candidate.Id.ToLowerInvariant())) {
+            throw "The extension $($candidate.Id) ('$($candidate.Name)') has no notice file. A package (.rfext) cannot carry the notices of its libraries, and the Store package has to: pass them with -ExtensionNotice, in a file named $($candidate.Id)-NOTICES.txt (or $($candidate.Id).txt)."
+        }
+    }
+
+    return [pscustomobject]@{ Files = $planned.ToArray() }
+}
+
+# Writes the files of the plan into the folder. The names were checked as plain file names.
+function Write-StoreExtensionNoticePlan {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]$Plan,
+        [Parameter(Mandatory)][string]$Destination
+    )
+
+    if (@($Plan.Files).Count -eq 0) {
+        return
+    }
+
+    New-Item -ItemType Directory -Force -Path $Destination | Out-Null
+
+    foreach ($file in $Plan.Files) {
+        [System.IO.File]::WriteAllBytes((Join-Path $Destination $file.Name), $file.Bytes)
+    }
+}
+
+# The notice files of the plan as the paths that the finished package folder has to hold.
+function Get-StoreExtensionNoticeRequiredFile {
+    [CmdletBinding()]
+    [OutputType([object[]])]
+    param([Parameter(Mandatory)]$Plan)
+
+    return @($Plan.Files | ForEach-Object { $StoreExtensionNoticeFolder + '\' + $_.Name })
 }

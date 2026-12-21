@@ -835,6 +835,16 @@ test passes the policy to the constructor of `MainWindowViewModel` or sets
   once. The id, version and SHA-256 of every extension are shown at the end.
   Without the parameter the package is the one of before. The hash is
   integrity, not authenticity: build the packages yourself.
+  **The notices of such an extension travel apart from its package** (a
+  `.rfext` cannot carry them): `-ExtensionNotice <file or folder of .txt>`
+  (and `RFIDGEAR_STORE_EXTENSION_NOTICES`; `Make-StorePackage.ps1` takes it as
+  well) hands over a text file for each extension, named `<id>.txt` or
+  `<id>-<anything>.txt`, which goes into `Licenses\extensions` of the Store
+  package only. They are looked at with the packages, before anything is
+  deleted or built: an extension without a notice file stops the build, so does
+  a file that belongs to no extension that was passed (the Card Check
+  Assistant has none: its notices are in `THIRD-PARTY-NOTICES.txt`) and so does
+  a file that is empty, too large, not UTF-8 text or badly named.
 
 ### Key Design Rule
 
@@ -1089,7 +1099,8 @@ stays separate dlls (the wrapper's repository ships an LGPL 2.1 text, of which
 the folder keeps a copy). An extension package (`.rfext`) cannot carry license
 texts, so the notices of what an extension brings (the SQL driver of the Card
 Check Assistant) ship with the program, in both editions, and say what they
-are used for. GemBox.Pdf is a commercial component in its free mode
+are used for; the notices of a private extension go into the Store package
+only, with `-ExtensionNotice`. GemBox.Pdf is a commercial component in its free mode
 (`DEVELOPER_NOTES.md` says what is open).
 
 ## Key Dependencies
