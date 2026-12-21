@@ -2250,7 +2250,7 @@ The new version is used after RFiDGear has been restarted.</value>
     <value>This extension needs a newer RFiDGear. Update RFiDGear first.</value>
   </data>
   <data name="messageExtensionProblemWrongPlatform" xml:space="preserve">
-    <value>This package is made for the other platform (x64 or x86) than this RFiDGear. Install the package of the platform of RFiDGear.</value>
+    <value>This package is made for another platform than this RFiDGear, which is 64-bit (x64). Packages for a 32-bit RFiDGear are not supported any more; install the x64 package.</value>
   </data>
   <data name="messageExtensionProblemAlreadyInstalled" xml:space="preserve">
     <value>This version of the extension is installed already.</value>

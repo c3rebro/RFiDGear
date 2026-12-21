@@ -73,13 +73,9 @@ namespace RFiDGear.Tests.CardCheck
         }
 
         // What the library says the build must carry beside it, for a platform.
-        private static async Task<string[]> PayloadAsync(string platform, string? nativePlatform = null)
+        private static async Task<string[]> PayloadAsync(string platform)
         {
             var arguments = new List<string> { "msbuild", Library, "-t:GetSqlDriverPayload", "-nologo", "-p:Platform=" + platform, "-getTargetResult:GetSqlDriverPayload" };
-            if (nativePlatform != null)
-            {
-                arguments.Add("-p:RFiDGearSqlNativePlatform=" + nativePlatform);
-            }
 
             var (exitCode, output) = await DotNetTool.RunAsync(Path.GetDirectoryName(Library)!, arguments.ToArray());
             Assert.True(exitCode == 0, output);
@@ -88,19 +84,15 @@ namespace RFiDGear.Tests.CardCheck
         }
 
         [Theory]
-        [InlineData("x64", null, "win-x64")]
-        [InlineData("x86", null, "win-x86")]
-        [InlineData("AnyCPU", null, "win-x64")]    // a build for any CPU takes the platform of the system, which is 64-bit
-        [InlineData("AnyCPU", "x86", "win-x86")]   // for an RFiDGear of the other bitness
-        public async Task Payload_IsTheRealDriverAndTheNativeFileOfThePlatform(string platform, string? nativePlatform, string runtime)
+        [InlineData("x64")]
+        [InlineData("AnyCPU")]   // a build for any CPU has no platform of its own: the one native file is the x64 one (RFiDGear is 64-bit only)
+        public async Task Payload_IsTheRealDriverAndTheNativeFileForX64(string platform)
         {
-            Assert.SkipUnless(Environment.Is64BitOperatingSystem, "the default platform of a build for any CPU is the system's");
-
-            var files = await PayloadAsync(platform, nativePlatform);
+            var files = await PayloadAsync(platform);
 
             Assert.Equal(2, files.Length);
             Assert.EndsWith(Path.Combine("runtimes", "win", "lib", "netcoreapp2.1", DriverFile), files[0], StringComparison.OrdinalIgnoreCase);   // not lib\, which holds a stub
-            Assert.EndsWith(Path.Combine("runtimes", runtime, "native", NativeFile), files[1], StringComparison.OrdinalIgnoreCase);
+            Assert.EndsWith(Path.Combine("runtimes", "win-x64", "native", NativeFile), files[1], StringComparison.OrdinalIgnoreCase);
             Assert.All(files, file => Assert.True(File.Exists(file), file));
         }
 

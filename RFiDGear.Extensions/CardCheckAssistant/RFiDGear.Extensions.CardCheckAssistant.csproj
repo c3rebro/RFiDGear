@@ -9,17 +9,12 @@
     <RootNamespace>RFiDGear.Extensions.CardCheckAssistant</RootNamespace>
     <!-- The name has to match RFiDGear.Extensions*.dll, the pattern the host scans for. -->
     <AssemblyName>RFiDGear.Extensions.CardCheckAssistant</AssemblyName>
-    <Platforms>AnyCPU;x64;x86</Platforms>
+    <Platforms>AnyCPU;x64</Platforms>
     <!-- Reference nothing but the contract and the SDK, and carry no private copy of anything the host owns. -->
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
     <!-- What the person is asked when the extension is installed from a package (PackExtension.targets): its name, and the oldest RFiDGear it works with. -->
     <ExtensionDisplayName>Card Check Assistant</ExtensionDisplayName>
     <ExtensionMinHostVersion>2.1.1</ExtensionMinHostVersion>
-  </PropertyGroup>
-  <!-- The package is for the platform of its sni.dll. A build normally takes it from the platform of the build, but
-       RFiDGearSqlNativePlatform can say another one (see SqlDriverPayload.targets), and the package must say what is in it. -->
-  <PropertyGroup Condition=" '$(RFiDGearSqlNativePlatform)' != '' ">
-    <ExtensionPackagePlatform>$(RFiDGearSqlNativePlatform)</ExtensionPackagePlatform>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Release' ">
     <DebugType>none</DebugType>
@@ -65,9 +60,8 @@
     <ItemGroup>
       <ExtensionPayloadFile Include="@(_SqlDriverFile->'$(OutDir)%(Filename)%(Extension)')" />
     </ItemGroup>
-    <!-- The package is for the platform of the sni.dll that it carries (PackExtension.targets, which is on with every build). A build
-         for x64 or x86 has that platform, but one for AnyCPU has none of its own: the sni.dll that was just copied tells it (it is
-         the one of the operating system for AnyCPU, or the one that RFiDGearSqlNativePlatform names, which is set above). -->
+    <!-- The package is for the platform of the sni.dll that it carries (PackExtension.targets, which is on with every build), x64. A build
+         for AnyCPU has no platform of its own: the sni.dll that was just copied tells it. -->
     <ItemGroup>
       <_SqlNativeFile Include="@(_SqlDriverFile)" Condition=" '%(_SqlDriverFile.NativePlatform)' != '' " />
     </ItemGroup>

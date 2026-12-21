@@ -8,7 +8,7 @@
     <RootNamespace>RFiDGear.Extensions.DesfirePluginSample</RootNamespace>
     <AssemblyName>RFiDGear.Extensions.DesfirePluginSample</AssemblyName>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <Platforms>AnyCPU;x64;x86</Platforms>
+    <Platforms>AnyCPU;x64</Platforms>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
     <DebugSymbols>true</DebugSymbols>
