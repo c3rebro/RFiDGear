@@ -90,6 +90,15 @@ NTAG215 on an OMNIKEY 5422CL (Microsoft CCID driver): with the original dll
 `readNDEF()` never returns (it uses a whole CPU core), with this one it returns.
 The endless loop was seen on an SCM SCL3711 as well.
 
+On the OMNIKEY the chip type had to be set to `MifareUltralight` before
+connecting. LibLogicalAccess takes the type from the card name byte of the ATR
+(`ATRParser::atr_x_to_type`: 03 is an Ultralight, 3A an Ultralight C, ...). The
+OMNIKEY puts 3D into the ATR of an NTAG215, which is not in that table, so
+LibLogicalAccess gives an unknown chip without an NFC service, with the HID and
+with the Microsoft driver alike. The SCL3711 puts 03 into the ATR of the same
+tag and needs no forcing. So the type depends on the reader (what it writes
+into the ATR), not on the driver or on this change.
+
 ## Making the package again
 
 ```text
