@@ -1016,6 +1016,43 @@ extension build copies them into its output folder and lists them as
 places, and `SqlDriverPayloadTests` load it in a process
 of its own, because the test project's own `deps.json` hides a missing file.
 
+### Card access for extensions (NDEF)
+
+`IRFiDGearExtensionHost.CardAccess` (`ICardAccessHost`, in the contract
+assembly) lets an extension that reads and writes NFC Forum tags work on the
+card that is on the reader. It is a default member of the interface that
+answers `ReaderNotSupported`, so a host written before it still compiles. There
+is **no raw APDU**: the host builds every frame from typed calls, so the
+allowlist is structural (`Infrastructure/ExtensionHost/CardTagSessions.cs`).
+
+- `OpenSessionAsync` gives an `ICardSession`, a Type 4 tag
+  (`IType4TagSession`: select the NDEF application by its DF name, select a
+  file by id, READ BINARY, UPDATE BINARY; class byte 00, chunks up to 240
+  bytes, the order is enforced, the capability container E103 is never
+  written, reserved file ids are refused) or a Type 2 tag (`IType2TagSession`:
+  read pages where a read gives the pages themselves, write one user page of a
+  chip whose layout is known, with one read-back; the decision is
+  `UltralightWritePolicy` without the opt-in, so page 3 and every lock,
+  configuration and password page are refused). No authentication, no key, no
+  native command, no format: cards are prepared with the tasks of RFiDGear.
+- A session holds the reader exclusively: the `ReaderAccessGate` first (as a
+  scan does) and the slot `TryBeginCardOperation` of the
+  `ExtensionOperationCoordinator` second, which checks `ExecutionBlocked`
+  after the slot is taken, so a Store trial that has ended answers `Blocked`
+  like a run. Both go back once when the session is disposed; a frame that is
+  on the wire finishes first, and calls never overlap.
+- **One attempt:** a call sends at most one frame (a Type 2 write adds one
+  read-back) and never repeats it. `CardIoResult` says what happened
+  (`CardStatus` with the status word, `TransportError`, or a refusal that sent
+  nothing). The log holds the type of an exception of a link, never its text.
+- `CardAccessHostImpl.OpenForRunAsync(uid)` is for a task inside a run: the run
+  holds the execution slot and the reader, so it takes neither, and the card
+  must be the one the run reads (another UID is `UidMismatch`).
+- The reader side is the internal `ICardLinkProvider` (`ICardLink`,
+  `IType4Link`, `IType2Link`), set with `HeadlessExtensionHost.UseCardLinkProvider`.
+  No reader implements it yet (M2b to M2d of the NFC plan): a real host
+  answers `ReaderNotSupported` until they do. The tests use scripted and
+  simulated links (`RFiDGear.Tests/CardAccess`).
 ### UI Structure
 
 Views are organized under `Views/` by task category: `CommonTask/`,

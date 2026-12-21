@@ -54,5 +54,35 @@ namespace RFiDGear.Contracts
         /// Use this to select language-specific default project files and format UI strings.
         /// </summary>
         IAppContext AppContext { get; }
+
+        /// <summary>
+        /// Typed, narrowly limited access to the card on the reader for extensions that read and write NFC Forum tags
+        /// (NDEF). See <see cref="ICardAccessHost"/> for what it can and cannot do.
+        /// <para>
+        /// This member has a default so that a host that was written before it existed (a test double, say) still compiles:
+        /// the default is a host that answers <see cref="CardSessionOpenStatus.ReaderNotSupported"/> to every request.
+        /// RFiDGear itself always overrides it.
+        /// </para>
+        /// </summary>
+        ICardAccessHost CardAccess => NoCardAccessHost.Instance;
+    }
+
+    /// <summary>The card access of a host that has none: every request is answered with <see cref="CardSessionOpenStatus.ReaderNotSupported"/>.</summary>
+    internal sealed class NoCardAccessHost : ICardAccessHost
+    {
+        /// <summary>Gets the one instance.</summary>
+        internal static NoCardAccessHost Instance { get; } = new NoCardAccessHost();
+
+        private NoCardAccessHost()
+        {
+        }
+
+        /// <inheritdoc/>
+        public System.Threading.Tasks.Task<CardSessionOpenResult> OpenSessionAsync(CardSessionRequest? request = null, System.Threading.CancellationToken ct = default)
+        {
+            ct.ThrowIfCancellationRequested();
+
+            return System.Threading.Tasks.Task.FromResult(new CardSessionOpenResult(CardSessionOpenStatus.ReaderNotSupported));
+        }
     }
 }

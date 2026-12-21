@@ -9,6 +9,49 @@ public enum RFiDGear.Contracts.AutoModeStopReason : int
     RunAborted = 4
     RunTimedOut = 5
 
+public sealed class RFiDGear.Contracts.CardIoResult
+    public ctor(CardIoStatus status, int statusWord = -1, System.ReadOnlyMemory<byte> data = default)
+    public System.ReadOnlyMemory<byte> Data { get; }
+    public bool IsOk { get; }
+    public CardIoStatus Status { get; }
+    public int StatusWord { get; }
+
+public enum RFiDGear.Contracts.CardIoStatus : int
+    Ok = 0
+    CardStatus = 1
+    TransportError = 2
+    SessionClosed = 3
+    NotAllowed = 4
+    OutOfOrder = 5
+    OutOfRange = 6
+    ChipNotIdentified = 7
+    ReadBackMismatch = 8
+
+public enum RFiDGear.Contracts.CardSessionKind : int
+    Iso14443Part4 = 1
+    Type2 = 2
+
+public sealed class RFiDGear.Contracts.CardSessionOpenResult
+    public ctor(CardSessionOpenStatus status, ICardSession? session = null)
+    public bool IsOpened { get; }
+    public ICardSession? Session { get; }
+    public CardSessionOpenStatus Status { get; }
+
+public enum RFiDGear.Contracts.CardSessionOpenStatus : int
+    Opened = 0
+    Busy = 1
+    NoReader = 2
+    NoCard = 3
+    UidMismatch = 4
+    ReaderNotSupported = 5
+    CardNotSupported = 6
+    Blocked = 7
+    Failed = 8
+
+public sealed class RFiDGear.Contracts.CardSessionRequest
+    public ctor()
+    public string? ExpectedUid { get; init; }
+
 public sealed record RFiDGear.Contracts.CredentialInfo : System.IEquatable<CredentialInfo>
     public ctor(string Uid, int TypeCode, string DisplayName, bool IsPrimary)
     public string DisplayName { get; init; }
@@ -59,6 +102,16 @@ public interface RFiDGear.Contracts.IAutoModeHost
     public void Start()
     public void Stop()
 
+public interface RFiDGear.Contracts.ICardAccessHost
+    public System.Threading.Tasks.Task<CardSessionOpenResult> OpenSessionAsync(CardSessionRequest? request = null, System.Threading.CancellationToken ct = default)
+
+public interface RFiDGear.Contracts.ICardSession : System.IDisposable
+    public string ChipTypeName { get; }
+    public CardSessionKind Kind { get; }
+    public IType2TagSession? Type2 { get; }
+    public IType4TagSession? Type4 { get; }
+    public string Uid { get; }
+
 public interface RFiDGear.Contracts.IProjectHost
     public string? CurrentPath { get; }
     public int TaskCount { get; }
@@ -73,6 +126,7 @@ public interface RFiDGear.Contracts.IProjectHost
 public interface RFiDGear.Contracts.IRFiDGearExtensionHost
     public IAppContext AppContext { get; }
     public IAutoModeHost AutoMode { get; }
+    public ICardAccessHost CardAccess { get; }
     public ITaskExecHost Execution { get; }
     public IProjectHost Project { get; }
     public IReaderHost Reader { get; }
@@ -96,6 +150,19 @@ public interface RFiDGear.Contracts.ITaskExecHost
     [Obsolete("Use ExecuteAllAsync(ExecutionRequest, CancellationToken) to supply runtime variables. This overload passes an empty variable set.")] public System.Threading.Tasks.Task<ExecResult> ExecuteAllAsync(System.Threading.CancellationToken ct = default)
     public System.Threading.Tasks.Task<ExecResult> ExecuteAllAsync(ExecutionRequest request, System.Threading.CancellationToken ct = default)
     public void ResetStatus()
+
+public interface RFiDGear.Contracts.IType2TagSession
+    public Type2ChipInfo Chip { get; }
+    public int MaxReadPages { get; }
+    public System.Threading.Tasks.Task<CardIoResult> ReadPagesAsync(int firstPage, int pageCount, System.Threading.CancellationToken ct = default)
+    public System.Threading.Tasks.Task<CardIoResult> WritePageAsync(int page, System.ReadOnlyMemory<byte> data, System.Threading.CancellationToken ct = default)
+
+public interface RFiDGear.Contracts.IType4TagSession
+    public int MaxChunkLength { get; }
+    public System.Threading.Tasks.Task<CardIoResult> ReadBinaryAsync(int offset, int length, System.Threading.CancellationToken ct = default)
+    public System.Threading.Tasks.Task<CardIoResult> SelectFileAsync(int fileId, System.Threading.CancellationToken ct = default)
+    public System.Threading.Tasks.Task<CardIoResult> SelectNdefApplicationAsync(Type4MappingVersion version = Type4MappingVersion.Version2, System.Threading.CancellationToken ct = default)
+    public System.Threading.Tasks.Task<CardIoResult> UpdateBinaryAsync(int offset, System.ReadOnlyMemory<byte> data, System.Threading.CancellationToken ct = default)
 
 public enum RFiDGear.Contracts.ProjectOpenError : int
     None = 0
@@ -209,6 +276,19 @@ public static class RFiDGear.Contracts.TaskSkipReasons
     public static string NotExecuted { get; }
     public static string NotReached { get; }
     public static string TaskModelUnavailable { get; }
+
+public sealed class RFiDGear.Contracts.Type2ChipInfo
+    public ctor(string name, int pageCount, int firstUserPage, int lastUserPage)
+    public int FirstUserPage { get; }
+    public bool IsIdentified { get; }
+    public int LastUserPage { get; }
+    public string? Name { get; }
+    public int PageCount { get; }
+    public static Type2ChipInfo Unidentified { get; }
+
+public enum RFiDGear.Contracts.Type4MappingVersion : int
+    Version1 = 1
+    Version2 = 2
 
 public sealed record RFiDGear.Contracts.VerificationCheck : System.IEquatable<VerificationCheck>
     public ctor(string Name, bool Compared, string Result)

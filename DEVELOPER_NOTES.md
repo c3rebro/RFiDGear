@@ -222,6 +222,37 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
 - **What has not been verified.** The program never talked to the Store: its API has no simulator and answers only for a package that was installed from the Store, so the license, the trial and the purchase dialog are untried. Also untried: the SQL driver inside the package (the order system was not used), a PC/SC reader (there was none, `pcscreaders.dll` was not loaded), a reader that needs a driver of its own on the driver that comes with Windows, the external control bridge started through the alias `RFiDGear.exe`, a package with additional extensions installed and started (the build of one is checked, see above), and a submission to Partner Center.
 - **Known limits.** The dialog of an ended trial goes through `DialogBehavior`, which swallows every exception while it shows a dialog: if it cannot be shown, new runs stay refused without an explanation until RFiDGear is started again (the Store then refuses to start it). A `.rfPrj` is not associated with the package (the MSI does not associate it either), and a second start (a double click on a project) is dropped by the single-instance mutex, as before. The package is x64 only. Only the three logo sizes are made, no scale variants. The unsigned keyboard-hook natives of LibLogicalAccess (`islogkbdhooklib64.dll`, `keyboardreaders.dll`) are in the package; nothing removes a native without a card run that shows that it is unused.
 
+## Card access for extensions: facts that bite
+
+- **Narrowing a number to a byte must be masked.** The projects are built with
+  checked arithmetic, so `(byte)fileId` throws `OverflowException` for every
+  file id above 255, which is every real one (E103, E104). `Type4Frames` masks
+  (`(byte)(fileId & 0xFF)`); the first draft did not, and only the tests of the
+  frames found it. Do the same in any new frame builder.
+- **The allowlist is in the host, not in the reader.** `Type4TagSessionImpl`
+  and `Type2TagSessionImpl` check a call (order, ranges, reserved ids, write
+  targets) and only then build the frame; a link only carries bytes. A refusal
+  never sends anything, and the tests assert that with the list of frames a
+  scripted link was given.
+- **The write targets of a Type 2 tag come from the core's layout table**
+  (`UltralightMemoryMap`, `UltralightWritePolicy` with no opt-in): every page of
+  every chip is tried in a test, so a new chip in the table is covered. A chip
+  whose layout the provider could not find out (`Map` is null) is read, never
+  written.
+- **Status words pass through.** A card that answers 6E00 to a second SELECT
+  (the HID driver 2.3.4.121 of the OMNIKEY 5422, see the NFC notes) is a
+  `CardStatus` with that status word, not a transport error; the caller decides
+  what to tell the user. A Type 2 link maps the refusal of a tag to 6982
+  (protected page) and 6A82 (no such page), whatever the reader says (the
+  OMNIKEY answers 6A82 and the SCL3711 6982 for the end of the chip).
+- **The snapshot test reads a copy.** `ContractsApiSurfaceTests` compares with
+  the `.approved` file that the build copies to the output folder: after
+  regenerating the snapshot (`RFIDGEAR_UPDATE_API_SNAPSHOT=1`, the run fails by
+  design) build again before running the test, or it fails on the old copy.
+- **The trial.** `TryBeginCardOperation` checks `ExecutionBlocked` after the
+  slot is taken (the same order as `TryBeginExecution`), so either it sees the
+  block or the license gate sees it in progress. A session that is open when
+  the trial ends is not cut off.
 ## 64-bit only since 2.2.0
 
 Windows 11 has no 32-bit edition, Windows 10 support ended in October 2025, the Store package was x64 only from the start, and LibLogicalAccess never worked in a 32-bit process: the native dll of its wrapper in `runtimes/win10-x86` is a 64-bit file in every package on nuget.org, so a 32-bit RFiDGear could not use a PC/SC reader. So there is no x86 platform in the solution and the projects, no x86 MSI, runtime, redistributable or driver, and the setup is the x64 MSI in German and English.

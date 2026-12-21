@@ -14,7 +14,7 @@
 
 <table>
 <tr><th>Assembly</th><th>Content</th></tr>
-<tr><td><code>RFiDGear.Contracts</code></td><td>the services of the host (<code>IRFiDGearExtensionHost</code> and the services for project, execution, reader and culture). No MEF dependency.</td></tr>
+<tr><td><code>RFiDGear.Contracts</code></td><td>the services of the host (<code>IRFiDGearExtensionHost</code> and the services for project, execution, reader and culture, and the narrowly limited card access (<code>ICardAccessHost</code>) of extensions that read and write NFC tags). No MEF dependency.</td></tr>
 <tr><td><code>RFiDGear.ExtensionSdk</code></td><td>the MEF-facing interface: <code>[UiExtension]</code>, <code>HostPlacement</code>, <code>IUIExtension</code>, <code>IUIExtensionDetails</code>, <code>IApplicationUIExtension</code>, <code>[SecureKeyProvider]</code> and <code>ISecureKeyProviderMetadata</code></td></tr>
 </table>
 
