@@ -85,6 +85,14 @@ on an OMNIKEY 5422CL (Microsoft CCID driver): with the original dll
 `readNDEF()` never returns (it uses a whole CPU core), with this one it returns.
 The endless loop was seen on an SCM SCL3711 as well.
 
+The repaired `eraseNDEF()` was run on the same tag and reader, with every write
+guarded (page 3 and the pages from 130 up were refused before they were sent,
+and every page was put back afterwards). With a Lock Control and a Memory
+Control TLV in front of the message, the erase wrote only the two pages that
+hold the message TLV and left the control TLVs and the capability container
+alone; a second erase wrote nothing. The first version of the repair, which
+wrote to page 4 in every case, had been run on an SCL3711 only.
+
 On the OMNIKEY the chip type had to be set to `MifareUltralight` before
 connecting. LibLogicalAccess takes the type from the card name byte of the ATR
 (`ATRParser::atr_x_to_type`: 03 is an Ultralight, 3A an Ultralight C, ...). The
@@ -100,7 +108,9 @@ The file `runtimes\win10-x86\native\LibLogicalAccessNet.native.dll` (the native
 side of the .NET wrapper) is a **64-bit** file in the original package 3.7.0.2,
 and also in 3.6.0, 3.7.0.1 and 3.8.0 on nuget.org. A 32-bit process that uses the
 wrapper stops with a `BadImageFormatException`, so LibLogicalAccess has never
-worked in a 32-bit RFiDGear, and RFiDGear 2.2 dropped 32-bit support.
+worked in a 32-bit RFiDGear, and RFiDGear 2.2 dropped 32-bit support. It is
+reported as issue 4 of `liblogicalaccess/liblogicalaccess-swig`, where that dll
+is built.
 
 **Making the package again:**
 
