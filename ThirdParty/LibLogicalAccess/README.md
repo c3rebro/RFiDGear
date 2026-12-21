@@ -19,13 +19,15 @@ has two defects, both in one file of the native package,
 The package in `packages` is the package 3.7.0.2 with these changes and no
 others:
 
-- `runtimes\win10-x64\native\mifareultralightcards.dll` and
-  `runtimes\win10-x86\native\mifareultralightcards.dll` are built from the
-  source below.
+- `runtimes\win10-x64\native\mifareultralightcards.dll` is built from the source
+  below.
 - The version is `3.7.0.3-rfidgear.1`. It has to be above 3.7.0.2, which the
   wrapper asks for; NuGet reports a lower version as a downgrade.
 - The signature of the package (`.signature.p7s`) is dropped, because it would
-  not fit any more, and so are the Linux files (`runtimes\linux-*`).
+  not fit any more.
+- The Linux files (`runtimes\linux-*`) and the 32-bit files
+  (`runtimes\win10-x86`) are dropped: RFiDGear runs on 64-bit Windows only. The
+  32-bit files could not be used anyway, see below.
 - Every other file is the file of the original package, byte for byte.
   `Make-Package.ps1` checks that.
 
@@ -47,16 +49,16 @@ same two fixes as the pull requests above, with the tests). The library is
 LGPL 3.0; `RFiDGear\Licenses\THIRD-PARTY-NOTICES.txt` says what is changed and
 where the source is.
 
-## How the two dlls were built
+## How the dll was built
 
-On Windows with Visual Studio 2022 (MSVC 19.44), Conan 2 and the profiles of the
-tag: `profiles\x64_msvc_release` and `profiles\x86_msvc_release`, with the
-recipe `conanfile.py` of the tag (Boost 1.88.0, OpenSSL 3.6.0, zlib 1.3.1,
-nlohmann/json 3.12.0, as the original package; PKCS#11 and RFIDEAS support off,
-Boost built without the libraries that LibLogicalAccess does not use):
+On Windows with Visual Studio 2022 (MSVC 19.44), Conan 2 and the profile
+`profiles\x64_msvc_release` of the tag, with the recipe `conanfile.py` of the
+tag (Boost 1.88.0, OpenSSL 3.6.0, zlib 1.3.1, nlohmann/json 3.12.0, as the
+original package; PKCS#11 and RFIDEAS support off, Boost built without the
+libraries that LibLogicalAccess does not use):
 
 ```text
-conan install . -of <folder> -pr:h=profiles/<arch>_msvc_release `
+conan install . -of <folder> -pr:h=profiles/x64_msvc_release `
   -pr:b=profiles/x64_msvc_release --build=missing `
   -o "&:LLA_BUILD_PKCS=False" -o "&:LLA_BUILD_RFIDEAS=False" `
   -o "boost/*:without_<library>=True" ...
@@ -64,29 +66,17 @@ cmake --preset conan-default
 cmake --build <folder>\build --config Release --target mifareultralightcards
 ```
 
-The original files were built with MSVC 14.51. A dll built with the older
-toolset does not need a newer Visual C++ runtime than they do.
+The original file was built with MSVC 14.51. A dll built with the older toolset
+does not need a newer Visual C++ runtime than it does. It imports only symbols
+that the shipped `logicalaccess.dll` and `llacommon.dll` export, and has the
+same exports and runtime dependencies as the shipped `mifareultralightcards.dll`.
 
 The two unit tests of the pull requests (`test_nfctag2cardservice` and
 `test_nfctag2capabilitycontainer`) pass on the 3.7.0 base with the fixes, and
-the first one hangs without them. On a real NTAG215 (SCM SCL3711 reader),
-`readNDEF()` returns and `writeNDEF()` keeps page 3.
+the first one hangs without them.
 
-## The 32-bit half cannot be loaded, with or without this change
-
-The file `runtimes\win10-x86\native\LibLogicalAccessNet.native.dll` (the native
-side of the .NET wrapper) is a **64-bit** file in the original package 3.7.0.2,
-and also in 3.7.0.1 and 3.8.0 on nuget.org. A 32-bit process that uses the
-wrapper stops with a `BadImageFormatException`, so LibLogicalAccess has never
-worked in a 32-bit RFiDGear. This package copies that file unchanged.
-
-The 32-bit `mifareultralightcards.dll` was built and checked like the 64-bit
-one (same imports, exports and runtime dependencies as the shipped file, and
-both unit tests pass as a 32-bit program), but it was never run through the
-wrapper, because nothing can be run through it in 32 bits.
-
-The 64-bit half was run through the wrapper with the shipped libraries on a real
-NTAG215 on an OMNIKEY 5422CL (Microsoft CCID driver): with the original dll
+The dll was run through the wrapper with the shipped libraries on a real NTAG215
+on an OMNIKEY 5422CL (Microsoft CCID driver): with the original dll
 `readNDEF()` never returns (it uses a whole CPU core), with this one it returns.
 The endless loop was seen on an SCM SCL3711 as well.
 
@@ -99,12 +89,19 @@ with the Microsoft driver alike. The SCL3711 puts 03 into the ATR of the same
 tag and needs no forcing. So the type depends on the reader (what it writes
 into the ATR), not on the driver or on this change.
 
+## Why there is no 32-bit half
+
+The file `runtimes\win10-x86\native\LibLogicalAccessNet.native.dll` (the native
+side of the .NET wrapper) is a **64-bit** file in the original package 3.7.0.2,
+and also in 3.6.0, 3.7.0.1 and 3.8.0 on nuget.org. A 32-bit process that uses the
+wrapper stops with a `BadImageFormatException`, so LibLogicalAccess has never
+worked in a 32-bit RFiDGear, and RFiDGear 2.2 dropped 32-bit support.
+
 ## Making the package again
 
 ```text
 pwsh ThirdParty\LibLogicalAccess\Make-Package.ps1 `
-  -X64Dll <x64 mifareultralightcards.dll> `
-  -X86Dll <x86 mifareultralightcards.dll>
+  -X64Dll <x64 mifareultralightcards.dll>
 ```
 
 It reads the original package from the NuGet cache (restore the program with

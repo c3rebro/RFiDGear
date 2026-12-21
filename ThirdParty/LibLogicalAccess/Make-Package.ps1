@@ -8,20 +8,18 @@
   that package, mifareultralightcards.dll. The package that this script writes is the package
   3.7.0.2 with exactly these changes:
 
-    - runtimes\win10-x64\native\mifareultralightcards.dll and
-      runtimes\win10-x86\native\mifareultralightcards.dll are the given files;
+    - runtimes\win10-x64\native\mifareultralightcards.dll is the given file;
     - the version in the nuspec (and in the package metadata) is the given version;
     - the signature of the package (.signature.p7s) is dropped, because it would no longer fit;
-    - the Linux files (runtimes\linux-*) are dropped: RFiDGear runs on Windows only.
+    - the Linux files (runtimes\linux-*) and the 32-bit files (runtimes\win10-x86\*) are dropped:
+      RFiDGear runs on 64-bit Windows only (the 32-bit wrapper dll of the original package is a
+      64-bit file anyway, so no 32-bit process could load it).
 
-  Every other file is copied byte for byte. The script checks that, and that the two dlls are
-  built for the right platform, and writes SHA256SUMS.txt next to the package. See README.md.
+  Every other file is copied byte for byte. The script checks that, and that the dll is built
+  for x64, and writes SHA256SUMS.txt next to the package. See README.md.
 
 .PARAMETER X64Dll
   mifareultralightcards.dll built for x64.
-
-.PARAMETER X86Dll
-  mifareultralightcards.dll built for x86.
 
 .PARAMETER OriginalPackage
   The original package LibLogicalAccessNetCE.Native.3.7.0.2.nupkg. Default: the one in the NuGet
@@ -37,7 +35,6 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $X64Dll,
-    [Parameter(Mandatory)] [string] $X86Dll,
     [string] $OriginalPackage = (Join-Path $env:USERPROFILE '.nuget\packages\liblogicalaccessnetce.native\3.7.0.2\liblogicalaccessnetce.native.3.7.0.2.nupkg'),
     [string] $Version = '3.7.0.3-rfidgear.1',
     [string] $OutputFolder = (Join-Path $PSScriptRoot 'packages')
@@ -52,11 +49,10 @@ $OriginalVersion = '3.7.0.2'
 $PackageId = 'LibLogicalAccessNetCE.Native'
 $replacements = [ordered]@{
     'runtimes/win10-x64/native/mifareultralightcards.dll' = (Resolve-Path -LiteralPath $X64Dll).Path
-    'runtimes/win10-x86/native/mifareultralightcards.dll' = (Resolve-Path -LiteralPath $X86Dll).Path
 }
 
 function Get-MachineType([string] $path) {
-    # The machine field of the PE header: 0x8664 is x64, 0x014C is x86.
+    # The machine field of the PE header: 0x8664 is x64.
     $bytes = [IO.File]::ReadAllBytes($path)
     if ($bytes.Length -lt 0x40 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw "$path is not a PE file." }
     $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
@@ -64,7 +60,6 @@ function Get-MachineType([string] $path) {
 }
 
 if ((Get-MachineType $replacements['runtimes/win10-x64/native/mifareultralightcards.dll']) -ne 0x8664) { throw 'X64Dll is not an x64 dll.' }
-if ((Get-MachineType $replacements['runtimes/win10-x86/native/mifareultralightcards.dll']) -ne 0x014C) { throw 'X86Dll is not an x86 dll.' }
 if (-not (Test-Path -LiteralPath $OriginalPackage)) { throw "The original package is missing: $OriginalPackage (restore RFiDGear with the version $OriginalVersion once, or pass -OriginalPackage)." }
 
 New-Item -ItemType Directory -Force -Path $OutputFolder | Out-Null
@@ -78,7 +73,7 @@ try {
     try {
         foreach ($entry in $source.Entries) {
             $name = $entry.FullName
-            if ($name -eq '.signature.p7s' -or $name -like 'runtimes/linux-*') { $dropped.Add($name); continue }
+            if ($name -eq '.signature.p7s' -or $name -like 'runtimes/linux-*' -or $name -like 'runtimes/win10-x86/*') { $dropped.Add($name); continue }
 
             $newEntry = $out.CreateEntry($name, [IO.Compression.CompressionLevel]::Optimal)
             $newEntry.LastWriteTime = $entry.LastWriteTime

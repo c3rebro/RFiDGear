@@ -43,17 +43,18 @@ a look at its license.
                    package names the license of the main repository.
 
   The wrapper is used unchanged. The native libraries are the ones of the package 3.7.0.2 of the
-  project, byte for byte, except ONE file: mifareultralightcards.dll (x64 and x86), the plugin of
+  project, byte for byte, except ONE file: mifareultralightcards.dll (x64), the plugin of
   the MIFARE Ultralight and NFC Type 2 tags, was built again from the tag 3.7.0 with two fixes of
   its NFC Type 2 service (readNDEF() never returned, and writeNDEF() wrote a wrong value into the
   one-time programmable capability container of the tag). The two fixes were sent to the project:
   https://github.com/liblogicalaccess/liblogicalaccess/pull/234 and .../pull/235. The source of
   the changed library is https://github.com/c3rebro/liblogicalaccess, branch
   rfidgear/3.7.0-ndef-fixes (commit 01af7576ddbae268540181ed1e9e5adb4f0f2b6d: the tag 3.7.0 and
-  two commits). The package 3.7.0.3-rfidgear.1 is made from the package 3.7.0.2 and the two
-  dlls by ThirdParty\LibLogicalAccess\Make-Package.ps1 in the source repository of RFiDGear,
-  which also says how the dlls were built; it is a plain NuGet package in the folder
-  ThirdParty\LibLogicalAccess\packages of that repository. RFiDGear itself does not call the
+  two commits). The package 3.7.0.3-rfidgear.1 is made from the package 3.7.0.2 and that dll
+  by ThirdParty\LibLogicalAccess\Make-Package.ps1 in the source repository of RFiDGear,
+  which also says how the dll was built; it is a plain NuGet package in the folder
+  ThirdParty\LibLogicalAccess\packages of that repository. It has no files for 32-bit Windows
+  and none for Linux (RFiDGear runs on 64-bit Windows only). RFiDGear itself does not call the
   changed functions. When the project releases the fixes, the package of the project replaces it.
 
   In the setup of the free edition the libraries are separate dll files in the folder of

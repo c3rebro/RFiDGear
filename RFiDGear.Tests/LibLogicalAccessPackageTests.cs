@@ -22,8 +22,6 @@ namespace RFiDGear.Tests
 
         private const string X64Dll = "runtimes/win10-x64/native/mifareultralightcards.dll";
 
-        private const string X86Dll = "runtimes/win10-x86/native/mifareultralightcards.dll";
-
         private static string Root(params string[] parts) => Path.Combine(DotNetTool.RepositoryRoot(), Path.Combine(parts));
 
         private static string FeedFolder() => Root("ThirdParty", "LibLogicalAccess", "packages");
@@ -98,18 +96,19 @@ namespace RFiDGear.Tests
 
             using var archive = ZipFile.OpenRead(PackagePath());
             Assert.Equal(Sha256(ReadEntry(archive, X64Dll)), recorded[X64Dll]);
-            Assert.Equal(Sha256(ReadEntry(archive, X86Dll)), recorded[X86Dll]);
         }
 
         [Fact]
-        public void TheDllsAreBuiltForTheirPlatform_AndThePackageIsNoLongerSignedNorCarriesLinuxFiles()
+        public void TheDllIsBuiltForX64_AndThePackageIsNoLongerSignedNorCarriesLinuxOr32BitFiles()
         {
             using var archive = ZipFile.OpenRead(PackagePath());
 
             Assert.Equal(0x8664, MachineOf(ReadEntry(archive, X64Dll)));
-            Assert.Equal(0x014C, MachineOf(ReadEntry(archive, X86Dll)));
             Assert.DoesNotContain(archive.Entries, entry => entry.FullName == ".signature.p7s");
             Assert.DoesNotContain(archive.Entries, entry => entry.FullName.StartsWith("runtimes/linux", StringComparison.Ordinal));
+            // RFiDGear is 64-bit only; the 32-bit wrapper dll of the original package is a 64-bit file that no 32-bit process can load.
+            Assert.DoesNotContain(archive.Entries, entry => entry.FullName.StartsWith("runtimes/win10-x86", StringComparison.Ordinal));
+            Assert.Contains(archive.Entries, entry => entry.FullName.StartsWith("runtimes/win10-x64/native/", StringComparison.Ordinal));
 
             var nuspec = archive.Entries.Single(entry => entry.FullName.EndsWith(".nuspec", StringComparison.OrdinalIgnoreCase));
             using var reader = new StreamReader(nuspec.Open());
