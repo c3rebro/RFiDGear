@@ -1100,8 +1100,8 @@ the folder keeps a copy). An extension package (`.rfext`) cannot carry license
 texts, so the notices of what an extension brings (the SQL driver of the Card
 Check Assistant) ship with the program, in both editions, and say what they
 are used for; the notices of a private extension go into the Store package
-only, with `-ExtensionNotice`. GemBox.Pdf is a commercial component in its free mode
-(`DEVELOPER_NOTES.md` says what is open).
+only, with `-ExtensionNotice`. GemBox.Pdf is a commercial component in its
+free mode (`DEVELOPER_NOTES.md` says what is open).
 
 ## Key Dependencies
 
