@@ -29,7 +29,7 @@
 
 <h2>Die Microsoft-Store-Ausgabe</h2>
 
-<p>Die Store-Ausgabe soll dieselben Ordner benutzen. In einem Test mit einem Paket auf einem PC tat sie das bei den Dateien, die schon da waren: sie hat die Einstellungen und das Protokoll in <code>%LocalAppData%\RFiDGear</code>, die die andere Ausgabe angelegt hatte, gelesen und beschrieben, und die privaten Ordner des Pakets blieben leer. Windows kann die Schreibzugriffe eines Programms, das als Paket installiert ist, in einen privaten Ordner umleiten, <code>%LocalAppData%\Packages\&lt;Paketfamilie&gt;\LocalCache\Local\RFiDGear</code>; ob es das f&uuml;r Dateien tut, die vorher nicht da waren, ist nicht untersucht. Finden Sie die Einstellungen oder das Protokoll nicht im ersten Ordner, suchen Sie im zweiten.</p>
+<p>Die Store-Ausgabe benutzt dieselben Ordner. In Tests mit einem Paket auf einem PC hat sie die Einstellungen und das Protokoll in <code>%LocalAppData%\RFiDGear</code>, die die andere Ausgabe angelegt hatte, gelesen und beschrieben und auch neue Dateien dort angelegt (zum Beispiel das Protokoll eines neuen Tages); die privaten Ordner, die Windows f&uuml;r ein Paket f&uuml;hrt, enthielten nichts von RFiDGear. Haben Sie beide Ausgaben auf einem PC, teilen sie sich deshalb Einstellungen und Protokolle.</p>
 
 <p>Die Erweiterungen der Store-Ausgabe liegen in ihrem Paket (der Ordner <code>Extensions</code> neben <code>RFiDGear.exe</code>); <code>%ProgramData%\RFiDGear\Extensions</code> und <code>InstalledExtensions</code> werden dort nicht benutzt.</p>
 
