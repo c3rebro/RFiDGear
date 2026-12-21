@@ -9,7 +9,7 @@ the folder "components" next to this file, copied unchanged from the packages, a
 that are too long to repeat are the files LGPL-3.0.txt, GPL-3.0.txt and Apache-2.0.txt in this folder.
 
 Both editions of the program (the setup of the free edition and the Microsoft Store edition) carry
-the components of sections 1 to 5. Section 6 lists what only the Store edition carries, section 7
+the components of sections 1 to 6. Section 7 lists what only the Store edition carries, section 8
 what only the setup of the free edition brings along.
 
 The lists name every package as "<name> <version>", exactly as the build of the program names it.
@@ -18,8 +18,8 @@ ships is named here with its whole name and version, so that no package is added
 a look at its license.
 
 
-1. Reader access: LibLogicalAccess (GNU LGPL)
-----------------------------------------------
+1. Reader access: LibLogicalAccess (GNU LGPL 3.0)
+-------------------------------------------------
 
   LibLogicalAccessNetCE 3.7.0           the .NET wrapper of LibLogicalAccess (LibLogicalAccessNet.dll)
   LibLogicalAccessNetCE.Native 3.7.0.2  its native libraries: pcscreaders.dll, logicalaccess.dll,
@@ -31,19 +31,15 @@ a look at its license.
   Copyright:       Copyright (C) LibLogicalAccess 2026 (the copyright of the package; the project
                    is by Islog and contributors).
 
-  License of the native libraries: the GNU Lesser General Public License, version 3 (LGPL-3.0.txt)
-                   with the GNU General Public License, version 3 (GPL-3.0.txt), which it refers to.
+  License:         GNU Lesser General Public License, version 3 (LGPL-3.0.txt) with the GNU General
+                   Public License, version 3 (GPL-3.0.txt), which it refers to. RFiDGear uses
+                   LibLogicalAccess, the wrapper and the native libraries, under these terms.
   Source:          https://github.com/liblogicalaccess/liblogicalaccess (tag 3.7.0). Its license file
-                   is the file LICENSE in the root of that repository.
-
-  License of the wrapper: the wrapper is a repository of its own,
-                   https://github.com/liblogicalaccess/liblogicalaccess-swig (tag 3.7.0), and the
-                   file LICENSE of that repository is the GNU Lesser General Public License,
-                   version 2.1: components\LibLogicalAccessNet-LICENSE.txt, a copy. The metadata of
-                   the NuGet package points to the license of the native libraries instead (a link
-                   that is dead; the file there is the LGPL 3). The two differ, so both are named
-                   here; which one applies to the wrapper alone is for the authors of
-                   LibLogicalAccess to say.
+                   is the file LICENSE in the root of that repository. The wrapper has a repository
+                   of its own, https://github.com/liblogicalaccess/liblogicalaccess-swig (tag
+                   3.7.0); the file LICENSE of that one is the text of the LGPL version 2.1, and a
+                   copy is components\LibLogicalAccessNet-LICENSE.txt. The metadata of the NuGet
+                   package names the license of the main repository.
 
   The wrapper and the native libraries are used unchanged. In the setup of the free edition they
   are separate dll files in the folder of RFiDGear.exe, loaded at run time, so that a person can
@@ -54,7 +50,7 @@ a look at its license.
 
   According to the build recipe of the project (conanfile.py of the tag 3.7.0) the native libraries
   are built with these third-party libraries, which are not separate files:
-    OpenSSL 3.6.0     shared, as libcrypto-3-x64.dll and libssl-3-x64.dll: see section 3
+    OpenSSL 3.6.0     shared, as libcrypto and libssl (x64 and x86): see section 3
     Boost 1.88.0      Boost Software License 1.0: components\Boost-LICENSE_1_0.txt
     nlohmann/json 3.12.0   MIT license, a header-only library; Copyright (c) 2013-2025 Niels Lohmann:
                       components\nlohmann_json-LICENSE.txt
@@ -68,7 +64,7 @@ a look at its license.
 2. MIT license
 --------------
 
-  The following components are licensed under the MIT license (the text is in section 8). The
+  The following components are licensed under the MIT license (the text is in section 9). The
   copyright notice of each is the one that its package states; the license file of the package is
   in "components" where there is one.
 
@@ -154,8 +150,9 @@ a look at its license.
         This product includes software developed at
         The Pkcs11Interop Project (http://www.pkcs11interop.net).
 
-  OpenSSL 3.6.0 (libcrypto-3-x64.dll and libssl-3-x64.dll, in the native package of
-  LibLogicalAccess; the x86 setup carries the x86 build of the same package)
+  OpenSSL 3.6.0 (in the native package of LibLogicalAccess: libcrypto-3-x64.dll and
+  libssl-3-x64.dll for x64, libcrypto-3.dll and libssl-3.dll for x86; both are version 3.6.0, as
+  read from the files)
       Cryptography for LibLogicalAccess.
       Copyright 1998-2026 The OpenSSL Authors. https://www.openssl.org/
 
@@ -187,14 +184,36 @@ a look at its license.
       RFiDGear does not apply to it.
 
 
-6. Only in the Microsoft Store edition
+6. Extensions
+-------------
+
+  An extension is a separate package (.rfext) that brings libraries of its own. A package cannot
+  carry license texts, so the notices of what an extension brings are in this folder, with the
+  program, whether or not the extension is installed: the free edition has the Card Check Assistant
+  as a separate download, and the Store edition carries it inside its package.
+
+  Card Check Assistant
+      Guides the check of the chip of an order and stores the result in the order system, a SQL
+      Server database. It brings these libraries, which the program does not have otherwise:
+      System.Data.SqlClient 4.8.6 is the driver with which it talks to that database. MIT license,
+      (c) Microsoft Corporation: components\System.Data.SqlClient-LICENSE.txt and
+      components\System.Data.SqlClient-THIRD-PARTY-NOTICES.txt.
+      sni.dll is the native part of that driver (its network layer for SQL Server). It comes in
+      the package runtime.win-x64.runtime.native.System.Data.SqlClient.sni 4.4.0 for x64 and in the
+      package runtime.win-x86.runtime.native.System.Data.SqlClient.sni 4.4.0 for x86, under the
+      Microsoft .NET Library license. The two packages carry the same license files:
+      components\SqlClient-SNI-dotnet_library_license.txt and
+      components\SqlClient-SNI-ThirdPartyNotices.txt.
+
+
+7. Only in the Microsoft Store edition
 --------------------------------------
 
   The Store package is self-contained: it carries the runtime of the program, which the setup of
   the free edition does not (it installs the .NET Desktop Runtime of Microsoft instead).
 
   .NET 10.0.16 (the runtime and the Windows Presentation Foundation)
-      (c) .NET Foundation and Contributors and Microsoft Corporation, MIT license (section 8).
+      (c) .NET Foundation and Contributors and Microsoft Corporation, MIT license (section 9).
       https://github.com/dotnet/runtime and https://github.com/dotnet/wpf
       Files: components\DotNet-LICENSE.txt, components\DotNet-Desktop-Runtime-LICENSE.txt,
       components\DotNet-Runtime-THIRD-PARTY-NOTICES.txt (the notices of the runtime, which cover
@@ -210,18 +229,8 @@ a look at its license.
       components\Microsoft.Windows.CsWinRT-LICENSE.txt and
       components\Microsoft.Windows.CsWinRT-NOTICE.txt.
 
-  The Card Check Assistant (folder "Extensions"; the free edition has it as a separate package)
-      System.Data.SqlClient 4.8.6, MIT license, (c) Microsoft Corporation:
-      components\System.Data.SqlClient-LICENSE.txt and
-      components\System.Data.SqlClient-THIRD-PARTY-NOTICES.txt.
-      sni.dll, the native part of that driver, comes in the package
-      runtime.win-x64.runtime.native.System.Data.SqlClient.sni 4.4.0
-      under the Microsoft .NET Library license; the files are
-      components\SqlClient-SNI-dotnet_library_license.txt and
-      components\SqlClient-SNI-ThirdPartyNotices.txt.
 
-
-7. Only with the setup of the free edition
+8. Only with the setup of the free edition
 ------------------------------------------
 
   The setup program chains installers that are not part of RFiDGear and that show their own license
@@ -231,7 +240,7 @@ a look at its license.
   vendors. None of them is part of the Microsoft Store package: a package cannot install a driver.
 
 
-8. The MIT license
+9. The MIT license
 ------------------
 
   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and

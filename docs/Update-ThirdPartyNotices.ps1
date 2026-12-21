@@ -123,6 +123,7 @@ foreach ($package in $shipped) {
 $cardCheck = Get-Content -Raw -LiteralPath (Join-Path $repo 'RFiDGear.ExtensionLibraries\CardCheck\RFiDGear.ExtensionLibraries.CardCheck.csproj')
 $sqlClient = [regex]::Match($cardCheck, 'Include="System\.Data\.SqlClient" Version="([^"]+)"').Groups[1].Value
 $sni = [regex]::Match($cardCheck, 'Include="runtime\.win-x64\.runtime\.native\.System\.Data\.SqlClient\.sni" Version="([^"]+)"').Groups[1].Value
+$sniX86 = [regex]::Match($cardCheck, 'Include="runtime\.win-x86\.runtime\.native\.System\.Data\.SqlClient\.sni" Version="([^"]+)"').Groups[1].Value
 # A self-contained publish names the runtime packs that it carries in its own deps.json (runtimepack.<id>/<version>): those are what is
 # packed, whatever SDK is installed here or whatever RuntimeFrameworkVersion the publish was made with. Only a framework-dependent
 # input has none, and the version that the SDK bundles is the best there is.
@@ -153,6 +154,7 @@ if ($payload.Contains('{')) {
 $versions = @{ sqlclient = $sqlClient; sni = $sni; runtime = $runtime; desktop = $desktop; cswinrt = $cswinrt }
 $requiredVersions = @(
     @('System.Data.SqlClient', $sqlClient), @('runtime.win-x64.runtime.native.System.Data.SqlClient.sni', $sni),
+    @('runtime.win-x86.runtime.native.System.Data.SqlClient.sni', $sniX86),
     @('.NET', $runtime), @('Microsoft.Windows.CsWinRT', $cswinrt))
 if ($desktop -ne $runtime) { $requiredVersions += ,@('.NET', $desktop) }
 foreach ($required in $requiredVersions) {
@@ -161,6 +163,19 @@ foreach ($required in $requiredVersions) {
     }
     elseif (-not (Test-Named $required[0] $required[1])) {
         $problems.Add("THIRD-PARTY-NOTICES.txt does not name '$($required[0]) $($required[1])', the version that the build uses.")
+    }
+}
+
+# The x86 package of the native SQL driver (the x86 extension package carries its sni.dll) has the notice files that the manifest takes
+# from the x64 one: the same text, or the notices would have to name them apart.
+foreach ($file in @('dotnet_library_license.txt', 'ThirdPartyNotices.txt')) {
+    $x64File = if ($sni) { Join-Path $cache (Join-Path 'runtime.win-x64.runtime.native.system.data.sqlclient.sni' (Join-Path $sni $file)) } else { $null }
+    $x86File = if ($sniX86) { Join-Path $cache (Join-Path 'runtime.win-x86.runtime.native.system.data.sqlclient.sni' (Join-Path $sniX86 $file)) } else { $null }
+    if (-not $x64File -or -not $x86File -or -not (Test-Path -LiteralPath $x64File) -or -not (Test-Path -LiteralPath $x86File)) {
+        $problems.Add("The notice file '$file' of the x64 or of the x86 package of the native SQL driver is not in the NuGet cache (restore the projects first).")
+    }
+    elseif ((Get-TextHash $x64File) -ne (Get-TextHash $x86File)) {
+        $problems.Add("The notice file '$file' of the x86 package of the native SQL driver differs from the one of the x64 package: the notices have to name both.")
     }
 }
 

@@ -383,7 +383,7 @@ foreach ($extension in $extensionPlan.Extensions) {
     # Licenses\THIRD-PARTY-NOTICES.txt covers the program and the Card Check Assistant. A package (.rfext) carries no notice files, so the
     # notices of the libraries of any other extension are not in this package unless they were put into RFiDGear\Licenses before the build.
     if ($extension.Id -ne $assistant.Id) {
-        Write-Warning ("The notices of the extension {0} {1} are not covered by Licenses\THIRD-PARTY-NOTICES.txt (a package carries no notice files): decide how the licenses of its libraries are shipped before this package is uploaded." -f $extension.Id, $extension.Version)
+        Write-Warning ("The notices of the extension {0} {1} are not covered by Licenses\THIRD-PARTY-NOTICES.txt (a package carries no notice files): the licenses of its libraries have to ship with the program (RFiDGear\Licenses, section Extensions of that file) before this package is uploaded." -f $extension.Id, $extension.Version)
     }
 }
 

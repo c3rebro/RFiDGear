@@ -90,7 +90,7 @@ namespace RFiDGear.Tests
             var project = File.ReadAllText(RepositoryFile("RFiDGear.ExtensionLibraries", "CardCheck", "RFiDGear.ExtensionLibraries.CardCheck.csproj"));
             var notices = Notices();
 
-            foreach (var package in new[] { "System.Data.SqlClient", "runtime.win-x64.runtime.native.System.Data.SqlClient.sni" })
+            foreach (var package in new[] { "System.Data.SqlClient", "runtime.win-x64.runtime.native.System.Data.SqlClient.sni", "runtime.win-x86.runtime.native.System.Data.SqlClient.sni" })
             {
                 var version = Regex.Match(project, "Include=\"" + Regex.Escape(package) + "\" Version=\"([^\"]+)\"").Groups[1].Value;
                 Assert.NotEqual(string.Empty, version);
@@ -208,15 +208,18 @@ namespace RFiDGear.Tests
 
             // What decides what a person who gets the program has to be told, and must not be lost in an edit.
             Assert.Contains("LibLogicalAccessNetCE 3.7.0", notices, StringComparison.Ordinal);
-            Assert.Matches(@"(?s)LibLogicalAccess \(GNU LGPL\).*LGPL-3\.0\.txt.*GPL-3\.0\.txt", notices);
+            Assert.Matches(@"(?s)LibLogicalAccess \(GNU LGPL 3\.0\).*LGPL-3\.0\.txt.*GPL-3\.0\.txt", notices);
 
-            // The wrapper is another repository than the native libraries, and its file LICENSE is another license (LGPL 2.1): named and copied.
+            // The wrapper is another repository than the native libraries, and its file LICENSE is the LGPL 2.1: named and copied.
             Assert.Contains("liblogicalaccess-swig", notices, StringComparison.Ordinal);
             Assert.Contains("components\\LibLogicalAccessNet-LICENSE.txt", notices, StringComparison.Ordinal);
             Assert.Contains("Version 2.1, February 1999", File.ReadAllText(Path.Combine(LicensesFolder(), "components", "LibLogicalAccessNet-LICENSE.txt")), StringComparison.Ordinal);
             Assert.Contains("GemBox.Pdf 2025", notices, StringComparison.Ordinal);
             Assert.Contains("not open source software", notices, StringComparison.Ordinal);
             Assert.Contains("OpenSSL 3.6.0", notices, StringComparison.Ordinal);
+
+            // The extensions bring libraries that their packages cannot carry notices for: the section says what they are used for.
+            Assert.Matches(@"(?s)\n6\. Extensions\r?\n-+\r?\n.*Card Check Assistant.*System\.Data\.SqlClient 4\.8\.6.*\n7\. Only in the Microsoft Store edition", notices);
 
             // The Store package carries WPF, which has third-party code of its own (its notices are not those of the core runtime).
             Assert.Contains("components\\DotNet-Desktop-Runtime-THIRD-PARTY-NOTICES.txt", notices, StringComparison.Ordinal);
