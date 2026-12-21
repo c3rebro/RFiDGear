@@ -80,7 +80,7 @@ namespace RFiDGear.Tests
                 .Select(package => (string?)package.Attribute("pattern"))
                 .ToList();
 
-            Assert.Equal(new string?[] { PackageId }, mapped);
+            Assert.Equal(PackageId, Assert.Single(mapped));
             Assert.NotNull(config.Descendants("clear").FirstOrDefault());
         }
 

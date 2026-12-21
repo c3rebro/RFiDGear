@@ -141,6 +141,6 @@ foreach ($key in $replacements.Keys) {
 $lines += ('{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -LiteralPath $target).Hash, (Split-Path $target -Leaf))
 Set-Content -LiteralPath (Join-Path (Split-Path $target -Parent) 'SHA256SUMS.txt') -Value $lines -Encoding ascii
 
-Write-Host "Written: $target"
-Write-Host ("  copied unchanged: {0} files, replaced: {1} dlls, metadata rewritten: {2}, dropped: {3}" -f $kept, $replaced, $rewritten.Count, $dropped.Count)
-$lines | ForEach-Object { Write-Host "  $_" }
+Write-Output "Written: $target"
+Write-Output ("  copied unchanged: {0} files, replaced: {1} dlls, metadata rewritten: {2}, dropped: {3}" -f $kept, $replaced, $rewritten.Count, $dropped.Count)
+$lines | ForEach-Object { Write-Output "  $_" }

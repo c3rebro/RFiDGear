@@ -1,4 +1,6 @@
-# LibLogicalAccess natives with two fixes
+---
+title: LibLogicalAccess natives with two fixes
+---
 
 RFiDGear reads and writes cards on PC/SC readers through LibLogicalAccess 3.7.0
 (the NuGet packages `LibLogicalAccessNetCE` 3.7.0 and
@@ -38,7 +40,7 @@ RFiDGear itself does not call the two functions. The package is there so that
 the program does not ship a library with a known endless loop and a known
 irreversible write, and for the extensions and tools that use the NFC service.
 
-## Source
+**Source:**
 
 The changed source is
 <https://github.com/c3rebro/liblogicalaccess>, branch
@@ -49,7 +51,7 @@ same two fixes as the pull requests above, with the tests). The library is
 LGPL 3.0; `RFiDGear\Licenses\THIRD-PARTY-NOTICES.txt` says what is changed and
 where the source is.
 
-## How the dll was built
+**How the dll was built:**
 
 On Windows with Visual Studio 2022 (MSVC 19.44), Conan 2 and the profile
 `profiles\x64_msvc_release` of the tag, with the recipe `conanfile.py` of the
@@ -89,7 +91,7 @@ with the Microsoft driver alike. The SCL3711 puts 03 into the ATR of the same
 tag and needs no forcing. So the type depends on the reader (what it writes
 into the ATR), not on the driver or on this change.
 
-## Why there is no 32-bit half
+**Why there is no 32-bit half:**
 
 The file `runtimes\win10-x86\native\LibLogicalAccessNet.native.dll` (the native
 side of the .NET wrapper) is a **64-bit** file in the original package 3.7.0.2,
@@ -97,7 +99,7 @@ and also in 3.6.0, 3.7.0.1 and 3.8.0 on nuget.org. A 32-bit process that uses th
 wrapper stops with a `BadImageFormatException`, so LibLogicalAccess has never
 worked in a 32-bit RFiDGear, and RFiDGear 2.2 dropped 32-bit support.
 
-## Making the package again
+**Making the package again:**
 
 ```text
 pwsh ThirdParty\LibLogicalAccess\Make-Package.ps1 `
@@ -112,7 +114,7 @@ It reads the original package from the NuGet cache (restore the program with
 version it has restored in `%USERPROFILE%\.nuget\packages`, and it will use that
 copy whatever the file in `packages` says.
 
-## When the project has released the fixes
+**When the project has released the fixes:**
 
 Delete this folder and `nuget.config`, put the version of
 `LibLogicalAccessNetCE.Native` in `RFiDGear\RFiDGear.csproj` back to the
