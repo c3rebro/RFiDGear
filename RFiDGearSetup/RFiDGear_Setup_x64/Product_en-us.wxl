@@ -12,8 +12,7 @@
 	
 	<String Id="OS2Old">This product requires at least Windows 7 or Server 2008 R2.</String>
 	<String Id="NewerInstalled">The same or a newer version of this product is already installed.</String>
-	<String Id="x64VersionRequired">You need to install the 64-bit version of this product on 64-bit Windows.</String>
-	<String Id="x86VersionRequired">You need to install the 32-bit version of this product on 32-bit Windows.</String>
+	<String Id="x64VersionRequired">This product needs 64-bit Windows.</String>
 	<String Id="LibLogicalAccessRequired">Unable to locate a valid LibLogicalAccess installation.</String>
 	<String Id="NetFramework452Required">This product needs at least .NET Framework 4.5.2 to be installed.</String>
 	

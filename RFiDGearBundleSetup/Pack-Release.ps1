@@ -1,7 +1,7 @@
 <#
 .SYNOPSIS
 Makes the files of a release that are uploaded to GitHub: RFiDGearBundleSetup.exe, update.zip (the bundle in a zip, which is what
-an installed RFiDGear downloads) and update.xml, the two extension packages (.rfext, the Card Check Assistant for x64 and for x86),
+an installed RFiDGear downloads) and update.xml, the extension package (.rfext, the Card Check Assistant for x64),
 and the notes of the release.
 
 .DESCRIPTION
@@ -10,7 +10,7 @@ update check starts, and that update.xml is the manifest of this version. The ta
 part (2.1.2.0 is v2.1.2); the script stops when the version is not x.y.z.0, does not advance it, or is published already (its tag exists;
 a trial with -AllowUnsigned only says so). Writes
 OutDir\upload\:
-  RFiDGearBundleSetup.exe, update.zip, update.xml, the two .rfext packages, release-notes.md (the text for the GitHub release),
+  RFiDGearBundleSetup.exe, update.zip, update.xml, the .rfext package, release-notes.md (the text for the GitHub release),
   SHA256SUMS.txt
 
 .PARAMETER Bundle
@@ -101,12 +101,12 @@ if ($inside -ne (Get-FileSha256 $Bundle)) {
 
 Copy-Item -LiteralPath (Join-Path $repo 'RFiDGear\update.xml') -Destination (Join-Path $upload 'update.xml')
 
-# The extension packages (.rfext) of the Card Check Assistant, one for each platform (the database driver library is native, so a
+# The extension package (.rfext) of the Card Check Assistant, for x64 only (the database driver library is native, so a
 # package fits one platform only). They are attached to the release as they are: the updater does not fetch them, a person
 # installs them with File > Install extension update... A zip cannot carry an Authenticode signature, so SHA256SUMS.txt is what
 # a person compares them with.
 $extensionFolder = Join-Path $OutDir 'extension'
-foreach ($platform in 'x64', 'x86') {
+foreach ($platform in 'x64') {
     $found = @(Get-ChildItem -LiteralPath $extensionFolder -Filter "*-$platform.rfext" -File -ErrorAction SilentlyContinue)
     if ($found.Count -ne 1) {
         throw "Expected exactly one extension package for $platform in '$extensionFolder' (Build-Release.ps1 makes it), found $($found.Count)."
@@ -159,4 +159,4 @@ Set-Content -LiteralPath (Join-Path $upload 'SHA256SUMS.txt') -Value $sums
 Write-Output "Release $version, files to upload in $upload"
 Get-ChildItem -LiteralPath $upload -File | ForEach-Object { '  {0,12:N0}  {1}' -f $_.Length, $_.Name }
 Write-Output ''
-Write-Output "GitHub release: tag $tag, title 'RFiDGear $tag', text from release-notes.md; upload RFiDGearBundleSetup.exe, update.zip and update.xml (the updater needs these three) and the two .rfext packages. SHA256SUMS.txt is what the packages are compared with."
+Write-Output "GitHub release: tag $tag, title 'RFiDGear $tag', text from release-notes.md; upload RFiDGearBundleSetup.exe, update.zip and update.xml (the updater needs these three) and the .rfext package. SHA256SUMS.txt is what the packages are compared with."

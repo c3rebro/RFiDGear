@@ -60,8 +60,34 @@ namespace RFiDGear.Tests
                 .Where(element => element.Name.LocalName == "MsiPackage" && ((string?)element.Attribute("Id") ?? string.Empty).StartsWith("RFiDGear_", StringComparison.Ordinal))
                 .ToList();
 
-            Assert.Equal(4, packages.Count);   // x64 and x86, German and English
+            Assert.Equal(new[] { "RFiDGear_x64_de", "RFiDGear_x64_en" }, packages.Select(package => (string)package.Attribute("Id")!).OrderBy(id => id, StringComparer.Ordinal).ToArray());   // 64-bit only, German and English
             Assert.All(packages, package => Assert.Equal("yes", (string?)package.Attribute("DisplayInternalUI")));
+        }
+
+        [Fact]
+        public void TheSetup_IsFor64BitWindowsOnly_AndTheBundleStopsCleanlyOnA32BitWindows()
+        {
+            // RFiDGear 2.2 dropped 32-bit support (Windows 11 has no 32-bit edition, and LibLogicalAccess never worked in a 32-bit process).
+            // The bundle itself stays a 32-bit exe (the Burn engine, which runs on every Windows and finds the installed 2.1.x bundle) and
+            // says so with a condition instead of failing in the chain; the installed version stays as it is.
+            var bundle = Read("RFiDGearBundleSetup", "Bundle.wxs");
+            var condition = XDocument.Parse(bundle).Descendants().Single(element => element.Name.LocalName == "Condition" && element.Name.NamespaceName.EndsWith("BalExtension", StringComparison.Ordinal));
+
+            Assert.Equal("VersionNT64", condition.Value.Trim());
+            Assert.DoesNotContain("x86", string.Concat(XDocument.Parse(bundle).Descendants("{http://schemas.microsoft.com/wix/2006/wi}Chain").Descendants().Attributes().Select(attribute => attribute.Value)), StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("win-x86", Read("RFiDGearBundleSetup", "dotnet-runtime.json"), StringComparison.Ordinal);
+            // The tracked files of the 32-bit MSI project, not its folder: a checkout that once built the 32-bit MSI keeps the ignored bin and obj
+            // folders of it, and the folder would still be there.
+            Assert.False(File.Exists(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGearSetup", "RFiDGear_Setup_x86", "RFiDGearSetup_x86.wixproj")));
+            Assert.False(File.Exists(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGearSetup", "RFiDGear_Setup_x86", "Product.wxs")));
+            Assert.False(File.Exists(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGearBundleSetup", "runtime", "vcredist_x86.exe")));
+
+            // The HID driver 2.3.4.121 of the Omnikey 5422 answers 6E00 to a SELECT that follows a SELECT; Windows' own CCID driver does not.
+            // (Built from the numbers: a string like "2.3.4.121" looks like an IP address to the static analysis.)
+            var driverVersion = new Version(2, 3, 4, 121).ToString();
+            var attributes = string.Concat(XDocument.Parse(bundle).Descendants().Attributes().Select(attribute => attribute.Value));
+            Assert.DoesNotContain(driverVersion, attributes, StringComparison.Ordinal);
+            Assert.DoesNotContain("5422", attributes, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -70,7 +96,7 @@ namespace RFiDGear.Tests
             // The free edition ships without extensions: the Card Check Assistant is attached to the release as a package (.rfext) and
             // the Store edition carries it itself. An extension feature in an MSI would put files into ProgramData\RFiDGear\Extensions
             // again, and the next upgrade would delete them.
-            foreach (var architecture in new[] { "x64", "x86" })
+            foreach (var architecture in new[] { "x64" })
             {
                 var folder = "RFiDGear_Setup_" + architecture;
                 var product = Read("RFiDGearSetup", folder, "Product.wxs");
