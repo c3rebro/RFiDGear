@@ -21,11 +21,12 @@ a look at its license.
 1. Reader access: LibLogicalAccess (GNU LGPL 3.0)
 -------------------------------------------------
 
-  LibLogicalAccessNetCE 3.7.0           the .NET wrapper of LibLogicalAccess (LibLogicalAccessNet.dll)
-  LibLogicalAccessNetCE.Native 3.7.0.2  its native libraries: pcscreaders.dll, logicalaccess.dll,
-                                        llacommon.dll and the dlls of the card and reader plugins
-                                        (mifarecards.dll, desfirecards.dll, ...), and the files
-                                        that go with them
+  LibLogicalAccessNetCE 3.7.0
+      the .NET wrapper of LibLogicalAccess (LibLogicalAccessNet.dll)
+  LibLogicalAccessNetCE.Native 3.7.0.3-rfidgear.2
+      its native libraries: pcscreaders.dll, logicalaccess.dll, llacommon.dll and the dlls of the
+      card and reader plugins (mifarecards.dll, desfirecards.dll, ...), and the files that go
+      with them. This is the package 3.7.0.2 of the project with ONE changed file, see below.
 
   What it is for:  talking to PC/SC readers and to the cards on them.
   Copyright:       Copyright (C) LibLogicalAccess 2026 (the copyright of the package; the project
@@ -41,8 +42,24 @@ a look at its license.
                    copy is components\LibLogicalAccessNet-LICENSE.txt. The metadata of the NuGet
                    package names the license of the main repository.
 
-  The wrapper and the native libraries are used unchanged. In the setup of the free edition they
-  are separate dll files in the folder of RFiDGear.exe, loaded at run time, so that a person can
+  The wrapper is used unchanged. The native libraries are the ones of the package 3.7.0.2 of the
+  project, byte for byte, except ONE file: mifareultralightcards.dll (x64), the plugin of
+  the MIFARE Ultralight and NFC Type 2 tags, was built again from the tag 3.7.0 with two fixes of
+  its NFC Type 2 service (readNDEF() never returned, and writeNDEF() wrote a wrong value into the
+  one-time programmable capability container of the tag; eraseNDEF() now leaves the control TLVs
+  of the tag alone). The two fixes were sent to the project:
+  https://github.com/liblogicalaccess/liblogicalaccess/pull/234 and .../pull/235. The source of
+  the changed library is https://github.com/c3rebro/liblogicalaccess, branch
+  rfidgear/3.7.0-ndef-fixes (commit 0808a70a2b85f3cd85058ffebe2416f114a4a468: the tag 3.7.0 and
+  three commits). The package 3.7.0.3-rfidgear.2 is made from the package 3.7.0.2 and that dll
+  by ThirdParty\LibLogicalAccess\Make-Package.ps1 in the source repository of RFiDGear,
+  which also says how the dll was built; it is a plain NuGet package in the folder
+  ThirdParty\LibLogicalAccess\packages of that repository. It has no files for 32-bit Windows
+  and none for Linux (RFiDGear runs on 64-bit Windows only). RFiDGear itself does not call the
+  changed functions. When the project releases the fixes, the package of the project replaces it.
+
+  In the setup of the free edition the libraries are separate dll files in the folder of
+  RFiDGear.exe, loaded at run time, so that a person can
   replace them with another build of the same version of the library. The signed package of the
   Microsoft Store edition cannot be changed in place; the same program is available as the setup
   (https://github.com/c3rebro/RFiDGear/releases), where the libraries can be replaced, and the source
