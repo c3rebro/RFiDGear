@@ -1100,7 +1100,7 @@ stays separate dlls (the wrapper's repository ships an LGPL 2.1 text, of which
 the folder keeps a copy). One dll of its native package is rebuilt from a fork
 with two fixes (`ThirdParty/LibLogicalAccess`, its README says why and how;
 `nuget.config` takes that package from the repository, the version is
-`3.7.0.3-rfidgear.1` and has to stay above 3.7.0.2). An extension package
+`3.7.0.3-rfidgear.2` and has to stay above 3.7.0.2). An extension package
 (`.rfext`) cannot carry license texts, so the notices of what an extension
 brings (the SQL driver of the Card Check Assistant) ship with the program, in
 both editions, and say what they are used for; the notices of a private

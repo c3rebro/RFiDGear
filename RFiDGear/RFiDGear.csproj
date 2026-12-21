@@ -117,7 +117,7 @@
     <!-- The package 3.7.0.2 of the project with the one file mifareultralightcards.dll replaced (two
          fixes of its NFC Type 2 service). The version is above 3.7.0.2, which the wrapper asks for.
          The package is in ThirdParty\LibLogicalAccess\packages (see the README there and nuget.config). -->
-    <PackageReference Include="LibLogicalAccessNetCE.Native" Version="3.7.0.3-rfidgear.1" />
+    <PackageReference Include="LibLogicalAccessNetCE.Native" Version="3.7.0.3-rfidgear.2" />
     <PackageReference Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.1" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.1" />

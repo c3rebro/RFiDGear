@@ -36,7 +36,7 @@
 param(
     [Parameter(Mandatory)] [string] $X64Dll,
     [string] $OriginalPackage = (Join-Path $env:USERPROFILE '.nuget\packages\liblogicalaccessnetce.native\3.7.0.2\liblogicalaccessnetce.native.3.7.0.2.nupkg'),
-    [string] $Version = '3.7.0.3-rfidgear.1',
+    [string] $Version = '3.7.0.3-rfidgear.2',
     [string] $OutputFolder = (Join-Path $PSScriptRoot 'packages')
 )
 

@@ -14,7 +14,8 @@ has two defects, both in one file of the native package,
   [pull request 234](https://github.com/liblogicalaccess/liblogicalaccess/pull/234)).
 - `NFCTag2CardService::writeNDEF()` writes a computed capability container into
   page 3 of the tag, which is one-time programmable. On an NTAG215 this turns
-  `E1 10 3E 00` into `E1 10 3F 00` for good
+  `E1 10 3E 00` into `E1 10 3F 00` for good. `eraseNDEF()` zeroes that page,
+  which clears nothing there, so the message stays
   ([issue 233](https://github.com/liblogicalaccess/liblogicalaccess/issues/233),
   [pull request 235](https://github.com/liblogicalaccess/liblogicalaccess/pull/235)).
 
@@ -23,7 +24,7 @@ others:
 
 - `runtimes\win10-x64\native\mifareultralightcards.dll` is built from the source
   below.
-- The version is `3.7.0.3-rfidgear.1`. It has to be above 3.7.0.2, which the
+- The version is `3.7.0.3-rfidgear.2`. It has to be above 3.7.0.2, which the
   wrapper asks for; NuGet reports a lower version as a downgrade.
 - The signature of the package (`.signature.p7s`) is dropped, because it would
   not fit any more.
@@ -44,11 +45,13 @@ irreversible write, and for the extensions and tools that use the NFC service.
 
 The changed source is
 <https://github.com/c3rebro/liblogicalaccess>, branch
-`rfidgear/3.7.0-ndef-fixes`, commit `01af7576ddbae268540181ed1e9e5adb4f0f2b6d`.
+`rfidgear/3.7.0-ndef-fixes`, commit `0808a70a2b85f3cd85058ffebe2416f114a4a468`.
 It is the tag 3.7.0 of
-<https://github.com/liblogicalaccess/liblogicalaccess> and two commits (the
-same two fixes as the pull requests above, with the tests). The library is
-LGPL 3.0; `RFiDGear\Licenses\THIRD-PARTY-NOTICES.txt` says what is changed and
+<https://github.com/liblogicalaccess/liblogicalaccess> and three commits (the
+two fixes of the pull requests above, with the tests; the second one is two
+commits: it also makes `eraseNDEF()` erase the message and leave the Lock Control
+and Memory Control TLVs alone). The library is LGPL 3.0;
+`RFiDGear\Licenses\THIRD-PARTY-NOTICES.txt` says what is changed and
 where the source is.
 
 **How the dll was built:**
