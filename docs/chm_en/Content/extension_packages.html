@@ -30,7 +30,7 @@ payload files is refused with a message. It holds the assembly of the extension,
 <tr><td><code>schema</code></td><td>1</td></tr>
 <tr><td><code>id</code></td><td>the assembly name, <code>RFiDGear.Extensions.&lt;...&gt;</code></td></tr>
 <tr><td><code>displayName</code>, <code>version</code></td><td>name and version</td></tr>
-<tr><td><code>platform</code></td><td>optional <code>x64</code> or <code>x86</code> (written by the build); <code>AnyCPU</code> or none means nothing native in it. RFiDGear refuses a package of the other platform.</td></tr>
+<tr><td><code>platform</code></td><td>optional <code>x64</code> (written by the build); <code>AnyCPU</code> or none means nothing native in it. RFiDGear refuses a package of the other platform.</td></tr>
 <tr><td><code>minHostVersion</code>, <code>notes</code></td><td>optional: the oldest RFiDGear that the package needs, and notes of the provider</td></tr>
 <tr><td><code>files</code></td><td>for each file the <code>name</code> and the <code>sha256</code> of its content</td></tr>
 </table>
@@ -63,7 +63,7 @@ The hash in the manifest is not tied to the signature: it says who signed the as
 <li>RFiDGear tidies up: staging folders older than a day, the versions that failed and all but the two newest working versions (plus the newest one that is known to have loaded). Only the process that holds the lock file <code>.lock</code> in <code>InstalledExtensions</code> tidies.</li>
 </ul>
 
-<div class="note">Packages are published as files of the release of RFiDGear on GitHub: one for x64 and one for x86 (the database driver of the Card Check Assistant is native, so a package fits one platform), beside the three files that the updater needs. A package is a zip and cannot be signed: compare its SHA-256 with <code>SHA256SUMS.txt</code> of the release. A release for an extension only must not become the "latest" release of the repository (it would break <code>releases/latest/download/update.xml</code>). An installed extension cannot be removed from the menu: delete its folder under <code>InstalledExtensions</code>.</div>
+<div class="note">Packages are published as files of the release of RFiDGear on GitHub: for x64 (the database driver of the Card Check Assistant is native, so a package fits one platform), beside the three files that the updater needs. A package is a zip and cannot be signed: compare its SHA-256 with <code>SHA256SUMS.txt</code> of the release. A release for an extension only must not become the "latest" release of the repository (it would break <code>releases/latest/download/update.xml</code>). An installed extension cannot be removed from the menu: delete its folder under <code>InstalledExtensions</code>.</div>
 
 <div class="nav">Previous page: <a href="extensions.html">Writing an extension</a> &middot; Next page: <a href="files_folders.html">Files and folders</a></div>
 

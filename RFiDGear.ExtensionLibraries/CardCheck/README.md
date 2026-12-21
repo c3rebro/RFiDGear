@@ -344,8 +344,7 @@ and no backward compatibility is wanted (the extension has one switch for it):
   failure would appear when the class is created or used. The extension makes
   the first use of the library inside a try block when a window opens
   (`ComponentCheck`) and shows a "component missing" page if that fails.
-- By hand, for a trial: build the extension (Release, x64 or x86 to match
-  RFiDGear) and copy `RFiDGear.Extensions.CardCheckAssistant.dll`,
+- By hand, for a trial: build the extension (Release, x64) and copy `RFiDGear.Extensions.CardCheckAssistant.dll`,
   `RFiDGear.ExtensionLibraries.CardCheck.dll`, `System.Data.SqlClient.dll` and
   `sni.dll` from its build folder. The last two are the database driver, and
   the build puts them there; the order database cannot be reached without
@@ -353,12 +352,11 @@ and no backward compatibility is wanted (the extension has one switch for it):
 - The driver is named in `SqlDriverPayload.targets` (target
   `GetSqlDriverPayload`, which the extension project calls). The real
   `System.Data.SqlClient.dll` is the one under `runtimes\win\lib` of the
-  package (the one under `lib` is a stub). `sni.dll` has the same name for x86
-  and x64, so a flat folder holds only the one that matches RFiDGear: the
-  build takes the one of its platform, a build for any CPU the one of the
-  operating system, and `RFiDGearSqlNativePlatform` (x86 or x64) overrides
-  that. The files come from the packages in the project file
-  (`System.Data.SqlClient` and one native package for each platform, which are
+  package (the one under `lib` is a stub). `sni.dll` is the x64 one (RFiDGear is
+  64-bit only since 2.2.0; the 32-bit one had the same file name, which is why
+  a package had to be made for one platform). The files come from the packages
+  in the project file
+  (`System.Data.SqlClient` and the native x64 package, which are
   there only so that their folders are known), so a new version there changes
   the payload by itself, and a file that is not where it is expected fails the
   build. The extension copies the files into its output folder; the copy to
@@ -368,7 +366,7 @@ and no backward compatibility is wanted (the extension has one switch for it):
   what the payload is and load exactly those files in a process of their own.
 
 **What was measured before this library was built** (scratch harness with the
-host's package versions and MEF 10.0.1, x64 and x86, every negative control
+host's package versions and MEF 10.0.1, x64 and (then) x86, every negative control
 failed as it should):
 
 - A library and `System.Data.SqlClient.dll` beside an extension that MEF
@@ -378,8 +376,8 @@ failed as it should):
 - `sni.dll` beside `System.Data.SqlClient.dll` is found. Without it the first
   connection fails with a `DllNotFoundException`. The `netcoreapp2.1` build of
   `System.Data.SqlClient` is a stub that throws `PlatformNotSupported`; the
-  real one comes from the runtime-specific publish assets. `sni.dll` has one
-  file name for x86 and x64 and a different file for each.
+  real one comes from the runtime-specific publish assets. `sni.dll` had one
+  file name for x86 and x64 and a different file for each (the x86 one is gone).
 - Exactly one copy of Serilog and one of GemBox.Pdf are loaded, both from the
   host folder. A line logged by the library reached the host's logger. A
   second `ComponentInfo.SetLicense` call is harmless.

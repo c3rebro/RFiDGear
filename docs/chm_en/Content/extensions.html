@@ -58,7 +58,7 @@ clean checkouts and tools that build modified code would otherwise put their out
 <li>the environment variable <code>RFIDGEAR_DEPLOY_EXTENSIONS=true</code>.</li>
 </ul>
 
-<p>Only the extension, its libraries, their symbols and its payload are copied, never the contract, the SDK or the host. If the extension cannot be replaced (RFiDGear is running and holds it), that is a warning and nothing else is copied: close RFiDGear and build again. The copy has the platform of the build: an x64 build does not load into an x86 RFiDGear.</p>
+<p>Only the extension, its libraries, their symbols and its payload are copied, never the contract, the SDK or the host. If the extension cannot be replaced (RFiDGear is running and holds it), that is a warning and nothing else is copied: close RFiDGear and build again. The copy has the platform of the build: RFiDGear is 64-bit only, so build for x64.</p>
 
 <div class="nav">Previous page: <a href="key_providers.html">Writing a key provider</a> &middot; Next page: <a href="extension_packages.html">Extension packages (.rfext)</a></div>
 

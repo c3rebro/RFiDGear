@@ -30,7 +30,7 @@ Nutzlastdateien wird mit einer Meldung abgelehnt. Es enth&auml;lt die Assembly d
 <tr><td><code>schema</code></td><td>1</td></tr>
 <tr><td><code>id</code></td><td>der Assemblyname, <code>RFiDGear.Extensions.&lt;...&gt;</code></td></tr>
 <tr><td><code>displayName</code>, <code>version</code></td><td>Name und Version</td></tr>
-<tr><td><code>platform</code></td><td>wahlweise <code>x64</code> oder <code>x86</code> (vom Bau geschrieben); <code>AnyCPU</code> oder keines hei&szlig;t: nichts Natives darin. RFiDGear weist ein Paket der anderen Plattform zur&uuml;ck.</td></tr>
+<tr><td><code>platform</code></td><td>wahlweise <code>x64</code> (vom Bau geschrieben); <code>AnyCPU</code> oder keines hei&szlig;t: nichts Natives darin. RFiDGear weist ein Paket der anderen Plattform zur&uuml;ck.</td></tr>
 <tr><td><code>minHostVersion</code>, <code>notes</code></td><td>wahlweise: das &auml;lteste RFiDGear, das das Paket braucht, und Hinweise des Anbieters</td></tr>
 <tr><td><code>files</code></td><td>je Datei <code>name</code> und das <code>sha256</code> ihres Inhalts</td></tr>
 </table>
@@ -63,7 +63,7 @@ Der Hash im Manifest ist nicht an die Signatur gebunden: sie sagt, wer die Assem
 <li>RFiDGear r&auml;umt auf: Staging-Ordner, die &auml;lter als einen Tag sind, die gescheiterten Versionen und alle au&szlig;er den zwei neuesten funktionierenden Versionen (plus der neuesten, die bekanntlich geladen war). Nur der Prozess, der die Sperrdatei <code>.lock</code> in <code>InstalledExtensions</code> h&auml;lt, r&auml;umt auf.</li>
 </ul>
 
-<div class="note">Pakete werden als Dateien des Releases von RFiDGear auf GitHub ver&ouml;ffentlicht: eines f&uuml;r x64 und eines f&uuml;r x86 (der Datenbanktreiber des Card Check Assistant ist nativ, ein Paket passt also zu einer Plattform), neben den drei Dateien, die der Updater braucht. Ein Paket ist ein Zip und kann nicht signiert werden: vergleichen Sie seinen SHA-256 mit <code>SHA256SUMS.txt</code> des Releases. Ein Release nur f&uuml;r eine Erweiterung darf nicht das &bdquo;neueste&ldquo; Release des Repositorys werden (es w&uuml;rde <code>releases/latest/download/update.xml</code> brechen). Eine installierte Erweiterung l&auml;sst sich nicht &uuml;ber das Men&uuml; entfernen: l&ouml;schen Sie ihren Ordner unter <code>InstalledExtensions</code>.</div>
+<div class="note">Pakete werden als Dateien des Releases von RFiDGear auf GitHub ver&ouml;ffentlicht: eines f&uuml;r x64 (der Datenbanktreiber des Card Check Assistant ist nativ, ein Paket passt also zu einer Plattform), neben den drei Dateien, die der Updater braucht. Ein Paket ist ein Zip und kann nicht signiert werden: vergleichen Sie seinen SHA-256 mit <code>SHA256SUMS.txt</code> des Releases. Ein Release nur f&uuml;r eine Erweiterung darf nicht das &bdquo;neueste&ldquo; Release des Repositorys werden (es w&uuml;rde <code>releases/latest/download/update.xml</code> brechen). Eine installierte Erweiterung l&auml;sst sich nicht &uuml;ber das Men&uuml; entfernen: l&ouml;schen Sie ihren Ordner unter <code>InstalledExtensions</code>.</div>
 
 <div class="nav">Vorherige Seite: <a href="extensions.html">Erweiterungen schreiben</a> &middot; N&auml;chste Seite: <a href="files_folders.html">Dateien und Ordner</a></div>
 

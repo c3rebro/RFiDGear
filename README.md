@@ -11,7 +11,7 @@ Support for batch processing.
 
 Requirements:
 
-* Microsoft Windows 11, or Windows 10 in a version [supported by .NET 10](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md), 32/64bit, with the .NET 10 Desktop Runtime
+* Microsoft Windows 11, or Windows 10 in a version [supported by .NET 10](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md), 64-bit only (since 2.2.0), with the .NET 10 Desktop Runtime
 * Elatec Reader TWN4 Multi or
 * Elatec Reader TWN4 Legic 45 or
 * PC/SC compatible Reader
@@ -27,14 +27,14 @@ In case of PCSC Provider: a PCSC compatibile Reader:
 
 The original German help includes a concise hardware and OS checklist:
 
-* A PC that meets the minimum specifications of Windows 10 (in a version supported by .NET 10) or Windows 11 (32/64-bit)
+* A PC that meets the minimum specifications of Windows 10 (in a version supported by .NET 10) or Windows 11 (64-bit)
 * Microsoft Windows 11, or Windows 10 in a version [supported by .NET 10](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md), with the .NET 10 Desktop Runtime
 * At least one PC/SC-compatible encoder—tested examples include HID/Omnikey 5x21 devices, Sciel SCL3711, and ACR 122U
 * Optional: the LibLogicalAccess provider stack supplied with the installer
 
 ## Editions
 
-* **Free edition** (this repository, MIT): the setup bundle on the [releases page](https://github.com/c3rebro/RFiDGear/releases). It updates itself. From the first release after v2.1.1 the installers carry **no extension**, and the Card Check Assistant is attached to each of those releases as an extension package (`.rfext`, one for x64 and one for x86): install the one for your system with **File > Install extension update...** (for your Windows user, no administrator needed). v2.1.0 and v2.1.1 install the Card Check Assistant as an optional feature of the setup.
+* **Free edition** (this repository, MIT): the setup bundle on the [releases page](https://github.com/c3rebro/RFiDGear/releases). It updates itself. From the first release after v2.1.1 the installers carry **no extension**, and the Card Check Assistant is attached to each of those releases as an extension package (`.rfext`, for 64-bit Windows): install it with **File > Install extension update...** (for your Windows user, no administrator needed). v2.1.0 and v2.1.1 install the Card Check Assistant as an optional feature of the setup.
 * **Microsoft Store edition** (paid, with a trial that the Store manages): the same program, delivered and updated by the Store, with every extension of the edition built into its package. It loads no extension that is not part of the package.
 
 ## Third-party components

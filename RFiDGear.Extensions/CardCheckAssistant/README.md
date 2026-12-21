@@ -29,7 +29,7 @@ system. It appears in the Extensions menu of the main window.
   `RFiDGear.ExtensionLibraries.CardCheck.dll` and the driver of the order
   database, `System.Data.SqlClient.dll` and `sni.dll`, and nothing else, to
   `%ProgramData%\RFiDGear\Extensions`. All four come out of the build folder of
-  the extension, for the same platform (x64 or x86) as RFiDGear: the build puts
+  the extension, for the platform of RFiDGear (x64): the build puts
   the driver there (the real one, not the stub of the package, and the
   `sni.dll` of that platform). The package takes the same folder, so it brings
   the driver with it. The host already has the contract, the SDK, Serilog and
