@@ -29,7 +29,7 @@
 
 <h2>The Microsoft Store edition</h2>
 
-<p>The Store edition is meant to use the same folders. In a test with a package on one PC it did so for the files that were there already: it read and wrote the settings and the log in <code>%LocalAppData%\RFiDGear</code> that the other edition had made, and the private folders of the package stayed empty. Windows can redirect the writes of a program that is installed as a package into a private folder, <code>%LocalAppData%\Packages\&lt;package family&gt;\LocalCache\Local\RFiDGear</code>; whether it does so for files that did not exist before has not been looked at. If you do not find the settings or the log in the first folder, look in the second.</p>
+<p>The Store edition uses the same folders. In tests with a package on one PC it read and wrote the settings and the log in <code>%LocalAppData%\RFiDGear</code> that the other edition had made, and it created new files there too (the log of a new day, for example); the private folders that Windows keeps for a package held nothing of RFiDGear. If you have both editions on one PC, they therefore share their settings and their logs.</p>
 
 <p>The extensions of the Store edition are inside its package (the folder <code>Extensions</code> next to <code>RFiDGear.exe</code>); <code>%ProgramData%\RFiDGear\Extensions</code> and <code>InstalledExtensions</code> are not used there.</p>
 

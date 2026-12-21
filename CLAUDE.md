@@ -721,11 +721,12 @@ One codebase, two editions; which one runs is found out at run time
   `.rfext` is handed to it with `-ExtensionPackage` (private extensions are
   built in a private repository that has this one as a submodule). It loads
   no code that was added after the Store signed the package.
-- Both are meant to keep their data in `%LocalAppData%\RFiDGear`. For the
-  Store edition that was seen for files that existed already; Windows may
-  redirect new files into the private folder of the package under
-  `%LocalAppData%\Packages` (not looked at; see `DEVELOPER_NOTES.md`, "The
-  Store edition").
+- Both keep their data in `%LocalAppData%\RFiDGear`, so on a PC that has both
+  they share settings and logs. Seen with a test package on one PC: files that
+  existed and files that did not (the log of a new day, the bridge journal
+  `runs.jsonl`) were read and written there, and nothing was written into the
+  private folder of the package under `%LocalAppData%\Packages` (see
+  `DEVELOPER_NOTES.md`, "The Store edition").
 - The contract has no edition: `IAppContext` says nothing about it, so an
   extension that must not run in the free edition has to ask
   `GetCurrentPackageFullName` itself, and the package of a private extension
