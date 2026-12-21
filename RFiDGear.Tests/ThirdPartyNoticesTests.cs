@@ -218,6 +218,9 @@ namespace RFiDGear.Tests
             Assert.Contains("not open source software", notices, StringComparison.Ordinal);
             Assert.Contains("OpenSSL 3.6.0", notices, StringComparison.Ordinal);
 
+            // The notices of the Store-only extensions go into a folder next to this file (the Store build puts them there).
+            Assert.Contains("in the folder \"extensions\" next to this file", Regex.Replace(notices, @"\s+", " "), StringComparison.Ordinal);
+
             // The extensions bring libraries that their packages cannot carry notices for: the section says what they are used for.
             Assert.Matches(@"(?s)\n6\. Extensions\r?\n-+\r?\n.*Card Check Assistant.*System\.Data\.SqlClient 4\.8\.6.*\n7\. Only in the Microsoft Store edition", notices);
 

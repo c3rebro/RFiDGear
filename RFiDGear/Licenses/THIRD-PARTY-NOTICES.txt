@@ -205,6 +205,10 @@ a look at its license.
       components\SqlClient-SNI-dotnet_library_license.txt and
       components\SqlClient-SNI-ThirdPartyNotices.txt.
 
+  Further extensions that only the Store package carries have their notices in the folder
+  "extensions" next to this file, where there is one: a text file for each extension, named after
+  it, that says what its libraries are used for and under which license.
+
 
 7. Only in the Microsoft Store edition
 --------------------------------------

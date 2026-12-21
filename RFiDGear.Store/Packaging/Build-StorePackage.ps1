@@ -5,8 +5,9 @@ Builds the MSIX package of the Microsoft Store edition of RFiDGear (x64, self-co
 .DESCRIPTION
 The package carries the program with its own .NET runtime (a Store package cannot install the runtime), the assembly that talks
 to the Store (RFiDGear.Store.dll and the two assemblies of the Windows SDK projection it calls through), and the Card Check
-Assistant in the folder Extensions, and every further extension whose package (.rfext) is passed with -ExtensionPackage. It carries
-no driver of any reader: a package cannot install one, and the Store edition does not offer to.
+Assistant in the folder Extensions, and every further extension whose package (.rfext) is passed with -ExtensionPackage, with the
+notices of that extension in Licenses\extensions (-ExtensionNotice). It carries no driver of any reader: a package cannot install
+one, and the Store edition does not offer to.
 
 The steps: look at the packages that were passed, publish the program, build the Store assembly, build the Card Check Assistant,
 collect all of it and of the packages in one folder, check that nothing is in it that must not be, write the manifest and the logos, and pack the folder with
@@ -41,6 +42,16 @@ extension against its manifest), and the script stops with a message that names 
 carry the same extension, or when two carry a file of the same name with different content. The id, the version and the SHA-256 of
 every extension are shown at the end. Without it the package holds the Card Check Assistant only.
 
+.PARAMETER ExtensionNotice
+The notice file (.txt) of a further extension, or a folder of them: the licenses of the libraries that the extension brings. A package
+(.rfext) cannot carry them, and the Store package has to, so they are handed over here and go into Licenses\extensions next to
+THIRD-PARTY-NOTICES.txt, which says that they are there (the notices of the Card Check Assistant are in that file itself). A file is
+named after its extension: <id>.txt or <id>-<anything>.txt, for example RFiDGear.Extensions.Nfc-NOTICES.txt. Several paths may be given,
+and the environment variable RFIDGEAR_STORE_EXTENSION_NOTICES (paths separated by semicolons) is read when the parameter is not. They are
+looked at together with the packages, before anything is deleted or built: an extension without a notice file stops the script, and so
+does a file that belongs to no extension that was passed, one that is empty, larger than 2 MB, not UTF-8 text, or has a name that is no
+plain file name, and two files of the same name with different content.
+
 .PARAMETER PassThru
 Hands back the file of the package (a FileInfo) as the last thing it writes, so that a caller uses the package that this run made
 and not the newest file of the folder.
@@ -60,6 +71,7 @@ param(
     [switch]$Sign,
     [switch]$TestIdentity,
     [string[]]$ExtensionPackage,
+    [string[]]$ExtensionNotice,
     [switch]$PassThru,
     [string]$MakeAppx,
     [string]$SignTool,
@@ -251,6 +263,12 @@ if ($requestedPackages.Count -gt 0) {
     [void](Get-StoreExtensionPlan -Package $suppliedExtensions)
 }
 
+# Their notices (the licenses of the libraries that they bring) are looked at in the same place and for the same reason. Every extension
+# that was passed needs a file, and every file has to belong to one of them: a package carries no notices, so without this a Store
+# package could ship an extension whose libraries nobody was told about.
+$requestedNotices = @(Get-StoreExtensionNoticeRequest -Path $ExtensionNotice)
+$noticePlan = Get-StoreExtensionNoticePlan -Extension $suppliedExtensions -Notice @(Resolve-StoreExtensionNoticePath -Path $requestedNotices -NotUnder $work | ForEach-Object { Read-StoreExtensionNotice -Path $_ })
+
 if (Test-Path -LiteralPath $work) {
     Remove-Item -LiteralPath $work -Recurse -Force
 }
@@ -313,6 +331,7 @@ if ($assistantPackage.Count -ne 1) {
 $assistant = Read-StoreExtensionPackage -Path $assistantPackage[0].FullName -HostVersion ([version]$version)
 $extensionPlan = Get-StoreExtensionPlan -Package (@($assistant) + $suppliedExtensions)
 Write-StoreExtensionPlan -Plan $extensionPlan -Destination (Join-Path $stage 'Extensions')
+Write-StoreExtensionNoticePlan -Plan $noticePlan -Destination (Join-Path $stage $StoreExtensionNoticeFolder)
 
 Write-Output '== logos and manifest'
 $assets = Join-Path $stage 'Assets'
@@ -341,7 +360,7 @@ if ($manifest -match '\{\{') {
 [xml]$manifest | Out-Null
 [System.IO.File]::WriteAllText((Join-Path $stage 'AppxManifest.xml'), $manifest, (New-Object System.Text.UTF8Encoding($false)))
 
-Assert-StageLayout -Stage $stage -ExtensionFile (Get-StoreExtensionRequiredFile -Plan $extensionPlan)
+Assert-StageLayout -Stage $stage -ExtensionFile (@(Get-StoreExtensionRequiredFile -Plan $extensionPlan) + @(Get-StoreExtensionNoticeRequiredFile -Plan $noticePlan))
 
 # The notices say which packages, which runtime and which C#/WinRT the package carries. Assert-StageLayout only sees that their files are
 # there; this looks at what the publish above really made (an SDK that rolls forward carries another runtime than the one the notices
@@ -379,12 +398,12 @@ Write-Output ("Size: {0:N1} MB, version {1}, SHA-256 {2}" -f ($info.Length / 1MB
 
 foreach ($extension in $extensionPlan.Extensions) {
     Write-Output ("Extension: {0} {1}, package {2}, SHA-256 {3}" -f $extension.Id, $extension.Version, $extension.Name, $extension.Sha256)
+}
 
-    # Licenses\THIRD-PARTY-NOTICES.txt covers the program and the Card Check Assistant. A package (.rfext) carries no notice files, so the
-    # notices of the libraries of any other extension are not in this package unless they were put into RFiDGear\Licenses before the build.
-    if ($extension.Id -ne $assistant.Id) {
-        Write-Warning ("The notices of the extension {0} {1} are not covered by Licenses\THIRD-PARTY-NOTICES.txt (a package carries no notice files): the licenses of its libraries have to ship with the program (RFiDGear\Licenses, section Extensions of that file) before this package is uploaded." -f $extension.Id, $extension.Version)
-    }
+# Licenses\THIRD-PARTY-NOTICES.txt covers the program and the Card Check Assistant; the notices of every other extension are the files
+# of Licenses\extensions, which the plan made sure of (an extension without one stops the build before it starts).
+foreach ($notice in $noticePlan.Files) {
+    Write-Output ("Notice: {0} (extension {1}), SHA-256 {2}" -f $notice.Name, $notice.Extension, $notice.Sha256)
 }
 
 if ($isPlaceholder) {

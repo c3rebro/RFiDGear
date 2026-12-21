@@ -19,7 +19,9 @@ is not the subject of the certificate that signed it). Nothing is uploaded: the 
 none; for the package to upload run Build-StorePackage.ps1 without -Sign.
 
 With -ExtensionPackage the package also holds the extensions whose packages (.rfext) are given, as Build-StorePackage.ps1 does: they
-are looked at before the question, so a package that is not as it must be is found before the build, and the summary lists them.
+are looked at before the question, so a package that is not as it must be is found before the build, and the summary lists them. The
+notices of those extensions are handed over with -ExtensionNotice (a file for each, see Build-StorePackage.ps1) and are looked at the
+same way: an extension without one is found before the build.
 
 .PARAMETER Certificate
 The .pfx file. Asked for when it is not given; Enter takes the value of RFIDGEAR_SIGN_PFX if that is set.
@@ -34,6 +36,10 @@ Where the package is written. Default: RFiDGear.Store\bin\package.
 The package (.rfext) of a further extension, or a folder of them (see Build-StorePackage.ps1). RFIDGEAR_STORE_EXTENSIONS is read when
 the parameter is not given.
 
+.PARAMETER ExtensionNotice
+The notice file (.txt) of a further extension, or a folder of them (see Build-StorePackage.ps1). RFIDGEAR_STORE_EXTENSION_NOTICES is read
+when the parameter is not given.
+
 .PARAMETER CheckOnly
 Ask for everything and check it, then stop before the build. A way to try the certificate and the password.
 #>
@@ -43,6 +49,7 @@ param(
     [securestring]$Password,
     [string]$OutputFolder,
     [string[]]$ExtensionPackage,
+    [string[]]$ExtensionNotice,
     [switch]$CheckOnly
 )
 
@@ -121,12 +128,20 @@ if ($requestedPackages.Count -gt 0) {
     [void](Get-StoreExtensionPlan -Package $extensionPackages)
 }
 
+# ---- their notices: looked at at the same time, so that an extension without a notice file is found before the build
+$requestedNotices = @(Get-StoreExtensionNoticeRequest -Path $ExtensionNotice)
+$noticePaths = @(Resolve-StoreExtensionNoticePath -Path $requestedNotices -NotUnder (Join-Path $OutputFolder 'work'))
+$noticePlan = Get-StoreExtensionNoticePlan -Extension $extensionPackages -Notice @($noticePaths | ForEach-Object { Read-StoreExtensionNotice -Path $_ })
+
 Write-Output ''
 Write-Output "Certificate  $subject (valid until $validTo)"
 Write-Output "Package      $StoreTestIdentityName (the test identity), publisher $subject (taken from the certificate)"
 Write-Output "Result       $OutputFolder"
 foreach ($extension in $extensionPackages) {
     Write-Output "Extension    $($extension.Id) $($extension.Version) ($($extension.Name))"
+}
+foreach ($notice in $noticePlan.Files) {
+    Write-Output "Notice       $($notice.Name) (extension $($notice.Extension))"
 }
 
 foreach ($warning in $check.Warnings) {
@@ -162,6 +177,9 @@ $built = $null
 $extensionArguments = @{}
 if ($extensionPaths.Count -gt 0) {
     $extensionArguments['ExtensionPackage'] = $extensionPaths
+}
+if ($noticePaths.Count -gt 0) {
+    $extensionArguments['ExtensionNotice'] = $noticePaths
 }
 $savedPfx = $env:RFIDGEAR_SIGN_PFX
 $savedPassword = $env:RFIDGEAR_SIGN_PASSWORD

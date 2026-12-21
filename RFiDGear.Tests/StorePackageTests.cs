@@ -170,13 +170,37 @@ namespace RFiDGear.Tests
         }
 
         [Fact]
-        public void TheBuildScript_WarnsThatTheNoticesOfASuppliedExtensionAreNotInThePackage()
+        public void TheBuildScript_RequiresTheNoticesOfTheSuppliedExtensions_LooksAtThemWithTheirPackages_AndPutsThemIntoTheLicensesFolder()
         {
             var script = File.ReadAllText(PackagingFile("Build-StorePackage.ps1"));
 
-            // A .rfext carries no notice files; the notices cover the program and the Card Check Assistant only. Say so for every other one.
-            Assert.Matches(@"if \(\$extension\.Id -ne \$assistant\.Id\)\s*\{\s*Write-Warning \(""The notices of the extension", script);
-            Assert.Contains("not covered by Licenses\\THIRD-PARTY-NOTICES.txt", script, StringComparison.Ordinal);
+            // A .rfext carries no notice files: they are handed over with -ExtensionNotice, looked at where the packages are looked at
+            // (after the packages, before anything is cleared or built), written next to the other notices, and required in the folder.
+            Assert.Matches(@"\[string\[\]\]\$ExtensionNotice\b", script);
+            var packages = script.IndexOf("Read-StoreExtensionPackage -Path $_", StringComparison.Ordinal);
+            var notices = script.IndexOf("Read-StoreExtensionNotice -Path $_", StringComparison.Ordinal);
+            var cleared = script.IndexOf("Remove-Item -LiteralPath $work", StringComparison.Ordinal);
+            Assert.True(packages > 0 && notices > packages && cleared > notices, "The notices have to be looked at after the packages and before the work folder is cleared.");
+            Assert.Matches(@"Resolve-StoreExtensionNoticePath -Path \$requestedNotices -NotUnder \$work\b", script);
+            Assert.Matches(@"Get-StoreExtensionNoticePlan -Extension \$suppliedExtensions\b", script);
+            Assert.Contains("Write-StoreExtensionNoticePlan -Plan $noticePlan -Destination (Join-Path $stage $StoreExtensionNoticeFolder)", script, StringComparison.Ordinal);
+            Assert.Matches(@"Assert-StageLayout -Stage \$stage -ExtensionFile .*Get-StoreExtensionNoticeRequiredFile -Plan \$noticePlan", script);
+            Assert.Matches(@"\$StoreExtensionNoticeFolder\s*=\s*'Licenses\\extensions'", File.ReadAllText(PackagingFile("StoreExtensions.ps1")));
+        }
+
+        [Fact]
+        public void TheInteractiveScript_LooksAtTheNoticesBeforeItAsks_AndHandsThemOnTheSameSplat()
+        {
+            var script = File.ReadAllText(PackagingFile("Make-StorePackage.ps1"));
+
+            Assert.Matches(@"\[string\[\]\]\$ExtensionNotice\b", script);
+            var notices = script.IndexOf("Read-StoreExtensionNotice -Path $_", StringComparison.Ordinal);
+            var asked = script.IndexOf("Read-Host 'Build and sign the package now?", StringComparison.Ordinal);
+            Assert.True(notices > 0 && asked > notices, "The notices have to be looked at before the question.");
+            Assert.Contains("$extensionArguments['ExtensionNotice'] = $noticePaths", script, StringComparison.Ordinal);
+
+            // The call keeps -Sign -PassThru -TestIdentity next to the splat, as before.
+            Assert.Contains("-OutputFolder $OutputFolder -Sign -PassThru -TestIdentity @extensionArguments", script, StringComparison.Ordinal);
         }
 
         [Fact]
@@ -284,7 +308,7 @@ namespace RFiDGear.Tests
             Assert.Matches(@"Resolve-StoreExtensionPackagePath -Path \$requestedPackages -NotUnder \$work\b", script);
             Assert.Contains("Get-StoreExtensionPlan -Package (@($assistant) + $suppliedExtensions)", script, StringComparison.Ordinal);
             Assert.DoesNotContain("Copy-ExtensionFromPackage", script, StringComparison.Ordinal);
-            Assert.Contains("-ExtensionFile (Get-StoreExtensionRequiredFile -Plan $extensionPlan)", script, StringComparison.Ordinal);
+            Assert.Contains("-ExtensionFile (@(Get-StoreExtensionRequiredFile -Plan $extensionPlan) + @(Get-StoreExtensionNoticeRequiredFile -Plan $noticePlan))", script, StringComparison.Ordinal);
         }
 
         [Fact]
