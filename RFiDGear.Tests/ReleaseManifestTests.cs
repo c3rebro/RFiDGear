@@ -76,14 +76,20 @@ namespace RFiDGear.Tests
             Assert.Equal("VersionNT64", condition.Value.Trim());
             Assert.DoesNotContain("x86", string.Concat(XDocument.Parse(bundle).Descendants("{http://schemas.microsoft.com/wix/2006/wi}Chain").Descendants().Attributes().Select(attribute => attribute.Value)), StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("win-x86", Read("RFiDGearBundleSetup", "dotnet-runtime.json"), StringComparison.Ordinal);
-            Assert.False(Directory.Exists(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGearSetup", "RFiDGear_Setup_x86")));
+            // The tracked files of the 32-bit MSI project, not its folder: a checkout that once built the 32-bit MSI keeps the ignored bin and obj
+            // folders of it, and the folder would still be there.
+            Assert.False(File.Exists(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGearSetup", "RFiDGear_Setup_x86", "RFiDGearSetup_x86.wixproj")));
+            Assert.False(File.Exists(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGearSetup", "RFiDGear_Setup_x86", "Product.wxs")));
             Assert.False(File.Exists(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGearBundleSetup", "runtime", "vcredist_x86.exe")));
 
             // The HID driver 2.3.4.121 of the Omnikey 5422 answers 6E00 to a SELECT that follows a SELECT; Windows' own CCID driver does not.
+            // (Built from the numbers: a string like "2.3.4.121" looks like an IP address to the static analysis.)
+            var driverVersion = new Version(2, 3, 4, 121).ToString();
             var attributes = string.Concat(XDocument.Parse(bundle).Descendants().Attributes().Select(attribute => attribute.Value));
-            Assert.DoesNotContain("2.3.4.121", attributes, StringComparison.Ordinal);
+            Assert.DoesNotContain(driverVersion, attributes, StringComparison.Ordinal);
             Assert.DoesNotContain("5422", attributes, StringComparison.Ordinal);
         }
+
         [Fact]
         public void TheInstallers_CarryNoExtension_BecauseThePackagesAreADownloadOfTheRelease()
         {
