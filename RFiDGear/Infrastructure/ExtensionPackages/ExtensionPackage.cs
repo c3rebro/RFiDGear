@@ -44,7 +44,7 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
         /// <summary>The package needs a newer RFiDGear.</summary>
         HostTooOld,
 
-        /// <summary>The package is made for the other platform (x64 or x86) than this RFiDGear, and its native files would not load.</summary>
+        /// <summary>The package is made for another platform than this RFiDGear (64-bit, x64; a package for 32-bit x86 is refused), and its native files would not load.</summary>
         WrongPlatform,
 
         /// <summary>The same version of the extension is installed already.</summary>

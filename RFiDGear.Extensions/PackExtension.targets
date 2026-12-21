@@ -18,7 +18,7 @@
       <id>-<version>-<platform>-<Configuration>.rfext   any other configuration (Debug), so that it never replaces the Release one
     The platform is the build's, or ExtensionPackagePlatform when the project says that its payload is for another one. A build for
     AnyCPU has no platform of its own, so a project with native payload files has to name it: the Card Check Assistant takes it from
-    the sni.dll that it copied, which is the one of the operating system for AnyCPU.
+    the sni.dll that it copied, which is the x64 one.
 
     A package that cannot be made does not break a build that never asked for one: it is a warning, and the build goes on. That is
     the case for a project that has native payload files and no platform to name (AnyCPU), and for a package file that cannot be
@@ -60,9 +60,9 @@
       <_PackContinue Condition="'$(_PackAsked)' == 'true'">ErrorAndStop</_PackContinue>
     </PropertyGroup>
     <Error Condition="'$(_PackPlatformUnknown)' == 'true' And '$(_PackAsked)' == 'true'"
-           Text="The extension has native payload files, so its package is made for one platform. Build with -p:Platform=x64 or -p:Platform=x86, or set ExtensionPackagePlatform to the platform of the payload; AnyCPU is for a package with nothing native in it." />
+           Text="The extension has native payload files, so its package is made for one platform. Build with -p:Platform=x64, or set ExtensionPackagePlatform to the platform of the payload; AnyCPU is for a package with nothing native in it." />
     <Warning Condition="'$(_PackGo)' != 'true'"
-             Text="No extension package was made: the extension has native payload files and this build is for AnyCPU, so the platform of the package is not known. Build with -p:Platform=x64 or -p:Platform=x86, or set ExtensionPackagePlatform to the platform of the payload (-p:PackExtension=false turns the package off)." />
+             Text="No extension package was made: the extension has native payload files and this build is for AnyCPU, so the platform of the package is not known. Build with -p:Platform=x64, or set ExtensionPackagePlatform to the platform of the payload (-p:PackExtension=false turns the package off)." />
   </Target>
 
   <Target Name="PackExtensionPackage" AfterTargets="PackExtensionDecide" Condition="'$(PackExtension.Trim())' == 'true' And '$(DesignTimeBuild)' != 'true' And '$(_PackGo)' == 'true'">
@@ -99,7 +99,7 @@
       <_PackFiles>@(_PackHashed->'{ &quot;name&quot;: &quot;%(Filename)%(Extension)&quot;, &quot;sha256&quot;: &quot;%(FileHash)&quot; }', ', ')</_PackFiles>
       <_PackMinHost Condition="'$(ExtensionMinHostVersion)' != ''">&quot;minHostVersion&quot;: &quot;$(ExtensionMinHostVersion)&quot;, </_PackMinHost>
       <!-- The name is text of the provider's: a backslash and a quote in it are escaped for JSON, or the package could be made
-           and then not installed. The platform is what the build was for (x64, x86): the installer refuses a package of the
+           and then not installed. The platform is what the build was for (x64: RFiDGear is 64-bit only): the installer refuses a package of the
            other one, because the payload of an extension (sni.dll) is native. -->
       <_PackNameJson>$(_PackName.Replace('\', '\\').Replace('"', '\"'))</_PackNameJson>
       <_PackManifest>{ &quot;schema&quot;: 1, &quot;id&quot;: &quot;$(TargetName)&quot;, &quot;displayName&quot;: &quot;$(_PackNameJson)&quot;, &quot;version&quot;: &quot;$(Version)&quot;, &quot;platform&quot;: &quot;$(_PackPlatform)&quot;, $(_PackMinHost)&quot;files&quot;: [ $(_PackFiles) ] }</_PackManifest>

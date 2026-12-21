@@ -57,7 +57,7 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
         /// <param name="hostVersion">The version of this RFiDGear.</param>
         /// <param name="versionOf">Reads the file version of an assembly; the file's own by default.</param>
         /// <param name="signerOf">Reads who signed a file; the Authenticode signature of the file by default.</param>
-        /// <param name="hostPlatform">The platform of this RFiDGear (<c>x64</c>, <c>x86</c>); that of the running process by default.</param>
+        /// <param name="hostPlatform">The platform of this RFiDGear (<c>x64</c>); that of the running process by default.</param>
         /// <exception cref="ArgumentException"><paramref name="userRoot"/> is blank.</exception>
         public ExtensionPackageInstaller(
             string userRoot,
@@ -278,7 +278,7 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
             }
         }
 
-        // A package made for no platform or for AnyCPU has nothing native in it and works in both; one made for x64 or x86 carries
+        // A package made for no platform or for AnyCPU has nothing native in it and works in both; one made for a platform (x64) carries
         // native files (the SQL driver's sni.dll) that load only into a process of that platform. The version check would let the
         // wrong one in and then refuse the right one as "installed already".
         private bool FitsThisPlatform(string platform) =>

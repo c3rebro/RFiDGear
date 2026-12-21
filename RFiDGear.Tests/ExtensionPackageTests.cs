@@ -344,12 +344,11 @@ namespace RFiDGear.Tests
         }
 
         [Theory]
-        [InlineData("x86", "x64", false)]
-        [InlineData("x64", "x86", false)]
+        [InlineData("x86", "x64", false)]     // a package of the 32-bit days: RFiDGear is 64-bit only now
         [InlineData("x64", "x64", true)]
         [InlineData("X64", "x64", true)]
-        [InlineData("AnyCPU", "x86", true)]   // nothing native in it: it works in both
-        [InlineData(null, "x86", true)]       // a package that does not say (an older maker) is not refused
+        [InlineData("AnyCPU", "x64", true)]   // nothing native in it: it works everywhere
+        [InlineData(null, "x64", true)]       // a package that does not say (an older maker) is not refused
         public void APackageOfTheOtherPlatform_IsNotInstalled_BecauseItsNativeFilesWouldNotLoad(string? made, string host, bool installed)
         {
             var files = Files(Main, "sni.dll");

@@ -90,7 +90,7 @@ namespace RFiDGear.Tests
             var project = File.ReadAllText(RepositoryFile("RFiDGear.ExtensionLibraries", "CardCheck", "RFiDGear.ExtensionLibraries.CardCheck.csproj"));
             var notices = Notices();
 
-            foreach (var package in new[] { "System.Data.SqlClient", "runtime.win-x64.runtime.native.System.Data.SqlClient.sni", "runtime.win-x86.runtime.native.System.Data.SqlClient.sni" })
+            foreach (var package in new[] { "System.Data.SqlClient", "runtime.win-x64.runtime.native.System.Data.SqlClient.sni" })
             {
                 var version = Regex.Match(project, "Include=\"" + Regex.Escape(package) + "\" Version=\"([^\"]+)\"").Groups[1].Value;
                 Assert.NotEqual(string.Empty, version);

@@ -60,7 +60,7 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
         public Version Version { get; }
 
         /// <summary>
-        /// Gets the platform the package was made for (<c>x64</c> or <c>x86</c>), or empty or <c>AnyCPU</c> when it has no native
+        /// Gets the platform the package was made for (<c>x64</c>), or empty or <c>AnyCPU</c> when it has no native
         /// part and works in both. The payload of an extension (the native <c>sni.dll</c> of a database driver) is of one platform.
         /// </summary>
         public string Platform { get; }

@@ -3,7 +3,7 @@
     <TargetFramework>net10.0-windows7.0</TargetFramework>
     <!-- WPF only for IApplicationUIExtension, which hands the host a FrameworkElement. -->
     <UseWPF>true</UseWPF>
-    <Platforms>AnyCPU;x64;x86</Platforms>
+    <Platforms>AnyCPU;x64</Platforms>
     <AssemblyName>RFiDGear.ExtensionSdk</AssemblyName>
     <RootNamespace>RFiDGear.UI.UIExtensions</RootNamespace>
     <!-- The SDK is the extension ABI, versioned on its own: bump the major only for a breaking change, never with

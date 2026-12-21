@@ -5,7 +5,7 @@
     <!-- Plain net10.0 on purpose: no WPF, no windows-only API. The boundary tests pin this. -->
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <Platforms>AnyCPU;x64;x86</Platforms>
+    <Platforms>AnyCPU;x64</Platforms>
     <AssemblyName>RFiDGear.ExtensionLibraries.CardCheck</AssemblyName>
     <RootNamespace>RFiDGear.ExtensionLibraries.CardCheck</RootNamespace>
     <!-- Build output holds only this library; whatever it needs next to it is decided by the payload step, not by
@@ -20,12 +20,11 @@
     <!-- The one driver for the order database (SQL Server, Windows authentication). It is the library's own: the
          host does not carry it, so it is deployed beside the extension. -->
     <PackageReference Include="System.Data.SqlClient" Version="4.8.6" GeneratePathProperty="true" />
-    <!-- The native half of the driver (sni.dll), one package per platform. A build without a runtime identifier does not
-         resolve them from the driver's own dependencies, and the payload step needs the file of exactly one platform, so
-         they are named here; GeneratePathProperty gives the folder of each to SqlDriverPayload.targets. Nothing of them
-         is compiled against or copied by the build itself. Keep the version at the one the driver asks for. -->
+    <!-- The native half of the driver (sni.dll), for x64 (RFiDGear is 64-bit only). A build without a runtime identifier does not
+         resolve it from the driver's own dependencies, so it is named here; GeneratePathProperty gives its folder to
+         SqlDriverPayload.targets. Nothing of it is compiled against or copied by the build itself. Keep the version at the one
+         the driver asks for. -->
     <PackageReference Include="runtime.win-x64.runtime.native.System.Data.SqlClient.sni" Version="4.4.0" GeneratePathProperty="true" ExcludeAssets="runtime;native" PrivateAssets="all" />
-    <PackageReference Include="runtime.win-x86.runtime.native.System.Data.SqlClient.sni" Version="4.4.0" GeneratePathProperty="true" ExcludeAssets="runtime;native" PrivateAssets="all" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="RFiDGear.Tests" />

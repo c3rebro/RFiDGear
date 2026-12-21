@@ -99,8 +99,8 @@ namespace RFiDGear.Tests.ApiSurface
         [Fact]
         public void BridgeAssembly_IsAnyCpu_WhateverPlatformTheInstallersBuildWith()
         {
-            // The installers build the solution with Platform=x64 and Platform=x86, and the SDK would stamp the assembly with
-            // that bitness. A client of the other bitness takes the copy from the install folder and could not load it.
+            // The installers build with Platform=x64, and the SDK would stamp the assembly with that bitness. A client of the other
+            // bitness (a 32-bit tool next to the 64-bit RFiDGear) takes the copy from the install folder and could not load it.
             // The built assembly here is of the platform of the test run, so the project file is what has to be pinned.
             Bridge.ManifestModule.GetPEKind(out var kind, out var machine);
             Assert.Equal(PortableExecutableKinds.ILOnly, kind);

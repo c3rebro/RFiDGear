@@ -31,10 +31,10 @@ namespace RFiDGear.Tests.CardCheck
         /// <summary>Packages the library may reference; a new one is a decision, not an accident.</summary>
         private static readonly string[] AllowedPackages = new[] { "Serilog", "GemBox.Pdf", "System.Data.SqlClient" }.Concat(NativeDriverPackages()).ToArray();
 
-        // The native half of the driver, one package per platform. They are named so that SqlDriverPayload.targets can find the
-        // sni.dll of each; the library neither compiles against them nor lets the build copy them.
+        // The native half of the driver (x64: RFiDGear is 64-bit only). It is named so that SqlDriverPayload.targets can find the
+        // sni.dll; the library neither compiles against it nor lets the build copy it.
         private static string[] NativeDriverPackages() =>
-            new[] { "runtime.win-x64.runtime.native.System.Data.SqlClient.sni", "runtime.win-x86.runtime.native.System.Data.SqlClient.sni" };
+            new[] { "runtime.win-x64.runtime.native.System.Data.SqlClient.sni" };
 
         /// <summary>Packages the host loads itself: the library compiles against them and never ships a copy.</summary>
         private static readonly string[] HostOwnedPackages = { "Serilog", "GemBox.Pdf" };
