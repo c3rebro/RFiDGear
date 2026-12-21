@@ -72,6 +72,24 @@ The two unit tests of the pull requests (`test_nfctag2cardservice` and
 the first one hangs without them. On a real NTAG215 (SCM SCL3711 reader),
 `readNDEF()` returns and `writeNDEF()` keeps page 3.
 
+## The 32-bit half cannot be loaded, with or without this change
+
+The file `runtimes\win10-x86\native\LibLogicalAccessNet.native.dll` (the native
+side of the .NET wrapper) is a **64-bit** file in the original package 3.7.0.2,
+and also in 3.7.0.1 and 3.8.0 on nuget.org. A 32-bit process that uses the
+wrapper stops with a `BadImageFormatException`, so LibLogicalAccess has never
+worked in a 32-bit RFiDGear. This package copies that file unchanged.
+
+The 32-bit `mifareultralightcards.dll` was built and checked like the 64-bit
+one (same imports, exports and runtime dependencies as the shipped file, and
+both unit tests pass as a 32-bit program), but it was never run through the
+wrapper, because nothing can be run through it in 32 bits.
+
+The 64-bit half was run through the wrapper with the shipped libraries on a real
+NTAG215 on an OMNIKEY 5422CL (Microsoft CCID driver): with the original dll
+`readNDEF()` never returns (it uses a whole CPU core), with this one it returns.
+The endless loop was seen on an SCM SCL3711 as well.
+
 ## Making the package again
 
 ```text
