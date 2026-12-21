@@ -115,6 +115,12 @@ namespace RFiDGear.Tests.CardAccess
 
         public bool Throws { get; set; }
 
+        /// <summary>The link gives up with a cancellation (a time limit of its own) instead of answering a write.</summary>
+        public bool CancelsOnWrite { get; set; }
+
+        /// <summary>The link gives up with a cancellation on the read that follows a write.</summary>
+        public bool CancelsOnReadBack { get; set; }
+
         public byte[] Memory => _memory;
 
         public Task<CardLinkAnswer> ReadPagesAsync(int firstPage, int pageCount)
@@ -125,6 +131,11 @@ namespace RFiDGear.Tests.CardAccess
             }
 
             Reads.Add(firstPage);
+            if (CancelsOnReadBack && Writes.Count > 0)
+            {
+                throw new TaskCanceledException("the link gave up");
+            }
+
             if (Silent || (DropReadBack && Writes.Count > 0))
             {
                 return Task.FromResult(CardLinkAnswer.NoAnswer());
@@ -148,6 +159,11 @@ namespace RFiDGear.Tests.CardAccess
             }
 
             Writes.Add((page, Hex.Text(data)));
+            if (CancelsOnWrite)
+            {
+                throw new TaskCanceledException("the link gave up");
+            }
+
             if (Silent)
             {
                 return Task.FromResult(CardLinkAnswer.NoAnswer());

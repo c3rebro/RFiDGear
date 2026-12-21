@@ -219,6 +219,38 @@ namespace RFiDGear.Tests.CardAccess
             }
         }
 
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        public async Task ALinkThatGivesUpWithACancellation_DuringAWriteOrItsReadBack_IsATransportError_NotACancelledCall(bool onWrite, bool onReadBack)
+        {
+            var (session, link, tag) = Open(UltralightVariant.Ntag215);
+            link.CancelsOnWrite = onWrite;
+            link.CancelsOnReadBack = onReadBack;
+            using (session)
+            {
+                var result = await tag.WritePageAsync(4, new byte[] { 1, 2, 3, 4 });
+
+                // The write may or may not have happened: an unknown outcome, never "cancelled" (which would say nothing was sent).
+                Assert.Equal(CardIoStatus.TransportError, result.Status);
+                Assert.Single(link.Writes); // never repeated
+            }
+        }
+
+        [Fact]
+        public async Task ALinkThatGivesUpWithACancellation_DuringARead_IsATransportError()
+        {
+            var (session, link, tag) = Open(UltralightVariant.Ntag215);
+            link.CancelsOnReadBack = true;
+            using (session)
+            {
+                Assert.Equal(CardIoStatus.Ok, (await tag.ReadPagesAsync(4, 1)).Status); // no write yet: the knob is for reads after a write
+                link.Writes.Add((4, "00000000"));
+
+                Assert.Equal(CardIoStatus.TransportError, (await tag.ReadPagesAsync(4, 1)).Status);
+            }
+        }
+
         [Fact]
         public async Task TheLogOfAThrowingLink_HoldsTheTypeOfTheException_AndNothingThatTheCardOrTheReaderSaid()
         {

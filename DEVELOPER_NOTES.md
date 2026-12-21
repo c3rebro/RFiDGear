@@ -252,7 +252,28 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
 - **The trial.** `TryBeginCardOperation` checks `ExecutionBlocked` after the
   slot is taken (the same order as `TryBeginExecution`), so either it sees the
   block or the license gate sees it in progress. A session that is open when
-  the trial ends is not cut off.
+  the trial ends is not cut off, **but only because the window's license gate
+  asks `IsCardWorkInProgress`** (a run or a card operation): its first draft
+  asked `IsExecuting` alone and would have shown the buy-or-close dialog, whose
+  button ends the program, in the middle of a write (a review finding, with a
+  test on the real window). Any new kind of work on a card needs to be in that
+  predicate.
+- **The busy flag.** The quick check reads the chip under the reader gate and
+  then works on the card with only `IsReaderBusy` set; task dialogs and the SAM
+  setup say the same way that they use the reader. The coordinator and the gate
+  cannot see that, so `CardAccessHostImpl` follows the convention of
+  `SamSetupGate`: slot and gate first, then `isReaderBusy() == true` means
+  `Busy`, and a session sets the flag while it is open. A session clears only a
+  flag that it set. In the other direction the quick check first reads the chip
+  through the gate, so it waits for an open session; a command that never
+  touches the gate or the flag is not kept out (the same limit as for a scan).
+  The flag can stay set after an exception in a window command (the quick check
+  leaves it set when it throws): a session then answers `Busy` until another
+  command clears it.
+- **A link that is cancelled gave up.** The links get no token of the caller
+  (it is looked at before anything is sent), so an `OperationCanceledException`
+  that comes out of a link, also from the read-back of a write, ends as
+  `TransportError` (the outcome is unknown), never as a cancelled call.
 
 ## 64-bit only since 2.2.0
 

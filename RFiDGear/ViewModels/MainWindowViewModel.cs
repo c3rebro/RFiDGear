@@ -358,7 +358,9 @@ namespace RFiDGear.ViewModel
                 isOnUiThread: () => owningDispatcher.CheckAccess(),
                 getReaderName: () => CurrentReader,
                 readerGate: _readerGate,
-                autoMode: new AutoModeHostImpl(_autoMode, _coordinator));
+                autoMode: new AutoModeHostImpl(_autoMode, _coordinator),
+                isReaderBusy: () => IsReaderBusy,
+                setReaderBusy: busy => IsReaderBusy = busy);
 
             // The Extensions menu entries were built when MEF composed this view model, before the host existed, and
             // stay disabled until now.
@@ -3069,7 +3071,7 @@ namespace RFiDGear.ViewModel
             _licenseGate = new LicenseGate(
                 licenseService,
                 new DelegateLicenseEnforcement(
-                    isRunInProgress: () => _coordinator.IsExecuting,
+                    isRunInProgress: () => _coordinator.IsCardWorkInProgress,
                     setNewRunsBlocked: blocked => _coordinator.ExecutionBlocked = blocked,
                     stopAutomaticMode: () => _autoMode.Stop(AutoModeStopReason.RunAborted),
                     showTrialEnded: () => ShowLicenseDialog(trialHasEnded: true)));

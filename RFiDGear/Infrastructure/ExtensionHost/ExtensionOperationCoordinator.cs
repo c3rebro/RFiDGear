@@ -184,6 +184,21 @@ namespace RFiDGear.Infrastructure.ExtensionHost
         public bool IsCardOperationInProgress => Volatile.Read(ref _state) == CardOperation;
 
         /// <summary>
+        /// <c>true</c> when work on a card is in progress that must not be interrupted: a task execution or a card operation. The
+        /// license gate asks this before it shows the dialog of an ended trial, whose button closes the program: a run is one attempt
+        /// per card operation, and so is a write of an extension. It is one read of the state, so it never sees a mixture of the two.
+        /// </summary>
+        public bool IsCardWorkInProgress
+        {
+            get
+            {
+                var state = Volatile.Read(ref _state);
+
+                return state == Executing || state == CardOperation;
+            }
+        }
+
+        /// <summary>
         /// Unconditionally returns to idle, as the <c>End*</c> methods always have, and announces the change
         /// only when the state it replaced was <c>Executing</c>. Releasing while idle, loading, mutating or scanning
         /// changes nothing a subscriber can observe.

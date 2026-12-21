@@ -763,9 +763,10 @@ test passes the policy to the constructor of `MainWindowViewModel` or sets
   counts as licensed), **keeps what it learned** (a failed read or an answer of
   "unknown" never replaces a known license, and the next try is after 15
   minutes), **never interrupts a run** (the dialog of an ended trial waits
-  until no run is in progress) and **goes by the newest answer** (every read
-  has a number that a pushed license also bumps; an overtaken read is dropped,
-  and the timer starts no second one). When the trial has ended it sets
+  until no run or card session of an extension is in progress) and **goes by
+  the newest answer** (every read has a number that a pushed license also
+  bumps; an overtaken read is dropped, and the timer starts no second one).
+  When the trial has ended it sets
   `ExtensionOperationCoordinator.ExecutionBlocked` (checked after the slot is
   taken, so no run slips in behind the dialog), stops automatic mode with
   `AutoModeStopReason.RunAborted` (a new value would change the frozen API
@@ -1040,7 +1041,13 @@ allowlist is structural (`Infrastructure/ExtensionHost/CardTagSessions.cs`).
   `ExtensionOperationCoordinator` second, which checks `ExecutionBlocked`
   after the slot is taken, so a Store trial that has ended answers `Blocked`
   like a run. Both go back once when the session is disposed; a frame that is
-  on the wire finishes first, and calls never overlap.
+  on the wire finishes first, and calls never overlap. The quick check and
+  similar commands of the window use the reader without the gate and say so
+  only with `IsReaderBusy`: a session is refused while it is set and sets it
+  while it is open (as the SAM setup does). **The license gate counts a card
+  operation as work that must not be interrupted** (`IsCardWorkInProgress`),
+  so the dialog of an ended trial, whose button closes the program, waits for
+  a session as it waits for a run.
 - **One attempt:** a call sends at most one frame (a Type 2 write adds one
   read-back) and never repeats it. `CardIoResult` says what happened
   (`CardStatus` with the status word, `TransportError`, or a refusal that sent

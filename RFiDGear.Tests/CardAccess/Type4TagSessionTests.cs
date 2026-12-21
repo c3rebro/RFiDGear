@@ -288,6 +288,27 @@ namespace RFiDGear.Tests.CardAccess
         }
 
         [Fact]
+        public async Task ALinkThatGivesUpWithACancellation_IsATransportError_NotACancelledCall()
+        {
+            // The link has no token of the caller: a cancellation that comes out of it (a time limit of its own) says that the
+            // frame may have gone out and nothing is known, which is what a transport error says. A cancelled call would say that
+            // nothing happened.
+            var link = new ScriptedType4Link(frame => Hex.Text(frame).StartsWith("00D6", StringComparison.Ordinal)
+                ? throw new TaskCanceledException("the link gave up")
+                : new byte[] { 0x90, 0x00 });
+            var (session, _, tag) = Open(link);
+            using (session)
+            {
+                await Prepared(tag);
+
+                var written = await tag.UpdateBinaryAsync(0, new byte[] { 1, 2 });
+
+                Assert.Equal(CardIoStatus.TransportError, written.Status);
+                Assert.Single(link.Sent, frame => frame.StartsWith("00D6", StringComparison.Ordinal)); // sent once, never repeated
+            }
+        }
+
+        [Fact]
         public async Task TheLogOfAThrowingLink_HoldsTheTypeOfTheException_AndNothingThatTheCardOrTheReaderSaid()
         {
             using var logs = CapturedLogs.Install();

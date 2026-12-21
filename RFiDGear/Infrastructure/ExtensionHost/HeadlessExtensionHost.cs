@@ -132,6 +132,15 @@ namespace RFiDGear.Infrastructure.ExtensionHost
         /// as processing the card on the reader, and one that ends in a fault, a timeout or a cancellation stops a mode
         /// that is on.
         /// </param>
+        /// <param name="isReaderBusy">
+        /// Optional. Tells whether the main window says that the reader is in use. Some commands of the window (the quick check, a
+        /// read, a task dialog) work on the reader without the coordinator and without the gate for most of the time and say so only
+        /// with this flag; a session of <see cref="CardAccess"/> is refused as busy while it is <c>true</c>.
+        /// </param>
+        /// <param name="setReaderBusy">
+        /// Optional. Tells the main window that the reader is in use (<c>true</c>) while a session is open and that it is free again
+        /// (<c>false</c>) when the session ends; only a flag that the session set is cleared.
+        /// </param>
         public HeadlessExtensionHost(
             DatabaseReaderWriter dbRW,
             ITaskExecutionService execService,
@@ -144,7 +153,9 @@ namespace RFiDGear.Infrastructure.ExtensionHost
             Func<bool>? isOnUiThread = null,
             Func<string?>? getReaderName = null,
             ReaderAccessGate? readerGate = null,
-            IAutoModeHost? autoMode = null)
+            IAutoModeHost? autoMode = null,
+            Func<bool?>? isReaderBusy = null,
+            Action<bool?>? setReaderBusy = null)
         {
             _project = new ProjectHostImpl(
                 dbRW ?? throw new ArgumentNullException(nameof(dbRW)),
@@ -163,7 +174,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
             _reader = getReaderName != null
                 ? new ReaderHostImpl(getReaderName, coordinator, readerGate)
                 : new ReaderHostImpl(readerName ?? string.Empty, coordinator, readerGate);
-            _cardAccess = new CardAccessHostImpl(coordinator, readerGate);
+            _cardAccess = new CardAccessHostImpl(coordinator, readerGate, provider: null, isReaderBusy, setReaderBusy);
             _autoMode = autoMode ?? new NullAutoModeHost();
             _appContext = getConfiguredLanguage != null
                 ? new AppContextImpl(getConfiguredLanguage)

@@ -25,16 +25,34 @@ namespace RFiDGear.Infrastructure.ExtensionHost
 
         private readonly ExtensionOperationCoordinator? _coordinator;
         private readonly ReaderAccessGate? _gate;
+        private readonly Func<bool?>? _isReaderBusy;
+        private readonly Action<bool?>? _setReaderBusy;
         private ICardLinkProvider _provider;
 
         /// <param name="coordinator">Keeps a session apart from loads, runs, project edits and scans; none when omitted.</param>
         /// <param name="gate">Keeps a session apart from the reads of the main window and from scans; none when omitted.</param>
         /// <param name="provider">The reader behind the sessions; none (every request answers that the reader cannot) when omitted.</param>
-        public CardAccessHostImpl(ExtensionOperationCoordinator? coordinator = null, ReaderAccessGate? gate = null, ICardLinkProvider? provider = null)
+        /// <param name="isReaderBusy">
+        /// Whether the main window says that the reader is in use. Some commands of the window (the quick check, a read, a task
+        /// dialog) work on the reader without the coordinator and without the gate for most of the time and say so only with this flag
+        /// (the SAM setup asks the same question); a session is refused as busy while it is <c>true</c>. None when omitted.
+        /// </param>
+        /// <param name="setReaderBusy">
+        /// Tells the main window that the reader is in use while a session is open, and that it is free again when it ends. None when
+        /// omitted.
+        /// </param>
+        public CardAccessHostImpl(
+            ExtensionOperationCoordinator? coordinator = null,
+            ReaderAccessGate? gate = null,
+            ICardLinkProvider? provider = null,
+            Func<bool?>? isReaderBusy = null,
+            Action<bool?>? setReaderBusy = null)
         {
             _coordinator = coordinator;
             _gate = gate;
             _provider = provider ?? NullCardLinkProvider.Instance;
+            _isReaderBusy = isReaderBusy;
+            _setReaderBusy = setReaderBusy;
         }
 
         /// <summary>
@@ -55,6 +73,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
 
             var gateTaken = false;
             var slotTaken = false;
+            var flagSet = false;
             try
             {
                 // The gate first, as a scan does: a request that finds the reader taken never touches the coordinator, and so
@@ -80,23 +99,38 @@ namespace RFiDGear.Infrastructure.ExtensionHost
                     slotTaken = true;
                 }
 
+                // Asked after the slot and the gate are ours, as the SAM setup does, so that nothing starts between the question and
+                // the first use. A command of the window that uses the reader without either (the quick check) says so with this flag.
+                if (_isReaderBusy != null && _isReaderBusy() == true)
+                {
+                    return new CardSessionOpenResult(CardSessionOpenStatus.Busy);
+                }
+
+                if (_setReaderBusy != null)
+                {
+                    _setReaderBusy(true);
+                    flagSet = true;
+                }
+
                 // Copies, because the flags below are cleared once the session owns the gate and the slot: the callback must still
                 // know what to give back when the session is disposed.
                 var heldGate = gateTaken;
                 var heldSlot = slotTaken;
-                var opened = await OpenLinkAsync(expected, ct, () => Release(heldGate, heldSlot)).ConfigureAwait(false);
+                var heldFlag = flagSet;
+                var opened = await OpenLinkAsync(expected, ct, () => Release(heldGate, heldSlot, heldFlag)).ConfigureAwait(false);
                 if (opened.IsOpened)
                 {
-                    // The session owns the gate and the slot now and gives them back when it is disposed.
+                    // The session owns the gate, the slot and the flag now and gives them back when it is disposed.
                     gateTaken = false;
                     slotTaken = false;
+                    flagSet = false;
                 }
 
                 return opened;
             }
             finally
             {
-                Release(gateTaken, slotTaken);
+                Release(gateTaken, slotTaken, flagSet);
             }
         }
 
@@ -178,16 +212,41 @@ namespace RFiDGear.Infrastructure.ExtensionHost
             };
         }
 
-        private void Release(bool gateTaken, bool slotTaken)
+        // Whatever the notification of the window does, the slot and the gate are given back, and Dispose of a session never throws
+        // because of it. Only a flag that this host set is cleared: when the window said that it uses the reader, that flag is the
+        // window's, and a session that was refused must not tell it that the reader is free.
+        private void Release(bool gateTaken, bool slotTaken, bool flagSet)
         {
-            if (slotTaken)
+            try
             {
-                _coordinator!.EndCardOperation();
+                if (flagSet)
+                {
+                    try
+                    {
+                        _setReaderBusy!(false);
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.Warning("The busy notification of the window threw. {ExceptionType}", ex.GetType().Name);
+                    }
+                }
             }
-
-            if (gateTaken)
+            finally
             {
-                _gate!.Exit();
+                try
+                {
+                    if (slotTaken)
+                    {
+                        _coordinator!.EndCardOperation();
+                    }
+                }
+                finally
+                {
+                    if (gateTaken)
+                    {
+                        _gate!.Exit();
+                    }
+                }
             }
         }
 

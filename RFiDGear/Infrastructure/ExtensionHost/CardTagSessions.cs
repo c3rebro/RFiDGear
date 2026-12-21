@@ -271,8 +271,11 @@ namespace RFiDGear.Infrastructure.ExtensionHost
             {
                 answer = await _link.TransceiveAsync(frame).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex)
             {
+                // Every exception of a link, a cancellation too: the link gets no token of the caller (the caller's token is looked at
+                // before anything is sent), so a cancellation that comes out of it is a link that gave up, for example on a time limit
+                // of its own, after the frame may have gone out. It must end as an unknown outcome and not as a cancelled call.
                 // The type of the exception is all the log may hold of it (a link may carry card data in its text).
                 Serilog.Log.ForContext<Type4TagSessionImpl>().Warning("A Type 4 link threw. {ExceptionType}", ex.GetType().Name);
                 return new CardIoResult(CardIoStatus.TransportError);
@@ -413,8 +416,10 @@ namespace RFiDGear.Infrastructure.ExtensionHost
             {
                 return await call().ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex)
             {
+                // As for Type 4: a cancellation that comes out of a link, also during the read-back of a write, is a failure of the
+                // link with an unknown outcome, never a cancelled call.
                 Serilog.Log.ForContext<Type2TagSessionImpl>().Warning("A Type 2 link threw. {ExceptionType}", ex.GetType().Name);
                 return CardLinkAnswer.NoAnswer();
             }

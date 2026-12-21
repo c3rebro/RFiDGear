@@ -18,13 +18,17 @@ namespace RFiDGear.Contracts
     /// </para>
     /// <para>
     /// <strong>Exclusive and one attempt:</strong> a session holds the reader for as long as it lives. While one is open, a
-    /// reader scan, a run, a project load or edit and the reads of the main window are refused as busy (and a session is refused
-    /// while any of those is under way). Every call sends at most one frame (a Type 2 write also reads the page back once) and
-    /// never repeats it: what to do after a failure is the caller's decision.
+    /// reader scan, a run, a project load or edit, another session and the reads of the main window that use the reader gate (the
+    /// Read button, the polls of automatic mode) are refused as busy, and a session is refused while any of those is under way.
+    /// The main window also says when it uses the reader without that gate (a quick check, a task dialog, the SAM setup): a session
+    /// is refused as busy while it says so, and says so itself while it is open. A command of the window that does not use that
+    /// flag is not detected: do not open a session while the user works with a card there. Every call sends at most one frame (a
+    /// Type 2 write also reads the page back once) and never repeats it: what to do after a failure is the caller's decision.
     /// </para>
     /// <para>
     /// <strong>Trial of the Store edition:</strong> when the trial has ended, no session is given (<see cref="CardSessionOpenStatus.Blocked"/>),
-    /// exactly like a run is refused. A session that is open when the trial ends is not cut off.
+    /// exactly like a run is refused. A session that is open when the trial ends is not cut off: the dialog of the ended trial,
+    /// whose button closes the program, waits until the session is over, as it waits for a run.
     /// </para>
     /// </summary>
     public interface ICardAccessHost

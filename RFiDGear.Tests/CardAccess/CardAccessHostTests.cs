@@ -21,7 +21,7 @@ namespace RFiDGear.Tests.CardAccess
 
         private sealed class Rig
         {
-            public Rig(Func<TestCardLink>? makeLink = null)
+            public Rig(Func<TestCardLink>? makeLink = null, Func<bool?>? isReaderBusy = null, Action<bool?>? setReaderBusy = null)
             {
                 Coordinator = new ExtensionOperationCoordinator();
                 Gate = new ReaderAccessGate();
@@ -33,7 +33,7 @@ namespace RFiDGear.Tests.CardAccess
 
                     return Task.FromResult(new CardLinkOpenResult(CardSessionOpenStatus.Opened, link));
                 });
-                Host = new CardAccessHostImpl(Coordinator, Gate, Provider);
+                Host = new CardAccessHostImpl(Coordinator, Gate, Provider, isReaderBusy, setReaderBusy);
             }
 
             public ExtensionOperationCoordinator Coordinator { get; }
@@ -144,6 +144,106 @@ namespace RFiDGear.Tests.CardAccess
             Assert.Equal(CardSessionOpenStatus.Busy, result.Status);
             Assert.True(rig.Coordinator.IsIdle);
             Assert.Equal(0, rig.Provider.Calls);
+        }
+
+        [Fact]
+        public async Task WhileTheWindowSaysTheReaderIsInUse_ASessionIsBusy_AndTheFlagOfTheWindowIsLeftAlone()
+        {
+            // The quick check works on the reader with neither the gate nor the coordinator and says so only with this flag.
+            var calls = new System.Collections.Generic.List<bool?>();
+            var rig = new Rig(isReaderBusy: () => true, setReaderBusy: calls.Add);
+
+            var result = await rig.Host.OpenSessionAsync();
+
+            Assert.Equal(CardSessionOpenStatus.Busy, result.Status);
+            Assert.Equal(0, rig.Provider.Calls);
+            Assert.Empty(calls); // the flag is the window's: a refused session must not tell it that the reader is free
+            rig.AssertEverythingIsFree();
+        }
+
+        [Fact]
+        public async Task ASessionSaysThatTheReaderIsInUse_AndThatItIsFreeAgainWhenItEnds()
+        {
+            var calls = new System.Collections.Generic.List<bool?>();
+            var rig = new Rig(isReaderBusy: () => false, setReaderBusy: calls.Add);
+
+            var session = (await rig.Host.OpenSessionAsync()).Session!;
+            Assert.Equal(new bool?[] { true }, calls);
+
+            session.Dispose();
+            session.Dispose();
+
+            Assert.Equal(new bool?[] { true, false }, calls);
+            rig.AssertEverythingIsFree();
+        }
+
+        [Theory]
+        [InlineData(CardSessionOpenStatus.NoCard)]
+        [InlineData(CardSessionOpenStatus.Failed)]
+        public async Task ASessionThatIsNotOpened_ClearsTheFlagItSet(CardSessionOpenStatus status)
+        {
+            var calls = new System.Collections.Generic.List<bool?>();
+            var rig = new Rig();
+            var host = new CardAccessHostImpl(rig.Coordinator, rig.Gate, new ScriptedCardLinkProvider(_ => Task.FromResult(new CardLinkOpenResult(status))), () => false, calls.Add);
+
+            Assert.Equal(status, (await host.OpenSessionAsync()).Status);
+
+            Assert.Equal(new bool?[] { true, false }, calls);
+            rig.AssertEverythingIsFree();
+        }
+
+        [Fact]
+        public async Task AFlagCallbackThatThrowsOnTheWayOut_NeitherStrandsTheReader_NorMakesDisposeThrow()
+        {
+            var rig = new Rig(setReaderBusy: busy => { if (busy == false) { throw new InvalidOperationException("window is closing"); } });
+            var session = (await rig.Host.OpenSessionAsync()).Session!;
+
+            var thrown = Record.Exception(session.Dispose);
+
+            Assert.Null(thrown);
+            rig.AssertEverythingIsFree();
+        }
+
+        [Fact]
+        public async Task AFlagCallbackThatThrowsOnTheWayIn_GivesBackTheReader_AndTheExceptionIsTheCallers()
+        {
+            var rig = new Rig(setReaderBusy: busy => throw new InvalidOperationException("window is closing"));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Host.OpenSessionAsync());
+
+            Assert.Equal(0, rig.Provider.Calls);
+            rig.AssertEverythingIsFree();
+        }
+
+        [Fact]
+        public void TheCoordinator_CountsARunAndACardOperationAsWorkThatMustNotBeInterrupted_AndNothingElse()
+        {
+            var coordinator = new ExtensionOperationCoordinator();
+            Assert.False(coordinator.IsCardWorkInProgress);
+
+            Assert.True(coordinator.TryBeginExecution());
+            Assert.True(coordinator.IsCardWorkInProgress);
+            coordinator.EndExecution();
+
+            Assert.True(coordinator.TryBeginCardOperation());
+            Assert.True(coordinator.IsCardWorkInProgress);
+            coordinator.EndCardOperation();
+
+            (Func<bool> Begin, Action End)[] others =
+            {
+                (coordinator.TryBeginLoad, coordinator.EndLoad),
+                (coordinator.TryBeginProjectOperation, coordinator.EndProjectOperation),
+                (coordinator.TryBeginScan, coordinator.EndScan),
+            };
+
+            foreach (var (begin, end) in others)
+            {
+                Assert.True(begin());
+                Assert.False(coordinator.IsCardWorkInProgress);
+                end();
+            }
+
+            Assert.False(coordinator.IsCardWorkInProgress);
         }
 
         [Fact]

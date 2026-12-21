@@ -72,7 +72,8 @@ namespace RFiDGear.Infrastructure.ExtensionHost
     {
         /// <summary>
         /// Sends one command APDU and returns the answer, status word included. One attempt: it is never repeated, and it is not
-        /// cancelled once it is on the wire.
+        /// cancelled once it is on the wire. It gets no token of the caller; an exception, a cancellation included, ends as a
+        /// failed call whose outcome is not known.
         /// </summary>
         /// <param name="command">The command APDU.</param>
         /// <returns>The answer (data and the two status bytes), or <c>null</c> when the card did not answer or the reader failed.</returns>
