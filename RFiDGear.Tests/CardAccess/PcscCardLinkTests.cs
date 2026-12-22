@@ -447,26 +447,26 @@ namespace RFiDGear.Tests.CardAccess
         }
 
         [Fact]
-        public async Task TheTransportIsNotCalledOnTheThreadOfTheCaller()
+        public async Task ACallThatTheNativeLibraryBlocks_DoesNotBlockTheCaller()
         {
-            // The native call blocks up to its time limit: it must not block a window that awaits the session.
-            var caller = Environment.CurrentManagedThreadId;
-            var seen = new List<int>();
+            // The native call blocks up to its time limit: it must not block a window that awaits the session. A transport that is held
+            // would hold the caller too if the call ran on its thread.
+            using var held = new ManualResetEventSlim();
             var reader = new PcscLinkReader(card: _ =>
             {
-                seen.Add(Environment.CurrentManagedThreadId);
+                held.Wait(TimeSpan.FromSeconds(10));
 
                 return new byte[] { 0x90, 0x00 };
             });
             var (host, _, _) = HostFor(reader);
             using var session = (await host.OpenSessionAsync()).Session!;
 
-            await session.Type4!.SelectNdefApplicationAsync();
+            var pending = session.Type4!.SelectNdefApplicationAsync();
 
-            Assert.Single(seen);
-            Assert.NotEqual(caller, seen[0]);
+            Assert.False(pending.IsCompleted); // it returned while the transport is held
+            held.Set();
+            Assert.True((await pending.WaitAsync(TimeSpan.FromSeconds(10))).IsOk);
         }
-
         [Fact]
         public async Task ThePcscLinkFrameGoesOutUnchanged_AndAnEmptyAnswerIsATransportError()
         {
