@@ -62,11 +62,15 @@ namespace RFiDGear.Services
                 throw new ArgumentNullException(nameof(taskTimeout));
             }
 
+            // The kinds of task that extensions add are found once, on this thread, before the dialogs that edit them.
+            var extensionTasks = ExtensionTaskRegistry.FromApplicationExtensions();
+
             var taskDialogFactory = new TaskDialogFactory(
                 notifyChipTasksChanged,
                 activateMainWindow,
                 updateReaderBusy,
-                taskListEdit);
+                taskListEdit,
+                extensionTasks);
 
             var triggerReadChipAdapter = new DispatcherTimerAdapter(triggerReadChip);
             var taskTimeoutAdapter = new DispatcherTimerAdapter(taskTimeout);
@@ -74,9 +78,6 @@ namespace RFiDGear.Services
             // a task dialog) asks them with the default context, and a person is there to be asked.
             var secureKeys = SecureKeyRegistry.FromApplicationExtensions();
             KeyResolutionScope.SetDefault(new KeyResolutionContext(secureKeys, null, string.Empty, null, interactive: true));
-
-            // The kinds of task that extensions add are found once as well, on the same thread.
-            var extensionTasks = ExtensionTaskRegistry.FromApplicationExtensions();
 
             var taskExecutionService = new TaskExecutionService(new ReaderDeviceProvider(), triggerReadChipAdapter, taskTimeoutAdapter, null, secureKeys, extensionTasks);
 

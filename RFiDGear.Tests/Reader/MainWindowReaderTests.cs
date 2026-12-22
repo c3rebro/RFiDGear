@@ -39,7 +39,7 @@ namespace RFiDGear.Tests.Reader
             await task;
         }
 
-        private static async Task WithViewModel(Func<MainWindowViewModel, ScriptedReadProvider, ExtensionOperationCoordinator, Task> test)
+        private static async Task WithViewModel(Func<MainWindowViewModel, ScriptedReadProvider, ExtensionOperationCoordinator, Task> test, RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry? extensionTasks = null)
         {
             await StaTestRunner.RunOnStaThreadAsync(async () =>
             {
@@ -47,7 +47,7 @@ namespace RFiDGear.Tests.Reader
                 Directory.CreateDirectory(tempRoot);
                 try
                 {
-                    var viewModel = await MainWindowViewModelTests.CreateInitializedViewModelAsync(tempRoot);
+                    var viewModel = await MainWindowViewModelTests.CreateInitializedViewModelAsync(tempRoot, extensionTasks: extensionTasks);
                     var provider = new ScriptedReadProvider();
                     var coordinator = (ExtensionOperationCoordinator)typeof(MainWindowViewModel).GetField("_coordinator", Private)!.GetValue(viewModel)!;
                     using (ReaderDeviceScope.Use(provider))
@@ -452,6 +452,163 @@ namespace RFiDGear.Tests.Reader
             });
         }
 
+        // ---- Tasks that extensions add ----
+
+        private static RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry TwoKinds() =>
+            RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry.Create(new[]
+            {
+                RFiDGear.Tests.ExtensionTasks.ExtensionTaskRegistryTests.Export("b.write", new RFiDGear.Tests.ExtensionTasks.ExtensionTaskRegistryTests.ScriptedTask { DefaultPayload = () => "<write/>" }, "Write"),
+                RFiDGear.Tests.ExtensionTasks.ExtensionTaskRegistryTests.Export("a.read", new RFiDGear.Tests.ExtensionTasks.ExtensionTaskRegistryTests.ScriptedTask { DefaultPayload = () => "<read/>" }, "Read")
+            });
+
+        [Fact]
+        public async Task TheWindow_OffersTheKindsOfExtensionTasks_ByName_AndNoMenuWithoutAny()
+        {
+            await WithViewModel(
+                (viewModel, _, _) =>
+                {
+                    Assert.Equal(new[] { "a.read", "b.write" }, viewModel.ExtensionTaskKinds.Select(kind => kind.Id));
+                    Assert.Equal(new[] { "Read", "Write" }, viewModel.ExtensionTaskKinds.Select(kind => kind.DisplayName));
+                    Assert.True(viewModel.HasExtensionTaskKinds);
+
+                    return Task.CompletedTask;
+                },
+                TwoKinds());
+
+            await WithViewModel((viewModel, _, _) =>
+            {
+                Assert.Empty(viewModel.ExtensionTaskKinds);
+                Assert.False(viewModel.HasExtensionTaskKinds);
+
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public async Task TheCommandOfAKind_OpensTheDialogOfANewTask_WithTheSettingsThatTheKindMakes()
+        {
+            await WithViewModel(
+                async (viewModel, _, _) =>
+                {
+                    var before = viewModel.Dialogs.Count;
+
+                    await viewModel.CreateExtensionTaskCommand.ExecuteAsync("b.write");
+
+                    Assert.Equal(before + 1, viewModel.Dialogs.Count);
+                    var dialog = Assert.IsType<ExtensionTaskDialogViewModel>(viewModel.Dialogs[^1]);
+                    Assert.Null(dialog.Original);
+                    Assert.Equal("b.write", dialog.Draft.KindId);
+                    Assert.Equal("<write/>", dialog.Draft.Payload);
+                    Assert.Equal("Write", dialog.KindDisplayName);
+                    Assert.Empty(viewModel.ChipTasks.TaskCollection);
+                },
+                TwoKinds());
+        }
+
+        [Theory]
+        [InlineData("not.installed")]
+        [InlineData("")]
+        [InlineData(null)]
+        public async Task TheCommandOfAKindThatIsNotThere_OpensNothing(string? kindId)
+        {
+            await WithViewModel(
+                async (viewModel, _, _) =>
+                {
+                    var before = viewModel.Dialogs.Count;
+
+                    await viewModel.CreateExtensionTaskCommand.ExecuteAsync(kindId!);
+
+                    Assert.Equal(before, viewModel.Dialogs.Count);
+                },
+                TwoKinds());
+        }
+
+        [Fact]
+        public async Task ConfirmingTheDialogOfANewTask_AddsTheTaskToTheProject_AndTheListIsTold()
+        {
+            await WithViewModel(
+                async (viewModel, _, coordinator) =>
+                {
+                    var refreshed = false;
+                    viewModel.PropertyChanged += (_, e) => refreshed |= e.PropertyName == nameof(MainWindowViewModel.ChipTasks);
+                    await viewModel.CreateExtensionTaskCommand.ExecuteAsync("a.read");
+                    var dialog = Assert.IsType<ExtensionTaskDialogViewModel>(viewModel.Dialogs[^1]);
+                    dialog.Draft.SelectedTaskDescription = "reads the tag";
+
+                    await dialog.OKCommand.ExecuteAsync(null);
+
+                    var task = Assert.IsType<ExtensionTaskViewModel>(Assert.Single(viewModel.ChipTasks.TaskCollection));
+                    Assert.Equal("a.read", task.KindId);
+                    Assert.Equal("<read/>", task.Payload);
+                    Assert.Equal("reads the tag", task.SelectedTaskDescription);
+                    Assert.Equal("0", task.CurrentTaskIndex);
+                    Assert.True(refreshed);
+                    Assert.True(coordinator.TryBeginProjectOperation());   // the edit slot was given back
+                    coordinator.EndProjectOperation();
+                },
+                TwoKinds());
+        }
+
+        [Fact]
+        public async Task ConfirmingTheDialogWhileARunIsInProgress_ChangesNothing_AndTellsTheUser()
+        {
+            await WithViewModel(
+                async (viewModel, _, coordinator) =>
+                {
+                    await viewModel.CreateExtensionTaskCommand.ExecuteAsync("a.read");
+                    var dialog = Assert.IsType<ExtensionTaskDialogViewModel>(viewModel.Dialogs[^1]);
+                    var dialogsBefore = viewModel.Dialogs.Count;
+                    Assert.True(coordinator.TryBeginExecution());
+
+                    await dialog.OKCommand.ExecuteAsync(null);
+
+                    Assert.Empty(viewModel.ChipTasks.TaskCollection);
+                    Assert.Equal(dialogsBefore + 1, viewModel.Dialogs.Count);   // the user is told that the list is busy
+                    coordinator.EndExecution();
+                },
+                TwoKinds());
+        }
+
+        [Fact]
+        public async Task ChangingASelectedTaskOfAnExtension_OpensTheDialogOfThatTask()
+        {
+            await WithViewModel(
+                async (viewModel, _, _) =>
+                {
+                    var task = new ExtensionTaskViewModel { KindId = "a.read", Payload = "<kept/>", CurrentTaskIndex = "4" };
+                    viewModel.ChipTasks.TaskCollection.Add(task);
+                    viewModel.SelectedSetupViewModel = task;
+                    var before = viewModel.Dialogs.Count;
+
+                    await viewModel.GetAddEditCommand.ExecuteAsync(null);
+
+                    Assert.Equal(before + 1, viewModel.Dialogs.Count);
+                    var dialog = Assert.IsType<ExtensionTaskDialogViewModel>(viewModel.Dialogs[^1]);
+                    Assert.Same(task, dialog.Original);
+                    Assert.Equal("<kept/>", dialog.Draft.Payload);
+                    Assert.Equal("4", dialog.Draft.CurrentTaskIndex);
+                },
+                TwoKinds());
+        }
+
+        [Fact]
+        public async Task ChangingASelectedTaskOfAKindThatIsNotInstalled_OpensTheDialogToo_WithTheSettingsAsText()
+        {
+            await WithViewModel((viewModel, _, _) =>
+            {
+                var task = new ExtensionTaskViewModel { KindId = "only.on.another.pc", Payload = "{\"x\":1}", CurrentTaskIndex = "0" };
+                viewModel.ChipTasks.TaskCollection.Add(task);
+                viewModel.SelectedSetupViewModel = task;
+
+                viewModel.GetAddEditCommand.Execute(null);
+
+                var dialog = Assert.IsType<ExtensionTaskDialogViewModel>(viewModel.Dialogs[^1]);
+                Assert.True(dialog.IsKindMissing);
+                Assert.Equal("{\"x\":1}", dialog.PayloadText);
+
+                return Task.CompletedTask;
+            });
+        }
         [Fact]
         public async Task DeletingASelectionThatIsNotInTheTaskList_IsNotReportedAsRemoved()
         {

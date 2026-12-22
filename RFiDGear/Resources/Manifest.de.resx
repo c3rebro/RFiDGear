@@ -494,6 +494,30 @@ Ein zum Lesertyp passender RFID Chip muss sich in Leserreichweite befinden.</val
   <data name="menuItemAddEditMifareClassicTaskHeader" xml:space="preserve">
     <value>Mifare _Classic Aufgabe hinzufügen/bearbeiten</value>
   </data>
+  <data name="menuItemCreateExtensionTaskHeader" xml:space="preserve">
+    <value>_Erweiterungs-Aufgaben</value>
+  </data>
+  <data name="windowCaptionAddEditExtensionTask" xml:space="preserve">
+    <value>Erweiterungs-Aufgabe hinzuf&#252;gen / bearbeiten</value>
+  </data>
+  <data name="labelContentExtensionTaskKind" xml:space="preserve">
+    <value>Art der Aufgabe:</value>
+  </data>
+  <data name="groupBoxHeaderExtensionTaskSettings" xml:space="preserve">
+    <value>Einstellungen der Aufgabe</value>
+  </data>
+  <data name="labelContentExtensionTaskMissing" xml:space="preserve">
+    <value>Die Erweiterung, die diese Art von Aufgabe hinzuf&#252;gt, ist auf diesem PC nicht installiert. Die Einstellungen werden unver&#228;ndert angezeigt und behalten, und die Aufgabe l&#228;uft nicht (sie endet mit Protokolleinschr&#228;nkung).</value>
+  </data>
+  <data name="textBoxStatusExtensionTaskPayloadInvalid" xml:space="preserve">
+    <value>Die Einstellungen k&#246;nnen nicht in einem Projekt gespeichert werden: Sie enthalten ein Zeichen, das XML nicht erlaubt, oder sind zu lang.</value>
+  </data>
+  <data name="textBoxStatusExtensionTaskEditorFailed" xml:space="preserve">
+    <value>Der Editor der Aufgabe ist fehlgeschlagen; die Einstellungen wurden nicht ge&#228;ndert.</value>
+  </data>
+  <data name="textBoxStatusExtensionTaskSettingsInvalid" xml:space="preserve">
+    <value>Die Einstellungen der Aufgabe k&#246;nnen nicht verwendet werden.</value>
+  </data>
   <data name="menuItemAddEditMifareDesfireTaskHeader" xml:space="preserve">
     <value>Mifare _Desfire Aufgabe hinzufügen/bearbeiten</value>
   </data>

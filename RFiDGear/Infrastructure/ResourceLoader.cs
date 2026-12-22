@@ -100,6 +100,9 @@ namespace RFiDGear.Infrastructure
     public sealed class ResourceLoader : IValueConverter, IDisposable
     {
         private static readonly ILogger logger = Log.ForContext<ResourceLoader>();
+
+        /// <summary>The start of the name of the kind of a task that an extension adds (<c>ext:</c> and the kind id).</summary>
+        private const string ExtensionTaskKindPrefix = "ext:";
         private readonly ResourceManager resManager;
 
         /// <summary>
@@ -140,6 +143,11 @@ namespace RFiDGear.Infrastructure
                 {
                     var t = string.Format("ENUM.{0}.{1}", value.GetType().Name, Enum.GetName(value.GetType(), value));
                     return GetResource(string.Format("ENUM.{0}.{1}", value.GetType().Name, Enum.GetName(value.GetType(), value)));
+                }
+                else if (value is string kind && kind.StartsWith(ExtensionTaskKindPrefix, StringComparison.Ordinal))
+                {
+                    // The kind of a task that an extension adds has no resource of ours: the list shows its id.
+                    return kind.Substring(ExtensionTaskKindPrefix.Length);
                 }
                 else if (value is string)
                 {

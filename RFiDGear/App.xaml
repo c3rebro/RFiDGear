@@ -25,6 +25,7 @@
 
             <mainview:CommonTaskView x:Key="{x:Type taskvm:CommonTaskViewModel}" x:Shared="False" />
             <mainview:GenericChipTaskView x:Key="{x:Type taskvm:GenericChipTaskViewModel}" x:Shared="False" />
+            <mainview:ExtensionTaskView x:Key="{x:Type taskvm:ExtensionTaskDialogViewModel}" x:Shared="False" />
             <mainview:MifareClassicSetupView x:Key="{x:Type taskvm:MifareClassicSetupViewModel}" x:Shared="False" />
             <mainview:MifareDesfireSetupView x:Key="{x:Type taskvm:MifareDesfireSetupViewModel}" x:Shared="False" />
             <mainview:MifareUltralightSetupView x:Key="{x:Type taskvm:MifareUltralightSetupViewModel}" x:Shared="False" />

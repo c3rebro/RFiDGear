@@ -31,6 +31,7 @@ using RFiDGear.Services;
 using RFiDGear.Services.AutoMode;
 using RFiDGear.Bridge;
 using RFiDGear.Services.ExternalControl;
+using RFiDGear.Services.ExtensionTasks;
 using RFiDGear.Services.Licensing;
 using RFiDGear.Services.Sam;
 using RFiDGear.Services.SecureKeys;
@@ -75,6 +76,7 @@ namespace RFiDGear.ViewModel
         private DispatcherTimer _licenseTimer;
         private LicenseDialogViewModel _openLicenseDialog;
         private TaskDialogFactory taskDialogFactory;
+        private ExtensionTaskRegistry extensionTaskRegistry = ExtensionTaskRegistry.Empty;
         private ITaskListEditGate taskListEditGate;
         private ITaskExecutionService taskExecutionService;
         private readonly ISettingsBootstrapper settingsBootstrapper;
@@ -290,6 +292,7 @@ namespace RFiDGear.ViewModel
                 taskListEditGate);
 
             taskDialogFactory = taskServices.TaskDialogFactory;
+            extensionTaskRegistry = taskServices.ExtensionTasks;
             taskExecutionService = taskServices.TaskExecutionService;
 
             uiDispatcher = Dispatcher.CurrentDispatcher;
@@ -739,10 +742,40 @@ namespace RFiDGear.ViewModel
                 case MifareUltralightSetupViewModel _:
                     OnNewCreateUltralightTaskCommand();
                     break;
+                case ExtensionTaskViewModel extensionTask:
+                    OpenExtensionTaskDialog(extensionTask, extensionTask.KindId, string.Empty);
+                    break;
             }
 
             return Task.CompletedTask;
         }
+
+        /// <summary>Gets the kinds of task that extensions add, by name: what the menu "Extension tasks" offers.</summary>
+        public IReadOnlyList<ExtensionTaskKindInfo> ExtensionTaskKinds => extensionTaskRegistry.Kinds;
+
+        /// <summary>Gets a value indicating whether any extension adds a kind of task (the menu entry is shown only then).</summary>
+        public bool HasExtensionTaskKinds => ExtensionTaskKinds.Count > 0;
+
+        /// <summary>
+        /// Opens the dialog for a new task of the kind whose id is the parameter. The settings of the new task are the ones that the kind
+        /// makes (<c>CreateDefaultPayload</c>); a kind that fails to make them starts with empty settings.
+        /// </summary>
+        public IAsyncRelayCommand<string> CreateExtensionTaskCommand => new AsyncRelayCommand<string>(OnNewCreateExtensionTaskCommand);
+
+        private async Task OnNewCreateExtensionTaskCommand(string kindId)
+        {
+            if (!extensionTaskRegistry.IsAvailable(kindId))
+            {
+                return;
+            }
+
+            var payload = await extensionTaskRegistry.CreateDefaultPayloadAsync(kindId).ConfigureAwait(true);
+
+            OpenExtensionTaskDialog(null, kindId, payload ?? string.Empty);
+        }
+
+        private void OpenExtensionTaskDialog(ExtensionTaskViewModel edited, string kindId, string defaultPayload) =>
+            Dialogs.Add(taskDialogFactory.CreateExtensionTaskDialog(edited, kindId, defaultPayload, ChipTasks, dialogs));
 
         /// <summary>
         /// Opens the last-used project file from settings when no explicit path is provided.

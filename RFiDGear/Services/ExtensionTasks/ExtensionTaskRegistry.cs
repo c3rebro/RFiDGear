@@ -18,7 +18,7 @@ namespace RFiDGear.Services.ExtensionTasks
     /// <summary>One kind of task that an extension adds: the id a project stores and the name the user sees.</summary>
     /// <param name="Id">The kind id.</param>
     /// <param name="DisplayName">The name shown to the user.</param>
-    internal sealed record ExtensionTaskKindInfo(string Id, string DisplayName);
+    public sealed record ExtensionTaskKindInfo(string Id, string DisplayName);
 
     /// <summary>What the check of the settings of a task found.</summary>
     /// <param name="IsValid"><see langword="true"/> when the task can be run.</param>
@@ -199,6 +199,36 @@ namespace RFiDGear.Services.ExtensionTasks
         /// <param name="kindId">The kind id from a project.</param>
         /// <returns>The name, or <see langword="null"/> for a kind that is not registered.</returns>
         internal string? DisplayNameOf(string? kindId) => kindId != null && _entries.TryGetValue(kindId, out var entry) ? entry.DisplayName : null;
+
+        /// <summary>
+        /// Makes the editor that a kind brings for the settings of a task (<see cref="IExtensionTaskEditorSource"/>). Unlike every other call
+        /// this one runs on the caller's thread, which has to be the user-interface thread (a control cannot be made anywhere else), and it
+        /// has no time limit: a kind that blocks here blocks the window, which is why only the construction of the control is asked of it.
+        /// What it throws is logged by type, and the dialog then shows the text of the settings.
+        /// </summary>
+        /// <param name="kindId">The kind id.</param>
+        /// <param name="payload">The settings of the task.</param>
+        /// <returns>The editor, or <see langword="null"/> when the kind is not registered, has none, or failed to make it.</returns>
+        internal IExtensionTaskEditor? CreateEditor(string? kindId, string payload)
+        {
+            if (kindId == null || !_entries.TryGetValue(kindId, out var entry) || entry.Task is not IExtensionTaskEditorSource source)
+            {
+                return null;
+            }
+
+            try
+            {
+                var editor = source.CreateEditor(payload);
+
+                return editor?.View == null ? null : editor;
+            }
+            catch (Exception e)
+            {
+                LogFailure(kindId, "CreateEditor", e);
+
+                return null;
+            }
+        }
 
         /// <summary>Makes the settings of a new task of a kind.</summary>
         /// <param name="kindId">The kind id.</param>
