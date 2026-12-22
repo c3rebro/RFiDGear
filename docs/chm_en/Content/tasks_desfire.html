@@ -66,6 +66,17 @@
 <li>A PC/SC reader and the Elatec TWN4 create them. The TWN4 does it <strong>without authentication</strong>: the card has to allow creating without a key, as a blank card does, or an application whose key settings allow creating files without the master key. The TWN4 does not use the key that the task holds (the task asks again without a PICC authentication), and a card that wants a key ends the task with <strong>Authentication Failed</strong>. With a PC/SC reader the task authenticates as for any application.</li>
 </ul>
 
+<h3>Preparing a blank card as a Type 4 tag in one step</h3>
+
+<p>The menu entry <strong>Edit &gt; Add / Edit Task(s) &gt; Mifare &gt; Add NFC Type 4 Tag Tasks (Desfire)</strong> adds five ordinary Desfire tasks to the project, after the tasks that it holds, with the next free indexes. Each one runs only when the one before it ended without an error: <strong>Create Application</strong> <code>0x000001</code> with the ISO ID <code>E110</code> and the DF name <code>D2760000850101</code> (AES, one key, key settings <code>0F</code>); <strong>Create File</strong> 1 with the ISO file ID <code>E103</code> (15 bytes, the capability container: read free, write with key 0); <strong>Create File</strong> 2 with <code>E104</code> (2048 bytes, the NDEF message: read and write free); <strong>Write Data</strong> of the capability container to file 1; and <strong>Change File Settings</strong> of file 1 to read free and no write (key 0 can still change that).</p>
+
+<ul>
+<li>The tasks are not a new kind of task: open, change, delete or run them like any other. Nothing is sent to a card when they are added.</li>
+<li>The keys in them are the factory keys of a new card: a PICC key of zeros (2K3DES) and an AES key of zeros for the new application. Change them for a card that has other keys.</li>
+<li>Run them on a blank card, or on a card that has no application 1: a second creation is refused by the card and ends the first task, so none of the others runs.</li>
+<li>Both readers do it. The Elatec TWN4 creates without authentication, so its card must allow creating without a key (a blank card does).</li>
+</ul>
+
 <h2>Checks with a comparison</h2>
 
 <p>The tasks <strong>Check: App Config Equals</strong> and <strong>Check: File Settings</strong> read something from the card and compare it with what you expect. The task ends with

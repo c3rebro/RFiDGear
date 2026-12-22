@@ -475,6 +475,21 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   creation (the card says it exists) and to a file in a missing application
   were as the table says, and the container written with the library call of
   the reader (key 0, zeros) read back through a session.
+- **The NFC Type 4 preset (`Type4TagPreset`) inserts ordinary tasks, and these
+  are the facts behind its choices.** The file rights are not all free as in the
+  spike: the container is read free, written with key 0 and changed with key 0,
+  so the write task and the last task (Change File Settings, read free and no
+  write) run authenticated; with the change right `free` the library of a reader
+  may encrypt a command that the card expects plain. Creating is not affected:
+  the right to create is the application's key setting `0F`, not the file's
+  rights. The condition of a task is set as the level first, then the index (the
+  setter of the index validates against the level). The data of the write task
+  is a node under `ChildNodeViewModelTemp`; its length is saved and its start is
+  `XmlIgnore`, so a loaded task writes the whole container (a test saves and
+  loads). A test lambda that names its first parameter `_` makes `out _` inside
+  it the parameter, not a discard (`out var x` there). Run on an EV3 on a TWN4
+  (2026-12-22): the five tasks as commands, each `NoError`, the tag read back
+  through a session, a write to the container with key 0 refused afterwards.
 - **A file with an ISO ID needs an application that supports them**; the PC/SC
   call for it is `createStdDataFile(file, mode, rights, size, isoFID)` of the
   EV1 commands (`getDESFireEV1Commands()`), which a card of the first generation

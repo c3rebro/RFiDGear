@@ -1171,6 +1171,63 @@ namespace RFiDGear.ViewModel
         /// 
         /// </summary>
         public IAsyncRelayCommand CreateDesfireTaskCommand => new AsyncRelayCommand(OnNewCreateDesfireTaskCommand);
+
+        /// <summary>
+        /// Adds the five DESFire tasks that make a blank card an NFC Forum Type 4 tag (<see cref="Type4TagPreset"/>) after the tasks
+        /// that the project holds, and tells the user which indexes they have.
+        /// </summary>
+        public IRelayCommand AddType4TagTasksCommand => new RelayCommand(() => TryAddType4TagTasks(out _));
+
+        /// <summary>
+        /// Adds the tasks of the NFC Type 4 preset to the task list, if no run, load or other edit is in progress (otherwise the user is
+        /// told and nothing is added).
+        /// </summary>
+        /// <param name="firstIndex">The index of the first task that was added, or -1 when none was.</param>
+        /// <returns><see langword="true"/> when the tasks were added.</returns>
+        internal bool TryAddType4TagTasks(out int firstIndex)
+        {
+            var first = -1;
+            var noRoom = false;
+
+            var added = taskListEditGate.TryEdit(() =>
+            {
+                first = Type4TagPreset.AddTo(ChipTasks.TaskCollection);
+                noRoom = first < 0;
+
+                return !noRoom;
+            });
+
+            firstIndex = added ? first : -1;
+
+            if (noRoom)
+            {
+                // The edit was admitted and a task has an index so high that five more do not fit: nothing was added, and the user is told why.
+                Dialogs.Add(new MessageBoxViewModel
+                {
+                    ParentWindow = mw,
+                    Caption = ResourceLoader.GetResource("messageBoxNfcType4TasksAddedCaption"),
+                    Message = ResourceLoader.GetResource("messageBoxNfcType4TasksNoRoomMessage"),
+                    Buttons = MessageBoxButton.OK,
+                    Image = MessageBoxImage.Warning
+                });
+            }
+
+            if (added)
+            {
+                OnPropertyChanged(nameof(ChipTasks));
+
+                Dialogs.Add(new MessageBoxViewModel
+                {
+                    ParentWindow = mw,
+                    Caption = ResourceLoader.GetResource("messageBoxNfcType4TasksAddedCaption"),
+                    Message = string.Format(CultureInfo.CurrentCulture, ResourceLoader.GetResource("messageBoxNfcType4TasksAddedMessage"), first, first + Type4TagPreset.TaskCount - 1),
+                    Buttons = MessageBoxButton.OK,
+                    Image = MessageBoxImage.Information
+                });
+            }
+
+            return added;
+        }
         private Task OnNewCreateDesfireTaskCommand()
         {
             var timerState = triggerReadChip.IsEnabled;
