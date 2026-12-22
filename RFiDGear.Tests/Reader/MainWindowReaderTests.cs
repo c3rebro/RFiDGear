@@ -460,9 +460,12 @@ namespace RFiDGear.Tests.Reader
             {
                 viewModel.ChipTasks.TaskCollection.Add(FinishedTask());
                 var dialogsBefore = viewModel.Dialogs.Count;
+                var refreshed = false;
+                viewModel.PropertyChanged += (_, e) => refreshed |= e.PropertyName == nameof(MainWindowViewModel.ChipTasks);
 
                 Assert.True(viewModel.TryAddType4TagTasks(out var first));
 
+                Assert.True(refreshed);   // the tree of tasks is told
                 Assert.Equal(2, first);
                 Assert.Equal(1 + Type4TagPreset.TaskCount, viewModel.ChipTasks.TaskCollection.Count);
                 Assert.Equal(dialogsBefore + 1, viewModel.Dialogs.Count);
