@@ -462,13 +462,15 @@ namespace RFiDGear.Tests.ExtensionTasks
 
             var result = await registry.ExecuteAsync("a.task", new FakeContext(), CancellationToken.None);
             var token = await tokenSeen.Task;
+
+            // The token is cancelled on another thread (a callback of the task must not hold the caller): wait for it, and only then let
+            // the task go (a task that has ended has nothing left to cancel).
+            var cancelled = SpinWait.SpinUntil(() => token.IsCancellationRequested, TimeSpan.FromSeconds(10));
             release.Set();
 
             Assert.Equal(ExtensionTaskStatus.Unknown, result.Status);
             Assert.Equal("Timeout", result.Detail);
-
-            // The token is cancelled on another thread (a callback of the task must not hold the caller): wait for it.
-            Assert.True(SpinWait.SpinUntil(() => token.IsCancellationRequested, TimeSpan.FromSeconds(10)));
+            Assert.True(cancelled);
         }
 
         [Fact]
