@@ -34,6 +34,9 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         // global (cross-class) Instances go here ->
         private ReaderProvider readerProvider;
         private ReaderUnit readerUnit;
+
+        // Remembers whether the card type of the unit was set for a card that the library cannot name, and what it was before.
+        private readonly PcscCardTypeSelector cardTypeSelector = new PcscCardTypeSelector();
         private string selectedReaderName;
         private string samReaderName = string.Empty;
         private Chip card;
@@ -556,6 +559,8 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         private Task<bool> ConnectToAFreshChipAsync(bool rethrowFaults = false) =>
             Task.Run(() =>
             {
+                NoteNativeCardTraffic();
+
                 if (readerUnit == null)
                 {
                     return false;
@@ -573,7 +578,14 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                         Log.ForContext<LibLogicalAccessProvider>().Debug("PC/SC disconnect before the selection failed: {Fault}", PcscUltralightErrors.Describe(e));
                     }
 
-                    if (!readerUnit.connectToReader() || !readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION) || !readerUnit.connect())
+                    if (!readerUnit.connectToReader() || !readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION))
+                    {
+                        return false;
+                    }
+
+                    MatchCardTypeToTheCard();
+
+                    if (!readerUnit.connect())
                     {
                         return false;
                     }
@@ -2499,8 +2511,36 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
         #endregion
 
+        // Decides what LibLogicalAccess is told about the card on the reader before it connects to it (see PcscCardTypeSelector): the
+        // generic ATR of a DESFire card that it cannot name makes its connect fail, and EV1 mode makes it work. Called after the reader
+        // has seen the card and before connect(); the ATR is read without connecting. A reader that cannot say leaves the unit as it was.
+        private void MatchCardTypeToTheCard()
+        {
+            if (readerUnit is not PCSCReaderUnit pcscUnit)
+            {
+                return;
+            }
+
+            try
+            {
+                var wanted = cardTypeSelector.Decide(pcscUnit.getATR()?.ToArray(), readerUnit.getCardType());
+
+                if (wanted != null)
+                {
+                    readerUnit.setCardType(wanted);
+                }
+            }
+            catch (Exception e)
+            {
+                // Only the type: the text of the library can hold the name of the reader.
+                Log.ForContext<LibLogicalAccessProvider>().Debug("PC/SC could not match the card type to the card ({ExceptionType}).", e.GetType().Name);
+            }
+        }
+
         private async Task<bool> tryInitReader()
         {
+            NoteNativeCardTraffic();
+
             return await Task.Run(() =>
             {
                 try
@@ -2514,6 +2554,8 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                     {
                         if (readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION))
                         {
+                            MatchCardTypeToTheCard();
+
                             if (readerUnit?.connect() == true)
                             {
                                 ReaderUnitName = ReaderUnitName ?? readerUnit.getConnectedName();

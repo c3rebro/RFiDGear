@@ -210,7 +210,12 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
                         return new CardLinkOpenResult(
                             CardSessionOpenStatus.Opened,
-                            new PcscCardLink(this, sighting.Uid, string.IsNullOrEmpty(sighting.ChipTypeName) ? "ISO 14443-4" : sighting.ChipTypeName, new PcscType4Link(sighting.Transport), null));
+                            new PcscCardLink(
+                                this,
+                                sighting.Uid,
+                                string.IsNullOrEmpty(sighting.ChipTypeName) ? "ISO 14443-4" : sighting.ChipTypeName,
+                                new PcscType4Link(sighting.Transport, Volatile.Read(ref nativeCardTraffic) != 0),
+                                null));
 
                     case PcscCardKind.StorageTag:
                         // A Classic card was not connected (no transport) and is no Type 2 tag.
@@ -269,9 +274,19 @@ namespace RFiDGear.Infrastructure.ReaderProviders
             }
         }
 
+        // Set whenever this provider has connected to a card for an operation of its own (a read of the chip, a DESFire or Classic
+        // command, a page operation), which talks to the card with native frames. A session of an extension starts with a spacer after
+        // such frames (see PcscType4Link) and clears it when it ends, because the last frames of the card were its own ISO frames then.
+        private int nativeCardTraffic;
+
+        /// <summary>Notes that this provider is about to talk to the card with native frames. Called by every connect of an operation of the provider.</summary>
+        internal void NoteNativeCardTraffic() => Volatile.Write(ref nativeCardTraffic, 1);
+
         /// <summary>Ends a session: lets go of the card and gives back the session gate. Called once by the link.</summary>
         internal void ReleaseCardLink()
         {
+            Volatile.Write(ref nativeCardTraffic, 0);
+
             try
             {
                 DisconnectAfterCardLink();
@@ -345,12 +360,21 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         private readonly ISamTransport _transport;
 
         // Whether the frame before was one that is not a read (a SELECT or an UPDATE). The session sends one frame at a time, so no
-        // lock is needed.
+        // lock is needed. It starts as the caller says (see the constructor).
         private bool _previousWasNotARead;
 
-        public PcscType4Link(ISamTransport transport)
+        /// <summary>Creates the link on the data transport of a connected card.</summary>
+        /// <param name="transport">The data transport.</param>
+        /// <param name="afterNativeFrames">
+        /// Whether the card was spoken to with native DESFire frames since the last session (a task that read or changed it). The reader
+        /// answers <c>6E00</c> to the first SELECT after such frames (measured on the OMNIKEY 5422CL: 11 of 12 sessions) unless a
+        /// READ BINARY goes before it, so the first frame gets the spacer then. When the card was last spoken to in ISO frames it does
+        /// the opposite: the spacer before the first SELECT makes that SELECT answer <c>6E00</c> (20 of 20 sessions), so then there is none.
+        /// </param>
+        public PcscType4Link(ISamTransport transport, bool afterNativeFrames = false)
         {
             _transport = transport;
+            _previousWasNotARead = afterNativeFrames;
         }
 
         /// <inheritdoc/>

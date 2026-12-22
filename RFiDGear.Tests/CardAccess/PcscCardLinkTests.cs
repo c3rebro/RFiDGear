@@ -425,6 +425,60 @@ namespace RFiDGear.Tests.CardAccess
         }
 
         [Fact]
+        public async Task AfterNativeFramesOfTheProvider_TheFirstFrameGetsTheSpacerToo()
+        {
+            // A task of the application read or changed the card with native DESFire frames just before: the OMNIKEY answers 6E00 to the
+            // first SELECT of the session then (measured: 11 of 12), and answers it when a READ BINARY goes before.
+            var reader = new PcscLinkReader();
+            reader.NoteNativeCardTraffic();
+            var (host, _, _) = HostFor(reader);
+            using var session = (await host.OpenSessionAsync()).Session!;
+
+            Assert.True((await session.Type4!.SelectNdefApplicationAsync()).IsOk);
+            Assert.True((await session.Type4.SelectFileAsync(0xE103)).IsOk);
+
+            Assert.Equal(
+                new[] { "00B0000001", "00A4040007D276000085010100", "00B0000001", "00A4000C02E103" },
+                reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
+        }
+
+        [Fact]
+        public async Task TheNoteOfNativeFrames_IsClearedWhenASessionEnds_BecauseTheCardWasLastSpokenToInIsoFrames()
+        {
+            // The spacer in front of the first SELECT of a card that was last spoken to in ISO frames makes that SELECT answer 6E00 (20 of 20).
+            var reader = new PcscLinkReader();
+            reader.NoteNativeCardTraffic();
+            var (host, _, _) = HostFor(reader);
+
+            using (var first = (await host.OpenSessionAsync()).Session!)
+            {
+                Assert.True((await first.Type4!.SelectNdefApplicationAsync()).IsOk);
+            }
+
+            reader.Card.Sent.Clear();
+            using var second = (await host.OpenSessionAsync()).Session!;
+            Assert.True((await second.Type4!.SelectNdefApplicationAsync()).IsOk);
+
+            Assert.Equal(new[] { "00A4040007D276000085010100" }, reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
+        }
+
+        [Fact]
+        public async Task ASessionThatCouldNotBeOpened_DoesNotClearTheNoteOfNativeFrames()
+        {
+            var reader = new PcscLinkReader { Status = CardSessionOpenStatus.NoCard };
+            reader.NoteNativeCardTraffic();
+            var (host, _, _) = HostFor(reader);
+
+            Assert.Equal(CardSessionOpenStatus.NoCard, (await host.OpenSessionAsync()).Status);
+
+            reader.Status = CardSessionOpenStatus.Opened;
+            using var session = (await host.OpenSessionAsync()).Session!;
+            Assert.True((await session.Type4!.SelectNdefApplicationAsync()).IsOk);
+
+            Assert.Equal(new[] { "00B0000001", "00A4040007D276000085010100" }, reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
+        }
+
+        [Fact]
         public async Task TheUpdatesOfTheUpdateProcedure_AreEachPrecededByARead_BecauseTheReaderAnswers6E00ToAnUpdateAfterAnUpdate()
         {
             var reader = new PcscLinkReader();
