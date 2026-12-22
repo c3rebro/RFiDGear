@@ -339,6 +339,7 @@ namespace RFiDGear.Tests
 
             public void Dispose()
             {
+                // The recording timer holds nothing that needs to be released.
             }
         }
 
