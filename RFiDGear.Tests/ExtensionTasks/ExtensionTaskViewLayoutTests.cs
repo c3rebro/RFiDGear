@@ -48,9 +48,19 @@ namespace RFiDGear.Tests.ExtensionTasks
         {
             public string CreateDefaultPayload() => "<default/>";
 
-            public string? Validate(string payload) => null;
+            public string? Validate(string payload)
+            {
+                _ = payload;
 
-            public Task<ExtensionTaskResult> ExecuteAsync(IExtensionTaskContext context, System.Threading.CancellationToken cancellationToken) => Task.FromResult(ExtensionTaskResult.Success);
+                return null;
+            }
+
+            public Task<ExtensionTaskResult> ExecuteAsync(IExtensionTaskContext context, System.Threading.CancellationToken cancellationToken)
+            {
+                _ = context;
+
+                return Task.FromResult(ExtensionTaskResult.Success);
+            }
 
             public IExtensionTaskEditor CreateEditor(string payload) => new OneBoxEditor().CreateEditor(payload);
         }

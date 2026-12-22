@@ -54,7 +54,12 @@ namespace RFiDGear.Tests.ExtensionTasks
 
             public string? Validate(string payload) => ValidateWith(payload);
 
-            public Task<ExtensionTaskResult> ExecuteAsync(IExtensionTaskContext context, CancellationToken cancellationToken) => Task.FromResult(ExtensionTaskResult.Success);
+            public Task<ExtensionTaskResult> ExecuteAsync(IExtensionTaskContext context, CancellationToken cancellationToken)
+            {
+                _ = context;
+
+                return Task.FromResult(ExtensionTaskResult.Success);
+            }
 
             public IExtensionTaskEditor CreateEditor(string payload)
             {
@@ -75,7 +80,7 @@ namespace RFiDGear.Tests.ExtensionTasks
         private static ExtensionTaskRegistry PlainRegistry(ExtensionTaskRegistryTests.ScriptedTask? task = null) =>
             ExtensionTaskRegistry.Create(new[] { ExtensionTaskRegistryTests.Export("a.task", task ?? new ExtensionTaskRegistryTests.ScriptedTask(), "The Task") });
 
-        private static ExtensionTaskViewModel Existing(string index, string payload = "<p/>", string kind = "a.task") =>
+        private static ExtensionTaskViewModel Existing(string index, string payload = "<existing/>", string kind = "a.task") =>
             new ExtensionTaskViewModel { KindId = kind, Payload = payload, CurrentTaskIndex = index, SelectedTaskDescription = "d" + index };
 
         private static Task OnSta(Func<Task> action) => StaTestRunner.RunOnStaThreadAsync(action);
