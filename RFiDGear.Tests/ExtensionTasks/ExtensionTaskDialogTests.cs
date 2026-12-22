@@ -450,7 +450,11 @@ namespace RFiDGear.Tests.ExtensionTasks
                 await dialog.OKCommand.ExecuteAsync(null);
 
                 Assert.Equal(new[] { "0", "3", "5" }, project.TaskCollection.Cast<ExtensionTaskViewModel>().Select(task => task.CurrentTaskIndex));
-                Assert.Equal("<typed/>", project.TaskCollection.Cast<ExtensionTaskViewModel>().Single(task => task.CurrentTaskIndex == "3").Payload);
+                var added = project.TaskCollection.Cast<ExtensionTaskViewModel>().Single(task => task.CurrentTaskIndex == "3");
+                Assert.Equal("<typed/>", added.Payload);
+
+                // Once it is in the project its indexes are checked against the project, not against the dialog's copy of the list.
+                Assert.Same(project.TaskCollection, added.AvailableTasks);
                 Assert.Equal(1, closed);
                 Assert.Equal(new[] { "changed", "activated" }, calls);
                 Assert.Empty(dialogs);
