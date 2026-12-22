@@ -247,10 +247,6 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         // "record not found"), so those are put into the form the session knows. 6982 is passed on as it is: the OMNIKEY says it for a
         // protected page, and the SCL3711 says it for the end of the chip as well (the host checks the range before it asks, so a
         // page past the end only gets here for a tag that is not identified). Every other word is passed on too.
-        private static int Normalize(int statusWord) => statusWord switch
-        {
-            0x6A83 or 0x6B00 => LinkStatusWords.NoSuchPage,
-            _ => statusWord,
-        };
+        private static int Normalize(int statusWord) => statusWord is 0x6A83 or 0x6B00 ? LinkStatusWords.NoSuchPage : statusWord;
     }
 }

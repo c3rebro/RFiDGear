@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -62,7 +63,7 @@ namespace RFiDGear.Tests.CardAccess
         /// <summary>Pages that refuse a write with 6982.</summary>
         public HashSet<int> ProtectedPages { get; } = new HashSet<int>();
 
-        public byte[] Page(int page) => Memory.AsSpan(page * 4, 4).ToArray();
+        public byte[] PageBytes(int index) => Memory.AsSpan(index * 4, 4).ToArray();
 
         public byte[] Handle(byte[] frame)
         {
@@ -98,7 +99,7 @@ namespace RFiDGear.Tests.CardAccess
 
             for (var i = 0; i < pages; i++)
             {
-                data.AddRange(Page((page + i) % PageCount));
+                data.AddRange(PageBytes((page + i) % PageCount));
             }
 
             data.Add(0x90);
@@ -125,6 +126,7 @@ namespace RFiDGear.Tests.CardAccess
         }
     }
 
+    [SuppressMessage("Minor Code Smell", "S2333:Partial is gratuitous in this context", Justification = "The other half is PcscCardLinkTests.cs; the analysis reads one file at a time and cannot see it.")]
     public partial class PcscCardLinkTests
     {
         // One chip of the table on each of the two readers.
@@ -143,6 +145,13 @@ namespace RFiDGear.Tests.CardAccess
         }
 
         private static ScriptedSamTransport TransportOf(SimulatedPcscTag tag) => new ScriptedSamTransport(tag.Handle);
+
+        private static byte[] StatusWordOf(int word)
+        {
+            byte[] answer = { (byte)(word >> 8), (byte)(word & 0xFF) };
+
+            return answer;
+        }
 
         [Theory]
         [MemberData(nameof(EveryChipOnEveryReader))]
@@ -278,7 +287,7 @@ namespace RFiDGear.Tests.CardAccess
         [Fact]
         public async Task ANtagOnTheOmnikey_IsASessionOfTheKindType2_WithTheChipThatTheProbeFound()
         {
-            var tag = new SimulatedPcscTag(135, PcscReaderStyle.Omnikey, "E1103E00");
+            var tag = new SimulatedPcscTag(135, capability: "E1103E00");
 
             var (reader, type2, session, _) = await OpenTagAsync(tag);
             using (session)
@@ -333,7 +342,7 @@ namespace RFiDGear.Tests.CardAccess
         [Fact]
         public async Task AReadThatReachesTheEnd_TakesOnlyTheAskedPages_NotWhatTheReaderWrapsAroundTo()
         {
-            var tag = new SimulatedPcscTag(135, PcscReaderStyle.Omnikey);
+            var tag = new SimulatedPcscTag(135);   // the OMNIKEY style is the default: it wraps around at the end
             var (reader, type2, session, probe) = await OpenTagAsync(tag);
             using (session)
             {
@@ -366,7 +375,7 @@ namespace RFiDGear.Tests.CardAccess
                 var written = await type2.WritePageAsync(10, new byte[] { 0xDE, 0xAD, 0xBE, 0xEF });
 
                 Assert.Equal(CardIoStatus.Ok, written.Status);
-                Assert.Equal(new byte[] { 0xDE, 0xAD, 0xBE, 0xEF }, tag.Page(10));
+                Assert.Equal(new byte[] { 0xDE, 0xAD, 0xBE, 0xEF }, tag.PageBytes(10));
                 Assert.Equal(new[] { "FFD6000A04DEADBEEF", "FFB0000A10" }, After(reader, probe));   // the write, then its read-back
             }
         }
@@ -422,7 +431,8 @@ namespace RFiDGear.Tests.CardAccess
         [InlineData(0x6B00)]
         public async Task TheOtherWaysAReaderSaysNoSuchPage_AreTheOneTheSessionKnows(int word)
         {
-            var reader = new PcscLinkReader(NtagAtr, frame => frame[1] == 0xD6 ? new byte[] { (byte)(word >> 8), (byte)(word & 0xFF) } : new SimulatedPcscTag(135).Handle(frame));
+            var tag = new SimulatedPcscTag(135);
+            var reader = new PcscLinkReader(NtagAtr, frame => frame[1] == 0xD6 ? StatusWordOf(word) : tag.Handle(frame));
             var (host, _, _) = HostFor(reader);
             using var session = (await host.OpenSessionAsync()).Session!;
 

@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -73,6 +74,7 @@ namespace RFiDGear.Tests.CardAccess
     /// A session of an extension on a PC/SC reader, through the real host, the real provider layer and a PC/SC reader that is a
     /// script: what is sent to the card, who holds the session gate, what the reader is left in, and what the ATR decides.
     /// </summary>
+    [SuppressMessage("Minor Code Smell", "S2333:Partial is gratuitous in this context", Justification = "The other half is PcscType2Tests.cs; the analysis reads one file at a time and cannot see it.")]
     public partial class PcscCardLinkTests
     {
         private const string Uid = "047D03B2D73884";
