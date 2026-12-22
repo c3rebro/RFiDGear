@@ -1051,7 +1051,12 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
 
                             // {{Group.Name}} is replaced first, in the text as it was typed, and a placeholder that cannot be replaced stops the
                             // report (nothing of it is written for this field, and the field never holds a literal {{...}}).
-                            if (temporaryContent.Contains("{{", StringComparison.Ordinal))
+                            // A checkpoint with a target writes its field only when that task ended with the result the checkpoint names (see
+                            // below); one that is not going to be written is not resolved, so a placeholder in it that this run cannot replace
+                            // (a variable that was not given, the result of a task that was skipped) never stops the checkpoints that are.
+                            var checkpointApplies = !hasTarget || (AvailableTasks[targetIndex] as IGenericTask).CurrentTaskErrorLevel == checkpoint.ErrorLevel;
+
+                            if (checkpointApplies && temporaryContent.Contains("{{", StringComparison.Ordinal))
                             {
                                 var resolvedContent = RunContext.ResolveOrThrow(temporaryContent, PlaceholderValuesOfTheRun());
 

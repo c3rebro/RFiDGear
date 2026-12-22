@@ -336,6 +336,28 @@ namespace RFiDGear.Tests
             });
         }
 
+        [Fact]
+        public async Task ACheckpointThatIsNotGoingToBeWritten_IsNotResolved_SoItsPlaceholderStopsNothing()
+        {
+            await StaTestRunner.RunOnStaThreadAsync(async () =>
+            {
+                using var kit = new ReportTestKit();
+                var earlier = new CommonTaskViewModel { CurrentTaskIndex = "1", CurrentTaskErrorLevel = ERROR.IsNotTrue, ExecutionState = TaskExecutionState.Completed };
+
+                // For a "yes" of task 1, which did not happen; and for a task that was skipped, whose result there is none to name.
+                var notWritten = new Checkpoint { TemplateField = "Passed", Content = "{{Var.NOTGIVEN}} {{Task.9.Result}}", TaskIndex = "1", ErrorLevel = ERROR.NoError };
+                var written = new Checkpoint { TemplateField = "Failed", Content = "card {{Card.UID}}", TaskIndex = "1", ErrorLevel = ERROR.IsNotTrue };
+                var task = ReportTask(null, notWritten, written);
+                task.AvailableTasks = new ObservableCollection<object> { earlier, task };
+
+                var report = await kit.RunAsync(task, kit.Template("Passed", "Failed"));
+
+                Assert.Equal(ERROR.NoError, task.CurrentTaskErrorLevel);
+                Assert.Equal("card 04AABBCC", report["Failed"]);
+                Assert.True(string.IsNullOrEmpty(report["Passed"]));
+            });
+        }
+
         // Replaces the call that starts a program, so that a test starts nothing.
         private sealed class RecordedStarts : IDisposable
         {
