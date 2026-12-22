@@ -341,11 +341,10 @@ namespace RFiDGear.Tests.CardAccess
         public async Task AFrameThatIsNoReadAndFollowsAFrameThatIsNoRead_IsPrecededByAOneByteReadThatTheExtensionNeverSees()
         {
             // The OMNIKEY 5422CL answers 6E00 to a SELECT right after a SELECT and then nothing; a command in between cures it.
-            var reader = new PcscLinkReader(card: frame => Convert.ToHexString(frame) switch
-            {
-                "00B0000001" => new byte[] { 0x69, 0x85 },            // no file selected: refused, and that is no matter
-                _ => new byte[] { 0x90, 0x00 },
-            });
+            // The spacer (00B0000001) is refused by the card when no file is selected, and that is no matter.
+            var reader = new PcscLinkReader(card: frame => Convert.ToHexString(frame) == "00B0000001"
+                ? new byte[] { 0x69, 0x85 }
+                : new byte[] { 0x90, 0x00 });
             var (host, _, _) = HostFor(reader);
             using var session = (await host.OpenSessionAsync()).Session!;
 
