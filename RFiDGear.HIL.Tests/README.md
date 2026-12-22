@@ -68,6 +68,11 @@ folder, from Visual Studio and from `dotnet test`. It has five settings:
   the checklists. `NfcCardAccessWorkflowTests` (`NFC.md`) also needs
   `cardWrites` for its two cases that write one user page of a Type 2 tag, or
   the NDEF file of a Type 4 tag, and put the bytes back.
+- `cardFormat`: also run the case that **erases** a card
+  (`DesfireIsoNamesHardwareTests`, `NFC.md`): it formats the DESFire card on a
+  PC/SC reader, every application and file, and builds an NFC Forum Type 4 tag
+  on it. It needs `readerScan` and `cardWrites` too, and the card must be one
+  that you can spare. `cardWrites` alone never erases anything.
 - `readerKind`: `"auto"` (the default), `"elatec"` or `"pcsc"`. Which reader the
   tests use. With `"auto"` an Elatec TWN4 is tried first and a PC/SC reader
   after it, which means that a machine with both always used the Elatec reader.

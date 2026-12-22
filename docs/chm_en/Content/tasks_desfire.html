@@ -55,6 +55,17 @@
 <strong>Change Key using KeyNo</strong> (with a key number).</li>
 </ul>
 
+<h2>ISO names: NFC Forum Type 4 tags</h2>
+
+<p>A card of the generation EV1 and later also answers ISO commands, and an NFC reader finds a Type 4 tag on it by names that are fixed when the application and its files are created: the application has an <strong>ISO ID of the DF</strong> (<code>E110</code>) and a <strong>DF name</strong> (<code>D2760000850101</code>), the file with the capability container has the ISO file ID <code>E103</code> and the NDEF file <code>E104</code>. The task <strong>Create Application</strong> has the boxes <strong>ISO ID of the DF</strong> and <strong>DF name</strong>, the task <strong>Create File</strong> the box <strong>ISO file ID</strong>. All three are optional texts of hexadecimal digits (4 digits for an ID, 1 to 16 bytes for the DF name). While they are empty the tasks do what they always did, and a project that never used them is saved exactly as before.</p>
+
+<ul>
+<li>A DF name needs the ISO ID of the DF. <code>0000</code>, <code>FFFF</code>, <code>3F00</code> and <code>3FFF</code> are kept by ISO and are refused, and so is a text that is not hexadecimal. A box turns red for such a text, and the task ends with <strong>Protocol Constraint</strong> without touching the card.</li>
+<li>Only a standard data file and a backup file can have an ISO file ID.</li>
+<li>The names cannot be changed later. A card of the first generation (DESFire EV0) does not know them.</li>
+<li>Only a PC/SC reader creates them for now. The Elatec TWN4 ends with <strong>Protocol Constraint</strong> and sends nothing (this is planned).</li>
+</ul>
+
 <h2>Checks with a comparison</h2>
 
 <p>The tasks <strong>Check: App Config Equals</strong> and <strong>Check: File Settings</strong> read something from the card and compare it with what you expect. The task ends with

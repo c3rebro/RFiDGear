@@ -368,6 +368,37 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   that fails leaves the reader flaky for the next few runs (failures come in
   groups), so a flake count is only worth something from a card that was taken
   away and put back.
+- **EV1 mode needs a second wait, and the chip was the wrong one before it
+  (found on the first creation of a Type 4 tag).** `setCardType` after
+  `waitInsertion` makes `connect()` succeed, but the chip was made in the wait
+  from the ATR (`DESFire`, the generic chip of the first generation, which
+  `connect()` does not upgrade when a type is set: `adjustChip` upgrades only
+  for the type `UNKNOWN`): the read of the chip showed `DESFireEV0`, and the
+  create-application call took the first-generation branch. The provider now
+  waits for the card a second time after it set the type (the card is there, so
+  the wait ends at once, `SCardGetStatusChange` with an unaware state), and the
+  library makes a `DESFireEV1` chip with the commands of the second generation
+  (AES keys, ISO file IDs). The hardware case asserts `CARD_TYPE.DESFireEV1`.
+  (Copilot had said so in the review of the first version, and I had answered
+  that it worked: the version read does, the chip type did not.)
+- **PC/SC DESFire read and write used the mode ENCRYPT whatever the file's mode
+  was, and a chip that an earlier call had left** (`card.getService(...)` ran
+  before the connect, on a new provider on null): a plain file, such as the
+  capability container of a Type 4 tag, could not be written. They take the
+  mode of the call now and the chip of their own connection. Hardware: a plain
+  file (the capability container) and a file in the mode ENCRYPT, in a second
+  application that the case deletes again.
+- **The PICC key of the EV3 on the bench is the 2K3DES key of zeros**, not the
+  AES key of zeros: the format with the AES key answered `AuthFailure`. The
+  application that the case creates has AES keys of zeros; no key is changed.
+  The case `DesfireIsoNamesHardwareTests` erases the card (it needs the setting
+  `cardFormat` on top of `cardWrites`, a review finding: a case that restores
+  what it wrote is no consent to lose everything): it formats, creates
+  the application with the ISO ID `E110` and the DF name `D2760000850101`, the
+  files `E103` and `E104` with ISO file IDs, writes the capability container, and
+  reads all of it back with a session of an extension; plain WinSCard read it
+  the same way (SELECT by DF name, the capability container
+  `000F20003A00340406E10408000000`, NLEN 0000).
 - **PC/SC sessions on a Type 2 tag (M2d).** A tag of part 3 is connected with
   the type that the library finds itself (an NTAG215 is "unsupported unknown"
   on the OMNIKEY and a Type 2 tag on the SCL3711, and the connect works with
@@ -447,8 +478,24 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
 - The existing create commands were turned into one implementation each with
   the ISO names as the one optional difference (`CreateApplicationCoreAsync`,
   `CreateFileCoreAsync`), so the command without names sends what it always sent.
-- **Not run on a card:** the creation with ISO names through LibLogicalAccess
-  (the cases need a blank card or a free application number; see the NFC notes).
+- **The task boxes (M3b).** The dialog has no preview or sample for them: the
+  tabs are checked by `DesfireIsoDialogLayoutTests`, which lays the two tabs out
+  without a window and asserts that nothing lies on anything else (a box in a
+  wrong row would), and which writes pictures of the tabs when
+  `RFIDGEAR_RENDER_DIR` is set (that is how the first layout was looked at: the
+  captions were cut off at 172 pixels, and the box of the file tab belongs above
+  the empty space, not below it). The two tabs are grids with literal row
+  numbers: a new row means renumbering the rows below it (the script of the
+  change counted the matches), and the row of the new box is `Auto` while the
+  one that takes the free space stays the star row.
+- **The view model builds WPF controls in its constructor**, so even a test of
+  its properties must run on an STA thread (`OnSta` in the test class).
+- **`XmlSerializer` leaves a `null` string out, not an empty one**: the setters
+  store `null` for an empty or blank box, or a cleared box would write an empty
+  element and change the text of the project.
+- **Run on a card:** the creation with ISO names through the provider ran in
+  the hardware case of #459 (`DesfireIsoNamesHardwareTests`); the task itself
+  (the dialog, the loop) has run against a fake reader only.
 
 ## Placeholders `{{Group.Name}}`: facts that bite
 

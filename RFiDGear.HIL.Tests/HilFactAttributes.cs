@@ -68,6 +68,27 @@ namespace RFiDGear.HIL.Tests
         }
     }
 
+    /// <summary>
+    /// A test that <em>erases</em> a card (it formats the PICC of a DESFire card). It runs only when <c>hil.settings.json</c> sets
+    /// <c>cardFormat</c> as well as <c>cardWrites</c> and <c>readerScan</c>: a setting that lets a case write a page and put it back
+    /// is no consent to lose everything on the card.
+    /// </summary>
+    [AttributeUsage(AttributeTargets.Method)]
+    public sealed class HilCardFormatFactAttribute : FactAttribute
+    {
+        /// <summary>Creates the attribute; the test is skipped unless the cases that erase a card were asked for.</summary>
+        /// <param name="sourceFilePath">The file the attribute is in; filled in by the compiler.</param>
+        /// <param name="sourceLineNumber">The line the attribute is on; filled in by the compiler.</param>
+        public HilCardFormatFactAttribute([CallerFilePath] string? sourceFilePath = null, [CallerLineNumber] int sourceLineNumber = -1)
+            : base(sourceFilePath, sourceLineNumber)
+        {
+            if (!HilSettings.Current.CardFormatRequested)
+            {
+                Skip = HilSettings.Current.CardFormatSkipReason();
+            }
+        }
+    }
+
     /// <summary>A test that asks the person at the reader to move cards, and so also needs the setting <c>interactive</c>.</summary>
     [AttributeUsage(AttributeTargets.Method)]
     public sealed class HilInteractiveFactAttribute : FactAttribute

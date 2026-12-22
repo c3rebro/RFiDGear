@@ -681,6 +681,24 @@ Use a csv file to acuire default keys for authentication</value>
   <data name="ENUM.TaskType_MifareUltralightTask.ReadData" xml:space="preserve">
     <value>Read Data</value>
   </data>
+  <data name="textBoxStatusDesfireIsoNamesInvalid" xml:space="preserve">
+    <value>The ISO names of the application cannot be used</value>
+  </data>
+  <data name="textBoxStatusDesfireIsoNamesUnsupported" xml:space="preserve">
+    <value>This reader cannot create applications or files with ISO names.</value>
+  </data>
+  <data name="textBoxStatusDesfireIsoFileIdInvalid" xml:space="preserve">
+    <value>The ISO file ID cannot be used: four hexadecimal digits, not 0000, FFFF, 3F00 or 3FFF, and only a standard data file or a backup file has one.</value>
+  </data>
+  <data name="labelContentMifareDesfireIsoDfId" xml:space="preserve">
+    <value>ISO ID of the DF (hex):</value>
+  </data>
+  <data name="labelContentMifareDesfireIsoDfName" xml:space="preserve">
+    <value>DF name (hex):</value>
+  </data>
+  <data name="labelContentMifareDesfireIsoFileId" xml:space="preserve">
+    <value>ISO file ID (hex):</value>
+  </data>
   <data name="textBoxStatusTextBoxDllLoaded" xml:space="preserve">
     <value>Driver successfully loaded</value>
   </data>

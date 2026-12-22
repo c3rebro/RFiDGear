@@ -202,7 +202,21 @@ answers `AuthFailure` too, and the key of a call is never used. Each frame is
 sent once, only to a tag that talks ISO 14443-4 (SAK bit 5), under the lock of
 the COM port; the status byte of the card is the answer (`DesfireNativeFrames.
 ErrorOf`). The frames were sent to a real EV3 by hand (S3 spike); the provider
-has run against a tag in memory only. No task uses them yet.
+has run against a tag in memory only.
+
+The task "Create Application" has the boxes `IsoAppFileId` (the ISO ID of the
+DF) and `IsoAppDfName`, the task "Create File" the box `IsoNewFileId`
+(`MifareDesfireSetupViewModel.IsoNames.cs`; the dialog tabs and two resource
+strings each). They are hexadecimal texts, **saved only when something was
+typed** (an empty or blank box is `null`, which `XmlSerializer` leaves out), so
+a project that never used them has the same text and revision as before; a
+test serializes the task with them typed and removed. The commands check the
+names before they touch the reader or ask for a key: names that cannot be used
+(`DesfireIsoNames.Check`), a file type that has no ISO file ID, and a reader
+without `SupportsDesfireIsoNames` end the task `ProtocolConstraint` with
+nothing sent, and the status text names the kind of problem, never what was
+typed. A refused PICC key is retried without authentication as for an
+application without names.
 
 ### Task System
 
@@ -1144,8 +1158,12 @@ allowlist is structural (`Infrastructure/ExtensionHost/CardTagSessions.cs`).
   page operation): the library cannot name that ATR (a DESFire EV3 on the
   OMNIKEY 5422CL), its connect throws "Wrong Class" and every DESFire task on
   that reader failed. Only that one ATR is matched, so another ISO-DEP card
-  keeps what the library makes of it. **The type is given back before the
-  reader waits for the next card** (`ReleaseForcedCardType`, also at the start
+  keeps what the library makes of it. The library makes the chip when it sees
+  the card, so after it set the type the provider waits for the card a second
+  time (it is there: the wait ends at once) and gets a `DESFireEV1` chip;
+  otherwise the chip stays the generic `DESFire` chip, which knows no AES and
+  no ISO ID. **The type is given back before the reader waits for the next
+  card** (`ReleaseForcedCardType`, also at the start
   of a card session): the library makes the chip of a card when it sees it,
   from the type of the unit at that moment, so a type left from a DESFire card
   would make a DESFire chip of a Classic card or a tag. The provider also

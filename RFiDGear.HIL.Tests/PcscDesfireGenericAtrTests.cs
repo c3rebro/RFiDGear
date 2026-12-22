@@ -38,6 +38,11 @@ namespace RFiDGear.HIL.Tests
         public Task ADesfireCardWithTheGenericAtr_IsReadByTheProvider_InEv1Mode() =>
             StaTestRunner.RunOnStaThreadAsync(async () =>
             {
+                if (HilSettings.Current.ReaderKind == HilReaderKind.Elatec)
+                {
+                    throw SkipException.ForSkip("This case uses a PC/SC reader, and readerKind says that only an Elatec reader is used.");
+                }
+
                 var source = new LlaSamReaderSource();
                 var name = source.GetReaderNames().FirstOrDefault(reader => PcscCardTypeSelector.IsGenericIsoDepAtr(source.ReadAtr(reader)))
                     ?? throw SkipException.ForSkip("No PC/SC reader has a card with the generic ATR 3B 81 80 01 80 80 on it. Put a DESFire card on the reader (a SAM in the contact slot of a pair is no such card) and close every program that uses it.");
@@ -54,6 +59,11 @@ namespace RFiDGear.HIL.Tests
         public Task ASessionOfAnExtension_RightAfterTheProviderReadTheChip_ReadsTheCapabilityContainer() =>
             StaTestRunner.RunOnStaThreadAsync(async () =>
             {
+                if (HilSettings.Current.ReaderKind == HilReaderKind.Elatec)
+                {
+                    throw SkipException.ForSkip("This case uses a PC/SC reader, and readerKind says that only an Elatec reader is used.");
+                }
+
                 var source = new LlaSamReaderSource();
                 var name = source.GetReaderNames().FirstOrDefault(reader => PcscCardTypeSelector.IsGenericIsoDepAtr(source.ReadAtr(reader)))
                     ?? throw SkipException.ForSkip("No PC/SC reader has a card with the generic ATR 3B 81 80 01 80 80 on it. Put a DESFire card with the NDEF application on the reader.");
@@ -94,6 +104,11 @@ namespace RFiDGear.HIL.Tests
         public Task ATagAfterADesfireCard_IsNotMadeIntoADesfireChip_AndTheDesfireCardIsReadAgainAfterIt() =>
             StaTestRunner.RunOnStaThreadAsync(async () =>
             {
+                if (HilSettings.Current.ReaderKind == HilReaderKind.Elatec)
+                {
+                    throw SkipException.ForSkip("This case uses a PC/SC reader, and readerKind says that only an Elatec reader is used.");
+                }
+
                 var source = new LlaSamReaderSource();
                 var person = new MessageBoxOperator();
                 var name = source.GetReaderNames().FirstOrDefault(reader => PcscCardTypeSelector.IsGenericIsoDepAtr(source.ReadAtr(reader)))
@@ -172,6 +187,10 @@ namespace RFiDGear.HIL.Tests
             Assert.True(first == ERROR.NoError, $"The first read answered {first}: LibLogicalAccess did not connect to the card.");
             var chip = Assert.IsType<MifareDesfireChipModel>(provider.GenericChip);
             Assert.False(string.IsNullOrEmpty(chip.UID));
+
+            // EV1 mode makes a chip of the generation EV1 (with its commands: the key types AES and the ISO calls need them), not the
+            // generic DESFire chip that the library makes of a card whose ATR it cannot name.
+            Assert.Equal(CARD_TYPE.DESFireEV1, chip.CardType);
 
             // For the person who runs it (never the UID): what the provider made of the card.
             TestContext.Current.TestOutputHelper?.WriteLine($"DESFire card read: type {chip.CardType}, UID of {chip.UID.Length / 2} bytes.");

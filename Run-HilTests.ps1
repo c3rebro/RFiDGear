@@ -190,6 +190,7 @@ $readerScan      = $false
 $fileInteractive     = $false
 $secureKeys      = $false
 $cardWrites      = $false
+$cardFormat      = $false
 $readerKind      = 'auto'
 $settingsProblem = $null
 try {
@@ -204,8 +205,8 @@ try {
     $settings     = $settingsText | ConvertFrom-Json
     foreach ($property in $settings.PSObject.Properties) {
         $name = $property.Name.ToLowerInvariant()
-        if ($name -notin 'readerscan', 'interactive', 'securekeys', 'cardwrites', 'readerkind') {
-            throw "unknown setting `"$($property.Name)`"; the settings are `"readerScan`", `"interactive`", `"secureKeys`", `"cardWrites`" and `"readerKind`""
+        if ($name -notin 'readerscan', 'interactive', 'securekeys', 'cardwrites', 'cardformat', 'readerkind') {
+            throw "unknown setting `"$($property.Name)`"; the settings are `"readerScan`", `"interactive`", `"secureKeys`", `"cardWrites`", `"cardFormat`" and `"readerKind`""
         }
         if ($name -eq 'readerkind') {
             # The kind of reader is text, not true or false.
@@ -220,11 +221,12 @@ try {
             'readerscan' { $readerScan = $property.Value }
             'interactive' { $fileInteractive = $property.Value }
             'cardwrites' { $cardWrites = $property.Value }
+            'cardformat' { $cardFormat = $property.Value }
             default { $secureKeys = $property.Value }
         }
     }
     # ConvertFrom-Json keeps the last of two equal keys; the tests treat a setting that is set twice as a mistake.
-    foreach ($key in 'readerScan', 'interactive', 'secureKeys', 'cardWrites', 'readerKind') {
+    foreach ($key in 'readerScan', 'interactive', 'secureKeys', 'cardWrites', 'cardFormat', 'readerKind') {
         if ([regex]::Matches($settingsText, '(?i)"' + $key + '"\s*:').Count -gt 1) { throw "`"$key`" is set twice" }
     }
 } catch {
@@ -233,6 +235,7 @@ try {
     $fileInteractive = $false
     $secureKeys  = $false
     $cardWrites  = $false
+    $cardFormat  = $false
     $readerKind  = 'auto'
 }
 
@@ -271,6 +274,10 @@ if (-not $settingsProblem -and $readerScan -and $cardWrites) {
     Write-Line '    refused (zeros: nothing changes even if it were not). Use a card you can spare; with a card of' -ForegroundColor Yellow
     Write-Line '    another family they skip themselves.' -ForegroundColor Yellow
 }
+if (-not $settingsProblem -and $readerScan -and $cardWrites -and $cardFormat) {
+    Write-Line '  * Card format: the case in NFC.md that builds a Type 4 tag ERASES the DESFire card on a PC/SC' -ForegroundColor Red
+    Write-Line '    reader (every application and file is gone) and builds on it. Use a card you can spare.' -ForegroundColor Red
+}
 if (-not $settingsProblem -and $readerKind -ne 'auto') {
     Write-Line ("  * Reader: only a {0} reader is used (readerKind in hil.settings.json)." -f $readerKind) -ForegroundColor Yellow
 }
@@ -298,11 +305,11 @@ Write-Host "Project    : $ProjectFile" -ForegroundColor DarkGray
 Write-Host "Config     : $Configuration" -ForegroundColor DarkGray
 Write-Line ("Settings   : {0}{1}" -f $SettingsFile, $settingsNote) -ForegroundColor DarkGray
 if ($settingsProblem) {
-    Write-Line "             readerScan = ?, interactive = ?, secureKeys = ?, cardWrites = ?, readerKind = ?  (this script could not read the file)" -ForegroundColor DarkGray
+    Write-Line "             readerScan = ?, interactive = ?, secureKeys = ?, cardWrites = ?, cardFormat = ?, readerKind = ?  (this script could not read the file)" -ForegroundColor DarkGray
 } else {
     $forThisRun = if ($interactiveRun -and -not $fileInteractive) { '  (on for this run: -Interactive)' } else { '' }
     Write-Line ("             readerScan = {0}, interactive = {1}, secureKeys = {2}{3}" -f $readerScan, $fileInteractive, $secureKeys, $forThisRun) -ForegroundColor DarkGray
-    Write-Line ("             cardWrites = {0}, readerKind = {1}" -f $cardWrites, $readerKind) -ForegroundColor DarkGray
+    Write-Line ("             cardWrites = {0}, cardFormat = {1}, readerKind = {2}" -f $cardWrites, $cardFormat, $readerKind) -ForegroundColor DarkGray
 }
 Write-Host "Results    : $TrxFile" -ForegroundColor DarkGray
 Write-Host ""
