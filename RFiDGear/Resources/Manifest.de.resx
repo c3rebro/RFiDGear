@@ -494,6 +494,17 @@ Ein zum Lesertyp passender RFID Chip muss sich in Leserreichweite befinden.</val
   <data name="menuItemAddEditMifareClassicTaskHeader" xml:space="preserve">
     <value>Mifare _Classic Aufgabe hinzufügen/bearbeiten</value>
   </data>
+  <data name="menuItemAddNfcType4Tasks" xml:space="preserve">
+    <value>NFC-Type-4-Tag-Aufgaben hinzuf&#252;gen (Desfire)</value>
+  </data>
+  <data name="messageBoxNfcType4TasksAddedCaption" xml:space="preserve">
+    <value>NFC-Type-4-Tag-Aufgaben</value>
+  </data>
+  <data name="messageBoxNfcType4TasksAddedMessage" xml:space="preserve">
+    <value>F&#252;nf Desfire-Aufgaben wurden dem Projekt hinzugef&#252;gt (Indizes {0} bis {1}): die Applikation mit den ISO-Namen eines Type-4-Tags anlegen, die beiden Dateien E103 und E104 anlegen, den Capability Container schreiben und schreibgesch&#252;tzt machen. Jede l&#228;uft nur, wenn die davor erfolgreich war.
+
+Die Schl&#252;ssel darin sind die Werkschl&#252;ssel einer neuen Karte (ein PICC-Schl&#252;ssel aus Nullen, 2K3DES, und ein AES-Schl&#252;ssel aus Nullen f&#252;r die neue Applikation): &#196;ndern Sie sie f&#252;r eine Karte mit anderen Schl&#252;sseln. F&#252;hren Sie die Aufgaben auf einer leeren Karte aus oder auf einer Karte ohne Applikation 1; der Elatec TWN4 legt Applikation und Dateien ohne Schl&#252;ssel an, seine Karte muss das also erlauben (eine leere Karte tut das).</value>
+  </data>
   <data name="menuItemAddEditMifareDesfireTaskHeader" xml:space="preserve">
     <value>Mifare _Desfire Aufgabe hinzufügen/bearbeiten</value>
   </data>

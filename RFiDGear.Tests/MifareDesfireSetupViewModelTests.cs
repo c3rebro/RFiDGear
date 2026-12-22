@@ -1059,6 +1059,57 @@ namespace RFiDGear.Tests
         }
 
         [Fact]
+        public async Task ThePresetOfAType4Tag_AsksTheReaderForWhatATagNeeds_TaskByTask()
+        {
+            await RunOnStaThreadAsync(async () =>
+            {
+                var provider = new FakeElatecNetProvider { CanCreateIsoNames = true };
+                var tasks = Type4TagPreset.Build(0);
+
+                await WithProvider(provider, async () =>
+                {
+                    await tasks[0].CreateAppCommand.ExecuteAsync(null);
+                    await tasks[1].CreateFileCommand.ExecuteAsync(null);
+                    await tasks[2].CreateFileCommand.ExecuteAsync(null);
+                    await tasks[3].WriteDataCommand.ExecuteAsync(null);
+                });
+
+                // The application: its ISO ID and DF name, AES, one key, key settings 0F (creating without the master key is allowed).
+                Assert.Equal(ERROR.NoError, tasks[0].CurrentTaskErrorLevel);
+                Assert.Equal(1, provider.IsoApplicationCalls);
+                Assert.Equal((ushort?)0xE110, provider.LastIsoNames!.FileId);
+                Assert.Equal("D2760000850101", Convert.ToHexString(provider.LastIsoNames.DfName!));
+                Assert.Equal(1, provider.LastIsoApplicationId);
+                Assert.Equal(DESFireKeyType.DF_KEY_AES, provider.LastIsoApplicationKeyType);
+                Assert.Equal(1, provider.LastIsoMaxKeys);
+                Assert.Equal(0x0F, (byte)provider.LastIsoKeySettings);
+
+                // The two files: the second call is the NDEF file.
+                Assert.Equal(ERROR.NoError, tasks[1].CurrentTaskErrorLevel);
+                Assert.Equal(ERROR.NoError, tasks[2].CurrentTaskErrorLevel);
+                Assert.Equal(2, provider.IsoFileCalls);
+                Assert.Equal((ushort)0xE104, provider.LastIsoFileId);
+                Assert.Equal(1, provider.LastIsoFileApplicationId);
+                Assert.Equal(2, provider.LastIsoFileNumber);
+                Assert.Equal(2048, provider.LastIsoFileSize);
+                Assert.Equal(EncryptionMode.CM_PLAIN, provider.LastIsoFileMode);
+                Assert.Equal(TaskAccessRights.AR_FREE, provider.LastIsoFileRights.readAccess);
+                Assert.Equal(TaskAccessRights.AR_FREE, provider.LastIsoFileRights.writeAccess);
+                Assert.Equal(TaskAccessRights.AR_KEY0, provider.LastIsoFileRights.changeAccess);
+                Assert.Equal(FileType_MifareDesfireFileType.StdDataFile, provider.LastIsoFileType);
+
+                // The container goes to file 1 of the application, plain, with key 0 of AES.
+                Assert.Equal(ERROR.NoError, tasks[3].CurrentTaskErrorLevel);
+                Assert.Equal("000F20003A00340406E10408000000", Convert.ToHexString(provider.LastWriteData!));
+                Assert.Equal(1, provider.LastWriteFileNumber);
+                Assert.Equal(1, provider.LastWriteApplicationId);
+                Assert.Equal(EncryptionMode.CM_PLAIN, provider.LastWriteMode);
+                Assert.Equal(DESFireKeyType.DF_KEY_AES, provider.LastWriteKeyType);
+                Assert.Equal(0, provider.LastWriteKeyNumber);
+            });
+        }
+
+        [Fact]
         public async Task AnApplicationWithIsoNames_IsCreatedWithThem_ByAReaderThatCan()
         {
             await RunOnStaThreadAsync(async () =>
@@ -1574,6 +1625,19 @@ namespace RFiDGear.Tests
             public int IsoFileCalls { get; private set; }
             public ushort LastIsoFileId { get; private set; }
             public FileType_MifareDesfireFileType LastIsoFileType { get; private set; }
+            public DESFireKeySettings LastIsoKeySettings { get; private set; }
+            public DESFireKeyType LastIsoApplicationKeyType { get; private set; }
+            public int LastIsoMaxKeys { get; private set; }
+            public int LastIsoApplicationId { get; private set; }
+            public DESFireAccessRights LastIsoFileRights { get; private set; }
+            public EncryptionMode LastIsoFileMode { get; private set; }
+            public int LastIsoFileApplicationId { get; private set; }
+            public int LastIsoFileNumber { get; private set; }
+            public int LastIsoFileSize { get; private set; }
+            public byte[]? LastWriteData { get; private set; }
+            public int LastWriteFileNumber { get; private set; }
+            public int LastWriteApplicationId { get; private set; }
+            public EncryptionMode LastWriteMode { get; private set; }
 
             public override bool SupportsDesfireIsoNames => CanCreateIsoNames;
 
@@ -1581,11 +1645,11 @@ namespace RFiDGear.Tests
                 string _piccMasterKey, DESFireKeySettings _keySettingsTarget, DESFireKeyType _keyTypePiccMasterKey,
                 DESFireKeyType _keyTypeTargetApplication, int _maxNbKeys, int _appID, DesfireIsoNames _isoNames, bool authenticateToPICCFirst)
             {
-                _ = _keySettingsTarget;
                 _ = _keyTypePiccMasterKey;
-                _ = _keyTypeTargetApplication;
-                _ = _maxNbKeys;
-                _ = _appID;
+                LastIsoKeySettings = _keySettingsTarget;
+                LastIsoApplicationKeyType = _keyTypeTargetApplication;
+                LastIsoMaxKeys = _maxNbKeys;
+                LastIsoApplicationId = _appID;
                 LastCreateApplicationKey = _piccMasterKey;
                 LastIsoNames = _isoNames;
                 LastIsoApplicationAuthenticated = authenticateToPICCFirst;
@@ -1602,11 +1666,11 @@ namespace RFiDGear.Tests
                 EncryptionMode _encMode, int _appID, int _fileNo, int _fileSize, ushort _isoFileId)
             {
                 _ = _keyTypeAppMasterKey;
-                _ = _accessRights;
-                _ = _encMode;
-                _ = _appID;
-                _ = _fileNo;
-                _ = _fileSize;
+                LastIsoFileRights = _accessRights;
+                LastIsoFileMode = _encMode;
+                LastIsoFileApplicationId = _appID;
+                LastIsoFileNumber = _fileNo;
+                LastIsoFileSize = _fileSize;
                 LastCreateFileKey = _appMasterKey;
                 LastIsoFileType = _fileType;
                 LastIsoFileId = _isoFileId;
@@ -1690,6 +1754,10 @@ namespace RFiDGear.Tests
                 LastWriteKey = _appWriteKey;
                 LastWriteKeyType = _keyTypeAppWriteKey;
                 LastWriteKeyNumber = _writeKeyNo;
+                LastWriteData = _data;
+                LastWriteFileNumber = _fileNo;
+                LastWriteApplicationId = _appID;
+                LastWriteMode = _encMode;
                 return Task.FromResult(ERROR.NoError);
             }
 
