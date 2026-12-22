@@ -180,8 +180,8 @@ application with ISO names has the ISO ID of its DF, a DF name has 1 to 16
 bytes and goes with it, a file has an ISO ID and no DF name, `0000`, `FFFF`,
 `3F00` and `3FFF` are ISO's own). `ReaderDevice` has
 `SupportsDesfireIsoNames` (default false), and the internal
-`CreateMifareDesfireApplicationWithIsoNames` and `CreateMifareDesfireFileWithIsoId`,
-which check once for every reader and answer `ProtocolConstraint` without
+`CreateMifareDesfireApplicationWithIsoNames` and
+`CreateMifareDesfireFileWithIsoId`, which check once for every reader and answer `ProtocolConstraint` without
 sending anything for names that cannot be used, a file of another kind than
 standard data or backup, and a reader that cannot; the part a reader
 implements is `CreateDesfireApplicationWithIsoNamesAsync` /
