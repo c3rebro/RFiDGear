@@ -333,6 +333,41 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   no fresh connect) failed more often than the link does: the fresh connect of
   LibLogicalAccess matters. The other readers of the bench (the TWN4, the
   5x21-CL, the SCL3711) never showed it.
+- **EV1 mode and the first frame (before M3).** RFiDGear's own DESFire path
+  on PC/SC never told LibLogicalAccess what the card is: a DESFire EV3 with the
+  generic ATR on the OMNIKEY 5422CL made `connect()` throw "Wrong Class", which
+  `tryInitReader` turned into "no reader", so no DESFire task worked there.
+  `PcscCardTypeSelector` decides (pure, tested): the one ATR `3B 81 80 01 80 80`
+  (an ISO-DEP ATR with exactly one historical byte, `80`) gets the card type
+  `DESFireEV1`, every other card gets the type back that the unit had before
+  (default `UNKNOWN`, never an empty text). It is narrow on purpose: the ATRs of
+  other ISO-DEP cards (a Java card, a SmartMX with its own historical bytes) keep
+  the library's choice. The hardware case is `PcscDesfireGenericAtrTests` (the
+  version is read twice, no key is sent). **The first frame of a session is the
+  other half:** after native frames of the provider (a chip read, a DESFire
+  task) the OMNIKEY answers `6E00` to the first SELECT of a session (11 of 12
+  runs, a spacer before it cures it: 20 of 20), but after ISO frames only
+  (sessions one after another) the same spacer makes the first SELECT answer
+  `6E00` (20 of 20 runs) and no spacer is right (18 of 18). So the provider
+  notes native traffic (`NoteNativeCardTraffic`, set by `tryInitReader` and by
+  the fresh connect of a page operation, cleared when a session ends) and
+  `PcscType4Link` starts with the spacer only then (a session that sent no
+  frame, refused for another UID or never used, does not clear the note). The
+  order of the type calls matters too: **the library makes the chip of a card
+  in `waitInsertion` from the type of the unit at that moment**
+  (`process_insertion`), and `connect()` only adjusts it, so the type for a
+  DESFire card is given back (`ReleaseForcedCardType`) before the wait for the
+  next card, and set (`MatchCardTypeToTheCard`) after it and before the
+  connect; a type that stayed would make a DESFire chip, which `connect()`
+  then probes with DESFire commands, of a Classic card or a tag (found in the
+  review). The order a project with an
+  NFC task after DESFire tasks runs is exactly that case. **The harness can
+  mislead:** two `LibLogicalAccessProvider` objects at the same time (a case that
+  reads with one and opens the session with another) gave a `TransportError` in
+  the second SELECT of 2 of 8 runs, the application has one provider; and a run
+  that fails leaves the reader flaky for the next few runs (failures come in
+  groups), so a flake count is only worth something from a card that was taken
+  away and put back.
 - **PC/SC sessions on a Type 2 tag (M2d).** A tag of part 3 is connected with
   the type that the library finds itself (an NTAG215 is "unsupported unknown"
   on the OMNIKEY and a Type 2 tag on the SCL3711, and the connect works with

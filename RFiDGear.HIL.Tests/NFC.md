@@ -96,6 +96,20 @@ dotnet test RFiDGear.HIL.Tests `
   unchanged afterwards. Skips when the NDEF file is smaller than 32 bytes.
   Needs `readerScan` and `cardWrites`.
 
+**Cases for the PC/SC provider (`PcscDesfireGenericAtrTests`, read only):**
+
+- **ADesfireCardWithTheGenericAtr_IsReadByTheProvider_InEv1Mode**: a DESFire
+  card with the ATR `3B 81 80 01 80 80` on a PC/SC reader is read by RFiDGear's
+  own provider twice (the version only, no key). It skips when no reader has such
+  a card. Before the card type DESFire EV1 was set, the connect threw "Wrong
+  Class". Needs `readerScan`.
+- **ASessionOfAnExtension_RightAfterTheProviderReadTheChip_ReadsTheCapabilityContainer**:
+  the order of a project that creates a Type 4 tag with DESFire tasks and then
+  checks it as an NFC tag, on one provider: read the chip, open a session,
+  select the NDEF application and the capability container, read it. It skips
+  on a card without the NDEF application. Needs `readerScan`. If it fails after
+  a failed run, take the card away and put it back first.
+
 **Checklist for a person (not automated):**
 
 - [ ] A Type 4 tag that was prepared by another program (an NDEF message in it)

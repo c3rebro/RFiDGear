@@ -34,6 +34,9 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         // global (cross-class) Instances go here ->
         private ReaderProvider readerProvider;
         private ReaderUnit readerUnit;
+
+        // Remembers whether the card type of the unit was set for a card that the library cannot name, and what it was before.
+        private readonly PcscCardTypeSelector cardTypeSelector = new PcscCardTypeSelector();
         private string selectedReaderName;
         private string samReaderName = string.Empty;
         private Chip card;
@@ -556,6 +559,8 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         private Task<bool> ConnectToAFreshChipAsync(bool rethrowFaults = false) =>
             Task.Run(() =>
             {
+                NoteNativeCardTraffic();
+
                 if (readerUnit == null)
                 {
                     return false;
@@ -573,7 +578,16 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                         Log.ForContext<LibLogicalAccessProvider>().Debug("PC/SC disconnect before the selection failed: {Fault}", PcscUltralightErrors.Describe(e));
                     }
 
-                    if (!readerUnit.connectToReader() || !readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION) || !readerUnit.connect())
+                    ReleaseForcedCardType();
+
+                    if (!readerUnit.connectToReader() || !readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION))
+                    {
+                        return false;
+                    }
+
+                    MatchCardTypeToTheCard();
+
+                    if (!readerUnit.connect())
                     {
                         return false;
                     }
@@ -2499,8 +2513,62 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
         #endregion
 
+        // Step one of a connect (see PcscCardTypeSelector), before the reader waits for the card: the type that was set for a DESFire card
+        // with the generic ATR is given back. The library makes the chip of the card it sees from the type of the unit at that moment, so
+        // it would otherwise make a DESFire chip of the next card, whatever it is. Internal: the card session of an extension does it too.
+        internal void ReleaseForcedCardType()
+        {
+            if (readerUnit == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var back = cardTypeSelector.Release(readerUnit.getCardType());
+
+                if (back != null)
+                {
+                    readerUnit.setCardType(back);
+                }
+            }
+            catch (Exception e)
+            {
+                // Only the type: the text of the library can hold the name of the reader.
+                Log.ForContext<LibLogicalAccessProvider>().Debug("PC/SC could not give back the card type ({ExceptionType}).", e.GetType().Name);
+            }
+        }
+
+        // Step two of a connect, after the reader has seen the card and before connect(): the generic ATR of a DESFire card that the library
+        // cannot name makes its connect fail, and EV1 mode makes it work. The ATR is read without connecting. A reader that cannot say
+        // leaves the unit as it was.
+        private void MatchCardTypeToTheCard()
+        {
+            if (readerUnit is not PCSCReaderUnit pcscUnit)
+            {
+                return;
+            }
+
+            try
+            {
+                var wanted = cardTypeSelector.Force(pcscUnit.getATR()?.ToArray(), readerUnit.getCardType());
+
+                if (wanted != null)
+                {
+                    readerUnit.setCardType(wanted);
+                }
+            }
+            catch (Exception e)
+            {
+                // Only the type: the text of the library can hold the name of the reader.
+                Log.ForContext<LibLogicalAccessProvider>().Debug("PC/SC could not match the card type to the card ({ExceptionType}).", e.GetType().Name);
+            }
+        }
+
         private async Task<bool> tryInitReader()
         {
+            NoteNativeCardTraffic();
+
             return await Task.Run(() =>
             {
                 try
@@ -2510,10 +2578,14 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                         readerUnit.connect();
                         return true;
                     }
-                    else if (readerUnit?.connectToReader() == true)
+                    else
                     {
-                        if (readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION))
+                        ReleaseForcedCardType();
+
+                        if (readerUnit?.connectToReader() == true && readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION))
                         {
+                            MatchCardTypeToTheCard();
+
                             if (readerUnit?.connect() == true)
                             {
                                 ReaderUnitName = ReaderUnitName ?? readerUnit.getConnectedName();
