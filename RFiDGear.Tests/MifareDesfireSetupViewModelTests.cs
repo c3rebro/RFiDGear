@@ -1105,6 +1105,7 @@ namespace RFiDGear.Tests
                 Assert.Equal(0, provider.CreateApplicationCalls);
                 Assert.Equal(0, provider.IsoApplicationCalls);
                 Assert.Null(provider.LastCreateApplicationKey);
+                Assert.Contains(ResourceLoader.GetResource("textBoxStatusDesfireIsoNamesUnsupported"), viewModel.StatusText, StringComparison.Ordinal);
             });
         }
 
@@ -1126,6 +1127,7 @@ namespace RFiDGear.Tests
                 Assert.Equal(ERROR.ProtocolConstraint, viewModel.CurrentTaskErrorLevel);
                 Assert.Equal(0, provider.IsoApplicationCalls + provider.CreateApplicationCalls);
                 Assert.Null(provider.LastCreateApplicationKey);
+                Assert.Contains(ResourceLoader.GetResource("textBoxStatusDesfireIsoNamesInvalid"), viewModel.StatusText, StringComparison.Ordinal);
                 Assert.DoesNotContain("D2760000850101", viewModel.StatusText, StringComparison.Ordinal);   // the status names the kind of problem, never the text typed
             });
         }
@@ -1195,11 +1197,11 @@ namespace RFiDGear.Tests
         }
 
         [Theory]
-        [InlineData("0000", FileType_MifareDesfireFileType.StdDataFile, true)]    // ISO's own
-        [InlineData("E10", FileType_MifareDesfireFileType.StdDataFile, true)]     // not 4 digits
-        [InlineData("E103", FileType_MifareDesfireFileType.ValueFile, true)]      // a value file has none
-        [InlineData("E103", FileType_MifareDesfireFileType.StdDataFile, false)]   // a reader that cannot
-        public async Task AnIsoFileIdThatCannotBeUsed_OrACreationThatCannotBeDone_EndsTheTaskAsAConstraint_AndNothingIsSent(string fileId, FileType_MifareDesfireFileType type, bool readerCan)
+        [InlineData("0000", FileType_MifareDesfireFileType.StdDataFile, true, "textBoxStatusDesfireIsoFileIdInvalid")]    // ISO's own
+        [InlineData("E10", FileType_MifareDesfireFileType.StdDataFile, true, "textBoxStatusDesfireIsoFileIdInvalid")]     // not 4 digits
+        [InlineData("E103", FileType_MifareDesfireFileType.ValueFile, true, "textBoxStatusDesfireIsoFileIdInvalid")]      // a value file has none
+        [InlineData("E103", FileType_MifareDesfireFileType.StdDataFile, false, "textBoxStatusDesfireIsoNamesUnsupported")] // a reader that cannot
+        public async Task AnIsoFileIdThatCannotBeUsed_OrACreationThatCannotBeDone_EndsTheTaskAsAConstraint_AndNothingIsSent(string fileId, FileType_MifareDesfireFileType type, bool readerCan, string statusResource)
         {
             await RunOnStaThreadAsync(async () =>
             {
@@ -1211,6 +1213,9 @@ namespace RFiDGear.Tests
                 Assert.Equal(ERROR.ProtocolConstraint, viewModel.CurrentTaskErrorLevel);
                 Assert.Equal(0, provider.IsoFileCalls + provider.CreateFileCalls);
                 Assert.Null(provider.LastCreateFileKey);
+
+                // The task says why itself, before the reader is asked (the reader would refuse too, with another text).
+                Assert.Contains(ResourceLoader.GetResource(statusResource), viewModel.StatusText, StringComparison.Ordinal);
             });
         }
 
@@ -1222,6 +1227,19 @@ namespace RFiDGear.Tests
 
                 return Task.CompletedTask;
             }).GetAwaiter().GetResult();
+
+        [Fact]
+        public void ATypedText_IsSavedWithoutTheSpacesAroundIt()
+        {
+            OnSta(() =>
+            {
+                var viewModel = new MifareDesfireSetupViewModel { IsoAppFileId = " e110 ", IsoAppDfName = "\tD2760000850101\r\n", IsoNewFileId = "  E103" };
+
+                Assert.Equal("e110", viewModel.IsoAppFileId);
+                Assert.Equal("D2760000850101", viewModel.IsoAppDfName);
+                Assert.Equal("E103", viewModel.IsoNewFileId);
+            });
+        }
 
         [Fact]
         public void TheIsoBoxes_AreEmptyWhenNothingWasTyped_AndSavedAsNothing()
