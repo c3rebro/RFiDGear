@@ -1065,9 +1065,13 @@ allowlist is structural (`Infrastructure/ExtensionHost/CardTagSessions.cs`).
   ISO 14443-4 (SAK bit 5) through `ISO14443_4_Tdx` and a tag with 4-byte pages
   through the page engine of the Ultralight task (`RunUltralightUnderLockAsync`,
   which tells the chip again before each call and refuses another chip than the
-  one identified). The PC/SC provider does not implement it yet (M2c and M2d of
-  the NFC plan): with PC/SC a session answers `ReaderNotSupported`. The tests
-  use scripted and simulated links and readers (`RFiDGear.Tests/CardAccess`).
+  one identified). **The PC/SC provider implements it for ISO 14443-4 cards**
+  (`LibLogicalAccessProvider.CardLink.cs`, M2c): it holds `pcscSessionGate`,
+  connects afresh, tells the kind of card from the ATR (`PcscCardAtr`) and
+  carries the frames through the data transport of LibLogicalAccess, which keeps
+  every status word; a tag of ISO 14443-A part 3 (NTAG, Ultralight, Classic)
+  answers `ReaderNotSupported` until M2d. The tests use scripted and simulated
+  links and readers (`RFiDGear.Tests/CardAccess`).
 
 ### UI Structure
 

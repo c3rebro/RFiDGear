@@ -1,0 +1,375 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+using RFiDGear.Contracts;
+using RFiDGear.Infrastructure.ExtensionHost;
+using RFiDGear.Infrastructure.ReaderProviders;
+using RFiDGear.Tests.Sam;
+
+using Xunit;
+
+namespace RFiDGear.Tests.CardAccess
+{
+    /// <summary>What the ATR of a PC/SC reader says about the card, with the ATRs that were seen on the bench.</summary>
+    public class PcscCardAtrTests
+    {
+        [Theory]
+        [InlineData("3B8180018080", "Iso14443Part4")]                                  // a DESFire EV3 on the OMNIKEY 5422CL, the 5x21-CL and the SCL3711
+        [InlineData("3B8D80018073C021C057597562694B6579F9", "Iso14443Part4")]          // an ISO 14443-4 card with 13 historical bytes
+        [InlineData("3B8F8001804F0CA0000003060300 3D00000000 56", "StorageTag")]       // an NTAG215 on the OMNIKEY (card name 003D)
+        [InlineData("3B8F8001804F0CA0000003060300 0300000000 68", "StorageTag")]       // an NTAG215 or an Ultralight on the SCL3711 (card name 0003)
+        [InlineData("3B8F8001804F0CA0000003060300 0100000000 6A", "StorageTag")]       // a MIFARE Classic 1K: part 3 too
+        [InlineData("3B8F8001804F0CA0000003060B00 1100000000 7A", "Unknown")]          // FeliCa: another standard
+        [InlineData("3B8F8001804F0CA0000003060500 0000000000 6E", "Unknown")]          // ISO 14443-B part 3
+        [InlineData("3BDF18FF81F1FE43003F07834D49464152452053414D20415633 3011", "Unknown")] // the SAM AV3 in the contact slot
+        [InlineData("3F8180018080", "Unknown")]                                        // the inverse convention is no contactless ATR
+        [InlineData("3B8280018080", "Unknown")]                                        // says 2 historical bytes, has 1
+        [InlineData("3B8180028080", "Unknown")]                                        // TD2 says T=2
+        [InlineData("3B8190018080", "Unknown")]                                        // TD1 says another protocol
+        [InlineData("3B81800180", "Unknown")]                                          // cut off
+        [InlineData("3B8F8001804F0CA000000306", "Unknown")]                            // the identifier at the very end, no standard byte
+        [InlineData("", "Unknown")]
+        public void TheAtrSaysWhatKindOfCardItIs(string atrHex, string expected)
+        {
+            Assert.Equal(expected, PcscCardAtr.KindOf(Convert.FromHexString(atrHex.Replace(" ", string.Empty))).ToString());
+        }
+
+        [Fact]
+        public void NoAtr_IsNoKnownCard()
+        {
+            Assert.Equal(PcscCardKind.Unknown, PcscCardAtr.KindOf(null));
+        }
+    }
+
+    /// <summary>
+    /// A session of an extension on a PC/SC reader, through the real host, the real provider layer and a PC/SC reader that is a
+    /// script: what is sent to the card, who holds the session gate, what the reader is left in, and what the ATR decides.
+    /// </summary>
+    public class PcscCardLinkTests
+    {
+        private const string Uid = "047D03B2D73884";
+        private const string Ev3Atr = "3B8180018080";
+        private const string NtagAtr = "3B8F8001804F0CA00000030603003D0000000056";
+
+        private sealed class PcscLinkReader : LibLogicalAccessProvider
+        {
+            public PcscLinkReader(string atrHex = Ev3Atr, Func<byte[], byte[]?>? card = null)
+            {
+                Atr = Convert.FromHexString(atrHex.Replace(" ", string.Empty));
+                Card = new ScriptedSamTransport(card ?? (_ => new byte[] { 0x90, 0x00 }));
+            }
+
+            public byte[] Atr { get; set; }
+
+            public ScriptedSamTransport Card { get; }
+
+            public CardSessionOpenStatus Status { get; set; } = CardSessionOpenStatus.Opened;
+
+            public string UidOfCard { get; set; } = Uid;
+
+            public string ChipType { get; set; } = "DESFireEV3";
+
+            public Exception? ConnectThrows { get; set; }
+
+            public int Connects { get; private set; }
+
+            public int Disconnects { get; private set; }
+
+            public SemaphoreSlim Gate => ClassicGate;
+
+            internal override Task<PcscLinkSighting> ConnectForCardLinkAsync()
+            {
+                Connects++;
+
+                if (ConnectThrows != null)
+                {
+                    throw ConnectThrows;
+                }
+
+                return Task.FromResult(Status == CardSessionOpenStatus.Opened
+                    ? new PcscLinkSighting(Status, Atr, UidOfCard, ChipType, Card)
+                    : new PcscLinkSighting(Status, null, string.Empty, string.Empty, null));
+            }
+
+            internal override void DisconnectAfterCardLink() => Disconnects++;
+        }
+
+        private static (CardAccessHostImpl Host, ExtensionOperationCoordinator Coordinator, ReaderAccessGate Gate) HostFor(ReaderDevice reader)
+        {
+            var coordinator = new ExtensionOperationCoordinator();
+            var gate = new ReaderAccessGate();
+
+            return (new CardAccessHostImpl(coordinator, gate, new ReaderDeviceCardLinkProvider(() => reader)), coordinator, gate);
+        }
+
+        private static byte[] NdefCard(byte[] frame) => Convert.ToHexString(frame) switch
+        {
+            "00B000000F" => Convert.FromHexString("000F20003A00340406E10408000000" + "9000"),
+            "00B0000002" => Convert.FromHexString("0012" + "9000"),
+            _ => new byte[] { 0x90, 0x00 },
+        };
+
+        [Fact]
+        public async Task AnIso14443Part4Card_IsCarriedThroughTheDataTransport_WithEveryStatusWordKept()
+        {
+            var reader = new PcscLinkReader(card: NdefCard);
+            var (host, _, _) = HostFor(reader);
+
+            using var session = (await host.OpenSessionAsync(new CardSessionRequest { ExpectedUid = Uid })).Session!;
+
+            Assert.Equal(CardSessionKind.Iso14443Part4, session.Kind);
+            Assert.Equal(Uid, session.Uid);
+            Assert.Equal("DESFireEV3", session.ChipTypeName);
+            Assert.Null(session.Type2);
+
+            var tag = session.Type4!;
+            Assert.True((await tag.SelectNdefApplicationAsync()).IsOk);
+            Assert.True((await tag.SelectFileAsync(0xE103)).IsOk);
+            var cc = await tag.ReadBinaryAsync(0, 15);
+            Assert.True((await tag.SelectFileAsync(0xE104)).IsOk);
+            var nlen = await tag.ReadBinaryAsync(0, 2);
+
+            Assert.Equal("000F20003A00340406E10408000000", Hex.Text(cc.Data.Span));
+            Assert.Equal("0012", Hex.Text(nlen.Data.Span));
+            Assert.Equal(
+                new[] { "00A4040007D276000085010100", "00A4000C02E103", "00B000000F", "00A4000C02E104", "00B0000002" },
+                reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
+            Assert.Equal(1, reader.Connects);
+        }
+
+        [Fact]
+        public async Task TheSessionGateIsHeldForTheSession_AndTheCardIsLetGoOnceWhenItEnds()
+        {
+            var reader = new PcscLinkReader();
+            var (host, coordinator, gate) = HostFor(reader);
+
+            var session = (await host.OpenSessionAsync()).Session!;
+
+            Assert.Equal(0, reader.Gate.CurrentCount);
+            Assert.Equal(0, reader.Disconnects);
+
+            session.Dispose();
+            session.Dispose();
+
+            Assert.Equal(1, reader.Gate.CurrentCount);
+            Assert.Equal(1, reader.Disconnects);
+            Assert.True(coordinator.IsIdle);
+            Assert.False(gate.IsHeld);
+        }
+
+        [Fact]
+        public async Task TheLinkOfTheReader_GivesBackTheGateOnce_AndLetsGoOfTheCardOnce()
+        {
+            var reader = new PcscLinkReader();
+
+            var opened = await reader.OpenCardLinkAsync(CancellationToken.None);
+            Assert.Equal(CardSessionOpenStatus.Opened, opened.Status);
+            Assert.Equal(0, reader.Gate.CurrentCount);
+
+            opened.Link!.Dispose();
+            Assert.Equal(1, reader.Gate.CurrentCount);
+            Assert.Equal(1, reader.Disconnects);
+
+            // Somebody else took the gate meanwhile: a second dispose must neither give it away nor touch the card again.
+            Assert.True(reader.Gate.Wait(0));
+            opened.Link.Dispose();
+            Assert.Equal(0, reader.Gate.CurrentCount);
+            Assert.Equal(1, reader.Disconnects);
+            reader.Gate.Release();
+        }
+
+        [Fact]
+        public async Task AReaderThatIsInUse_AnswersBusy_AndIsNotWaitedFor()
+        {
+            var reader = new PcscLinkReader();
+            var (host, _, _) = HostFor(reader);
+            await reader.Gate.WaitAsync(); // a read of the application has the session
+
+            Assert.Equal(CardSessionOpenStatus.Busy, (await host.OpenSessionAsync()).Status);
+
+            Assert.Equal(0, reader.Connects);
+            Assert.Equal(0, reader.Gate.CurrentCount); // still the read's
+            reader.Gate.Release();
+        }
+
+        [Theory]
+        [InlineData(CardSessionOpenStatus.NoReader)]
+        [InlineData(CardSessionOpenStatus.NoCard)]
+        [InlineData(CardSessionOpenStatus.Failed)]
+        public async Task WhatTheConnectionSays_IsPassedOn_AndTheGateIsGivenBack_WithNothingToLetGoOf(CardSessionOpenStatus status)
+        {
+            var reader = new PcscLinkReader { Status = status };
+            var (host, coordinator, gate) = HostFor(reader);
+
+            Assert.Equal(status, (await host.OpenSessionAsync()).Status);
+
+            Assert.Equal(1, reader.Gate.CurrentCount);
+            Assert.Equal(0, reader.Disconnects); // no card was connected
+            Assert.True(coordinator.IsIdle);
+            Assert.False(gate.IsHeld);
+        }
+
+        [Fact]
+        public async Task ATypeTwoTag_IsNotCarriedYet_TheReaderSaysSo_AndTheCardIsLetGo()
+        {
+            var reader = new PcscLinkReader(NtagAtr) { ChipType = "__UNSUPPORTED__UNKNOWN" };
+            var (host, _, _) = HostFor(reader);
+
+            Assert.Equal(CardSessionOpenStatus.ReaderNotSupported, (await host.OpenSessionAsync()).Status);
+
+            Assert.Empty(reader.Card.Sent);
+            Assert.Equal(1, reader.Disconnects);
+            Assert.Equal(1, reader.Gate.CurrentCount);
+        }
+
+        [Fact]
+        public async Task ACardThatIsNeitherForm_IsNotSupported_AndNothingIsSentToIt()
+        {
+            // The SAM AV3 of a reader pair sits in the contact slot; it is no NFC tag.
+            var reader = new PcscLinkReader("3BDF18FF81F1FE43003F07834D494641524520 53414D204156333011");
+            var (host, _, _) = HostFor(reader);
+
+            Assert.Equal(CardSessionOpenStatus.CardNotSupported, (await host.OpenSessionAsync()).Status);
+
+            Assert.Empty(reader.Card.Sent);
+            Assert.Equal(1, reader.Disconnects);
+            Assert.Equal(1, reader.Gate.CurrentCount);
+        }
+
+        [Fact]
+        public async Task ACardWithoutAUid_IsAFailure_BecauseTheHostBindsASessionToAUid_AndTheCardIsLetGo()
+        {
+            var reader = new PcscLinkReader { UidOfCard = string.Empty };
+            var (host, _, _) = HostFor(reader);
+
+            Assert.Equal(CardSessionOpenStatus.Failed, (await host.OpenSessionAsync()).Status);
+
+            Assert.Empty(reader.Card.Sent);
+            Assert.Equal(1, reader.Disconnects);
+            Assert.Equal(1, reader.Gate.CurrentCount);
+        }
+
+        [Fact]
+        public async Task AnotherUid_IsNotGivenASession_AndTheCardIsLetGo()
+        {
+            var reader = new PcscLinkReader();
+            var (host, _, _) = HostFor(reader);
+
+            Assert.Equal(CardSessionOpenStatus.UidMismatch, (await host.OpenSessionAsync(new CardSessionRequest { ExpectedUid = "04AABBCCDDEEFF" })).Status);
+
+            Assert.Empty(reader.Card.Sent);
+            Assert.Equal(1, reader.Disconnects);
+            Assert.Equal(1, reader.Gate.CurrentCount);
+        }
+
+        [Fact]
+        public async Task AFaultOfTheLibrary_IsAFailure_TheGateIsGivenBack_AndTheLogHoldsOnlyTheType()
+        {
+            using var logs = CapturedLogs.Install();
+            var reader = new PcscLinkReader { ConnectThrows = new InvalidOperationException("HID Global OMNIKEY 5422CL Smartcard Reader 0: 04 7D 03 B2") };
+            var (host, coordinator, gate) = HostFor(reader);
+
+            Assert.Equal(CardSessionOpenStatus.Failed, (await host.OpenSessionAsync()).Status);
+
+            Assert.Equal(1, reader.Gate.CurrentCount);
+            Assert.True(coordinator.IsIdle);
+            Assert.False(gate.IsHeld);
+            var written = logs.All().Select(CapturedLogs.EverythingWrittenFor).ToList();
+            Assert.Contains(written, line => line.Contains("InvalidOperationException", StringComparison.Ordinal));
+            Assert.DoesNotContain(written, line => line.Contains("OMNIKEY", StringComparison.Ordinal) || line.Contains("04 7D 03 B2", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public async Task TheReaderLayerAnswersAFaultOfTheLibraryItself_WithoutLeaningOnTheHost()
+        {
+            // The host catches a provider that throws as well; the reader layer must not depend on that, and must give the gate back.
+            var reader = new PcscLinkReader { ConnectThrows = new InvalidOperationException("native fault") };
+
+            var result = await reader.OpenCardLinkAsync(CancellationToken.None);
+
+            Assert.Equal(CardSessionOpenStatus.Failed, result.Status);
+            Assert.Null(result.Link);
+            Assert.Equal(1, reader.Gate.CurrentCount);
+            Assert.Equal(0, reader.Disconnects);
+        }
+
+        [Fact]
+        public async Task ACancelledRequest_NeverConnects()
+        {
+            var reader = new PcscLinkReader();
+            using var cts = new CancellationTokenSource();
+            cts.Cancel();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reader.OpenCardLinkAsync(cts.Token));
+
+            Assert.Equal(0, reader.Connects);
+            Assert.Equal(1, reader.Gate.CurrentCount);
+        }
+
+        [Fact]
+        public async Task TheSecondSelectOfTheHidDriverOfTheOmnikey_IsACardStatus_NotATransportError()
+        {
+            // The HID driver 2.3.4.121 of the OMNIKEY 5422 answers 6E00 to a SELECT that follows a SELECT; the Microsoft driver does not.
+            // The session passes the status word on and the extension can say which driver to use.
+            var selects = 0;
+            var reader = new PcscLinkReader(card: frame => Convert.ToHexString(frame).StartsWith("00A4", StringComparison.Ordinal) && ++selects > 1
+                ? new byte[] { 0x6E, 0x00 }
+                : new byte[] { 0x90, 0x00 });
+            var (host, _, _) = HostFor(reader);
+            using var session = (await host.OpenSessionAsync()).Session!;
+
+            Assert.True((await session.Type4!.SelectNdefApplicationAsync()).IsOk);
+            var refused = await session.Type4.SelectFileAsync(0xE103);
+
+            Assert.Equal(CardIoStatus.CardStatus, refused.Status);
+            Assert.Equal(0x6E00, refused.StatusWord);
+        }
+
+        [Fact]
+        public async Task AFaultOfTheTransport_IsATransportError_AndTheFrameIsNotRepeated()
+        {
+            var reader = new PcscLinkReader(card: _ => throw new TimeoutException("SCARD_W_REMOVED_CARD"));
+            var (host, _, _) = HostFor(reader);
+            using var session = (await host.OpenSessionAsync()).Session!;
+
+            Assert.Equal(CardIoStatus.TransportError, (await session.Type4!.SelectNdefApplicationAsync()).Status);
+            Assert.Single(reader.Card.Sent);
+        }
+
+        [Fact]
+        public async Task TheTransportIsNotCalledOnTheThreadOfTheCaller()
+        {
+            // The native call blocks up to its time limit: it must not block a window that awaits the session.
+            var caller = Environment.CurrentManagedThreadId;
+            var seen = new List<int>();
+            var reader = new PcscLinkReader(card: _ =>
+            {
+                seen.Add(Environment.CurrentManagedThreadId);
+
+                return new byte[] { 0x90, 0x00 };
+            });
+            var (host, _, _) = HostFor(reader);
+            using var session = (await host.OpenSessionAsync()).Session!;
+
+            await session.Type4!.SelectNdefApplicationAsync();
+
+            Assert.Single(seen);
+            Assert.NotEqual(caller, seen[0]);
+        }
+
+        [Fact]
+        public async Task ThePcscLinkFrameGoesOutUnchanged_AndAnEmptyAnswerIsATransportError()
+        {
+            var reader = new PcscLinkReader(card: _ => Array.Empty<byte>());
+            var (host, _, _) = HostFor(reader);
+            using var session = (await host.OpenSessionAsync()).Session!;
+
+            Assert.Equal(CardIoStatus.TransportError, (await session.Type4!.SelectNdefApplicationAsync()).Status);
+            Assert.Equal("00A4040007D276000085010100", Convert.ToHexString(reader.Card.Sent[0]));
+        }
+    }
+}

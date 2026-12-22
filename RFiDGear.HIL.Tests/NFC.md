@@ -22,10 +22,17 @@ is left.
 
 **Which reader:**
 
-The **Elatec TWN4** can give a session. A PC/SC reader answers "not supported"
-until the PC/SC links exist (milestones M2c and M2d), and the cases skip with
-that reason. With both kinds attached set `"readerKind": "elatec"` in
-`hil.settings.json`.
+The **Elatec TWN4** gives a session on a Type 2 and on a Type 4 tag. A **PC/SC
+reader** gives one on a Type 4 tag (an ISO 14443-4 card, told by its ATR); a
+Type 2 tag on it answers "not supported" until that link exists (milestone
+M2d), and the cases skip with that reason. With both kinds attached set
+`"readerKind"` to `"elatec"` or `"pcsc"` in `hil.settings.json`: without it the
+Elatec reader wins. A PC/SC reader needs the card on it before you start.
+
+An **OMNIKEY 5422 or 5422CL** must use the Windows driver (Microsoft USB CCID),
+not the HID driver 2.3.4.121: that driver answers `6E00` to a SELECT that
+follows a SELECT and leaves the reader unreliable. The cases then fail at the
+second SELECT with that status word, which is the sign.
 
 **Before you start:**
 

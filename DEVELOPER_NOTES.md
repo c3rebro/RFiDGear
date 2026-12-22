@@ -288,6 +288,28 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   optimization if the hardware run says it is needed. After a session nothing
   resets the card: every other call of the provider starts with a search, which
   drops the selected application.
+- **PC/SC sessions (M2c).** The ATR decides, because LibLogicalAccess does
+  not know every card: `3B 8N 80 01` + N historical bytes + check byte is the
+  ATR that the reader makes from the ATS of an ISO 14443-4 card (a DESFire EV3
+  is `3B 81 80 01 80 80`), and the fixed form with `A0 00 00 03 06` and the
+  standard byte 03 is a tag of ISO 14443-A part 3 (an NTAG215 on the OMNIKEY
+  has the card name `003D`, on the SCL3711 `0003`; the same chip, so the name
+  is never used). Anything else (a contact card, FeliCa, ISO 14443-B part 3) is
+  `CardNotSupported`. A contact card whose ATR happens to have the ISO-DEP form
+  would be taken for one: the reader that the program uses is the contactless
+  one, and the host sends only SELECT, READ BINARY and UPDATE BINARY. The
+  frames go through `getDataTransport()` (`LlaApduTransport`), never the
+  adapter: its `sendCommand` throws for every status word but 9000, which would
+  hide the 6A82, 6985 and 6E00 that the extension has to see. The UID comes from
+  `getChipIdentifier()`, and when the library gives none (a card that it does
+  not know) from the reader with `FF CA 00 00 00`. **A card with a random UID**
+  (an NTAG 424 DNA with random ID, 4 bytes `08 ..`) shows another UID at every
+  activation, so a session cannot be bound to it with `ExpectedUid`. No card type
+  is forced before the connect (the SAM relay does not either): with the HID
+  driver of the OMNIKEY 5422 the connect to an ISO-DEP card fails ("Wrong
+  Class") and the session answers `Failed`, with the Microsoft driver it works.
+  The card is disconnected when the session ends, so the next call of the
+  provider starts from a session it makes itself.
 - **A link that is cancelled gave up.** The links get no token of the caller
   (it is looked at before anything is sent), so an `OperationCanceledException`
   that comes out of a link, also from the read-back of a write, ends as
