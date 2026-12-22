@@ -492,6 +492,9 @@ slot of an available reader</value>
 
 The keys in them are the factory keys of a new card (a PICC key of zeros, 2K3DES, and an AES key of zeros for the new application): change them for a card that has other keys. Run the tasks on a blank card, or on a card that has no application 1; the Elatec TWN4 creates the application and the files without a key, so its card must allow that (a blank card does).</value>
   </data>
+  <data name="messageBoxNfcType4TasksNoRoomMessage" xml:space="preserve">
+    <value>The tasks were not added: a task of the project has an index so high that there is no room for five more. Give that task a lower index and try again.</value>
+  </data>
   <data name="menuItemAddEditMifareDesfireTaskHeader" xml:space="preserve">
     <value>Add/Edit Mifare _Desfire Task</value>
   </data>

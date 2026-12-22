@@ -500,8 +500,31 @@ namespace RFiDGear.Tests.Reader
             });
         }
 
+        [Fact]
+        public async Task TheNfcType4Tasks_AreRefusedWithAMessage_WhenATaskHasAnIndexThatLeavesNoRoom()
+        {
+            await WithViewModel(async (viewModel, _, coordinator) =>
+            {
+                var high = new MifareDesfireSetupViewModel { CurrentTaskIndex = (int.MaxValue - 4).ToString() };
+                viewModel.ChipTasks.TaskCollection.Add(high);
+                var dialogsBefore = viewModel.Dialogs.Count;
+
+                Assert.False(viewModel.TryAddType4TagTasks(out var first));
+
+                Assert.Equal(-1, first);
+                Assert.Single(viewModel.ChipTasks.TaskCollection);
+                Assert.Equal(dialogsBefore + 1, viewModel.Dialogs.Count);
+                var message = Assert.IsType<MessageBoxViewModel>(viewModel.Dialogs[^1]);
+                Assert.Equal(ResourceLoader.GetResource("messageBoxNfcType4TasksNoRoomMessage"), message.Message);
+                Assert.True(coordinator.TryBeginProjectOperation());   // the slot was given back
+                coordinator.EndProjectOperation();
+                await Task.CompletedTask;
+            });
+        }
+
         [Theory]
         [InlineData("menuItemAddNfcType4Tasks")]
+        [InlineData("messageBoxNfcType4TasksNoRoomMessage")]
         [InlineData("messageBoxNfcType4TasksAddedCaption")]
         [InlineData("messageBoxNfcType4TasksAddedMessage")]
         public void TheTextsOfThePreset_ExistInBothLanguages(string key)
@@ -513,7 +536,7 @@ namespace RFiDGear.Tests.Reader
 
                 Assert.False(string.IsNullOrWhiteSpace(text));
 
-                if (key.EndsWith("Message", StringComparison.Ordinal))
+                if (key == "messageBoxNfcType4TasksAddedMessage")
                 {
                     Assert.Contains("{0}", text, StringComparison.Ordinal);
                     Assert.Contains("{1}", text, StringComparison.Ordinal);

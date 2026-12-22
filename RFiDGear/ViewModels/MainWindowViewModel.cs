@@ -1187,15 +1187,30 @@ namespace RFiDGear.ViewModel
         internal bool TryAddType4TagTasks(out int firstIndex)
         {
             var first = -1;
+            var noRoom = false;
 
             var added = taskListEditGate.TryEdit(() =>
             {
                 first = Type4TagPreset.AddTo(ChipTasks.TaskCollection);
+                noRoom = first < 0;
 
-                return true;
+                return !noRoom;
             });
 
-            firstIndex = first;   // still -1 when the gate refused: the edit did not run
+            firstIndex = added ? first : -1;
+
+            if (noRoom)
+            {
+                // The edit was admitted and a task has an index so high that five more do not fit: nothing was added, and the user is told why.
+                Dialogs.Add(new MessageBoxViewModel
+                {
+                    ParentWindow = mw,
+                    Caption = ResourceLoader.GetResource("messageBoxNfcType4TasksAddedCaption"),
+                    Message = ResourceLoader.GetResource("messageBoxNfcType4TasksNoRoomMessage"),
+                    Buttons = MessageBoxButton.OK,
+                    Image = MessageBoxImage.Warning
+                });
+            }
 
             if (added)
             {

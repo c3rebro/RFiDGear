@@ -62,14 +62,19 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
         /// <returns>The 15 bytes.</returns>
         internal static byte[] CapabilityContainer() => Convert.FromHexString("000F20003A00340406E10408000000");
 
-        /// <summary>Finds the first task index that no task of the project uses and that is higher than all of them.</summary>
+        /// <summary>
+        /// Finds the first task index that no task of the project uses and that is higher than all of them, when the five tasks of the
+        /// preset still fit below the largest number. A task of the project may have any index that is a number, so the highest one can
+        /// leave no room (a task with the index 2147483643 does not: five more would not fit).
+        /// </summary>
         /// <param name="tasks">The tasks of the project.</param>
-        /// <returns>0 for an empty project, otherwise one more than the highest index.</returns>
-        internal static int NextFreeIndex(IEnumerable<object> tasks)
+        /// <param name="first">0 for an empty project, otherwise one more than the highest index; -1 when there is no room.</param>
+        /// <returns><see langword="true"/> when the preset fits.</returns>
+        internal static bool TryNextFreeIndex(IEnumerable<object> tasks, out int first)
         {
             ArgumentNullException.ThrowIfNull(tasks);
 
-            var highest = -1;
+            var highest = -1L;
 
             foreach (var task in tasks.OfType<IGenericTask>())
             {
@@ -79,7 +84,18 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
                 }
             }
 
-            return highest + 1;
+            var candidate = highest + 1;
+
+            if (candidate > int.MaxValue - (TaskCount - 1))
+            {
+                first = -1;
+
+                return false;
+            }
+
+            first = (int)candidate;
+
+            return true;
         }
 
         /// <summary>Builds the tasks of the preset, with the indexes <paramref name="firstIndex"/> and the next four.</summary>
@@ -87,7 +103,7 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
         /// <returns>The five tasks, in the order they run.</returns>
         internal static IReadOnlyList<MifareDesfireSetupViewModel> Build(int firstIndex)
         {
-            if (firstIndex < 0 || firstIndex > int.MaxValue - TaskCount)
+            if (firstIndex < 0 || firstIndex > int.MaxValue - (TaskCount - 1))
             {
                 throw new ArgumentOutOfRangeException(nameof(firstIndex));
             }
@@ -154,12 +170,15 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
 
         /// <summary>Adds the tasks of the preset to the end of a project's task list, with the indexes after the highest one that is used.</summary>
         /// <param name="tasks">The task list of the project.</param>
-        /// <returns>The index of the first task that was added.</returns>
+        /// <returns>The index of the first task that was added, or -1 when the highest index leaves no room for them (nothing is added then).</returns>
         internal static int AddTo(ObservableCollection<object> tasks)
         {
             ArgumentNullException.ThrowIfNull(tasks);
 
-            var first = NextFreeIndex(tasks);
+            if (!TryNextFreeIndex(tasks, out var first))
+            {
+                return -1;
+            }
 
             foreach (var task in Build(first))
             {

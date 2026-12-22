@@ -190,7 +190,7 @@ namespace RFiDGear.Tests
         [Theory]
         [InlineData(-1)]
         [InlineData(int.MaxValue)]
-        [InlineData(int.MaxValue - 4)]
+        [InlineData(int.MaxValue - 3)]   // the fifth task would be one past the largest number
         public async Task AnIndexThatLeavesNoRoomForTheFiveTasks_IsRefused(int first)
         {
             await OnSta(() => Assert.Throws<ArgumentOutOfRangeException>(() => Type4TagPreset.Build(first)));
@@ -201,7 +201,8 @@ namespace RFiDGear.Tests
         {
             await OnSta(() =>
             {
-                Assert.Equal(0, Type4TagPreset.NextFreeIndex(Array.Empty<object>()));
+                Assert.True(Type4TagPreset.TryNextFreeIndex(Array.Empty<object>(), out var empty));
+                Assert.Equal(0, empty);
 
                 var tasks = new object[]
                 {
@@ -212,7 +213,34 @@ namespace RFiDGear.Tests
                     "not a task"
                 };
 
-                Assert.Equal(8, Type4TagPreset.NextFreeIndex(tasks));
+                Assert.True(Type4TagPreset.TryNextFreeIndex(tasks, out var next));
+                Assert.Equal(8, next);
+            });
+        }
+
+        [Theory]
+        [InlineData(int.MaxValue - 5, true)]    // the five tasks take the last five numbers
+        [InlineData(int.MaxValue - 4, false)]   // one number too few
+        [InlineData(int.MaxValue - 1, false)]
+        [InlineData(int.MaxValue, false)]
+        public async Task AProjectWhoseHighestIndexLeavesNoRoom_GetsNothing_AndNoException(int highest, bool fits)
+        {
+            await OnSta(() =>
+            {
+                var collection = new ObservableCollection<object> { new MifareDesfireSetupViewModel { CurrentTaskIndex = highest.ToString() } };
+
+                Assert.Equal(fits, Type4TagPreset.TryNextFreeIndex(collection, out var first));
+                Assert.Equal(fits ? highest + 1 : -1, first);
+
+                var added = Type4TagPreset.AddTo(collection);
+
+                Assert.Equal(first, added);
+                Assert.Equal(fits ? 1 + Type4TagPreset.TaskCount : 1, collection.Count);
+
+                if (fits)
+                {
+                    Assert.Equal(int.MaxValue, collection.Cast<MifareDesfireSetupViewModel>().Max(task => task.SelectedTaskIndexAsInt));
+                }
             });
         }
 
