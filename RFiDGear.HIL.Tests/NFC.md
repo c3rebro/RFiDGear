@@ -22,10 +22,21 @@ is left.
 
 **Which reader:**
 
-The **Elatec TWN4** can give a session. A PC/SC reader answers "not supported"
-until the PC/SC links exist (milestones M2c and M2d), and the cases skip with
-that reason. With both kinds attached set `"readerKind": "elatec"` in
-`hil.settings.json`.
+The **Elatec TWN4** gives a session on a Type 2 and on a Type 4 tag. A **PC/SC
+reader** gives one on a Type 4 tag (an ISO 14443-4 card, told by its ATR); a
+Type 2 tag on it answers "not supported" until that link exists (milestone
+M2d), and the cases skip with that reason. With both kinds attached set
+`"readerKind"` to `"elatec"` or `"pcsc"` in `hil.settings.json`: without it the
+Elatec reader wins. A PC/SC reader needs the card on it before you start.
+
+An **OMNIKEY 5422 or 5422CL** answers `6E00` to a command that follows a
+command that is no read (a SELECT after a SELECT, an UPDATE after an UPDATE),
+with the Windows driver as well as with the HID driver 2.3.4.121, and then
+answers nothing until the next connection. **The command may have been carried
+out.** The link puts a one-byte read between such commands, which works around
+it; the hardware cases still say "answered 6E00" when it shows, and a case that
+writes reads the file back before it trusts any answer. If a case fails with
+6E00, look at the card before you run it again.
 
 **Before you start:**
 

@@ -288,6 +288,49 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   optimization if the hardware run says it is needed. After a session nothing
   resets the card: every other call of the provider starts with a search, which
   drops the selected application.
+- **PC/SC sessions (M2c).** The ATR decides, because LibLogicalAccess does
+  not know every card: `3B 8N 80 01` + N historical bytes + check byte is the
+  ATR that the reader makes from the ATS of an ISO 14443-4 card (a DESFire EV3
+  is `3B 81 80 01 80 80`), and the fixed form with `A0 00 00 03 06` and the
+  standard byte 03 is a tag of ISO 14443-A part 3 (an NTAG215 on the OMNIKEY
+  has the card name `003D`, on the SCL3711 `0003`; the same chip, so the name
+  is never used). Anything else (a contact card, FeliCa, ISO 14443-B part 3) is
+  `CardNotSupported`. A contact card whose ATR happens to have the ISO-DEP form
+  would be taken for one: the reader that the program uses is the contactless
+  one, and the host sends only SELECT, READ BINARY and UPDATE BINARY. The
+  frames go through `getDataTransport()` (`LlaApduTransport`), never the
+  adapter: its `sendCommand` throws for every status word but 9000, which would
+  hide the 6A82, 6985 and 6E00 that the extension has to see. The UID comes from
+  `getChipIdentifier()`, and when the library gives none (a card that it does
+  not know) from the reader with `FF CA 00 00 00`. **A card with a random UID**
+  (an NTAG 424 DNA with random ID, 4 bytes `08 ..`) shows another UID at every
+  activation, so a session cannot be bound to it with `ExpectedUid`.
+  **The card type is forced before the connect** (`setCardType("DESFireEV1")`,
+  only for an ISO-DEP card, which the ATR tells without connecting): the
+  generic ATR `3B 81 80 01 80 80` is unknown to the library, and without it the
+  connect throws "Wrong Class" and leaves the card answering nothing (measured
+  on 2026-12-22, OMNIKEY 5422CL, Microsoft driver 10.0.26100.10248). The type
+  before (the library's default is `UNKNOWN`, not an empty text) is put back
+  when the session ends, and the card is disconnected, so the next call of the
+  provider starts from a session it makes itself. With the type forced the
+  library gives the 7-byte UID too.
+- **The 5422CL answers `6E00` to a command that follows a command that is no
+  read, and the command may have been carried out.** Seen with plain WinSCard
+  and with LibLogicalAccess, with the Microsoft driver (and earlier with the
+  HID driver 2.3.4.121; the "the Microsoft driver cures it" of 2026-12-21 does
+  not hold): a SELECT after a SELECT, a SELECT after a native frame, an UPDATE
+  BINARY after an UPDATE BINARY. The reader then answers nothing until the next
+  connection. **An UPDATE that was answered `6E00` had written its data**, and a
+  length write too (the file was corrupt after a case that stopped at that
+  answer): after any failure of a write the person must read the file back
+  before believing the answer. `PcscType4Link` sends a one-byte READ BINARY
+  (the spacer, answer thrown away) before every frame that is no read when the
+  frame before was no read either. With that, 20 of 20 read sessions and the
+  update procedure of the hardware case ran clean on the 5422CL. Reads in a row
+  need none. The spike that probed it with plain WinSCard (`SCARD_LEAVE_CARD`,
+  no fresh connect) failed more often than the link does: the fresh connect of
+  LibLogicalAccess matters. The other readers of the bench (the TWN4, the
+  5x21-CL, the SCL3711) never showed it.
 - **A link that is cancelled gave up.** The links get no token of the caller
   (it is looked at before anything is sent), so an `OperationCanceledException`
   that comes out of a link, also from the read-back of a write, ends as
