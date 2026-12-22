@@ -356,7 +356,8 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   are the same by the data sheets (user pages 4 to 15 and 4 to 35, the same
   four configuration pages), but the Elatec path refuses the NTAGs because
   they were not confirmed on a card; the PC/SC path cannot tell them, so it
-  names both. If that is not accepted, turn the two names into read-only (no
+  names both and **writes within the shared layout (the owner decided so on
+  2026-12-22)**. To withdraw that, turn the two rows into read-only (no
   layout) in `PcscType2Probe`; nothing else changes. A tag with a random UID
   cannot be bound with `ExpectedUid`. **Not verified on a card:** the
   Ultralight C (no card on the bench: its key pages 44 to 47 read as page 0
