@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -24,6 +25,7 @@ namespace RFiDGear.Tests
     /// payload, the card and the values of the run, and its answer is the result that the tasks after it can depend on. The card of
     /// these runs has the UID 0123456789.
     /// </summary>
+    [SuppressMessage("Minor Code Smell", "S2333:Partial is gratuitous in this context", Justification = "The other half is TaskExecutionServiceTests.cs; the analysis reads one file at a time and cannot see it.")]
     public partial class TaskExecutionServiceTests
     {
         private const string RunCardUid = "0123456789";
@@ -74,10 +76,19 @@ namespace RFiDGear.Tests
 
         // Runs a project through the real service with the kinds that extensions add, a way to open a session on the card of the run, and
         // the variables of the run.
-        private static async Task<(TaskExecutionResult Result, List<TaskExecutionObservation> Observations)> RunWithExtensionsAsync(
+        private static Task<(TaskExecutionResult Result, List<TaskExecutionObservation> Observations)> RunWithExtensionsAsync(
             ExtensionTaskRegistry registry,
             Func<string, CancellationToken, Task<CardSessionOpenResult>>? openSession,
             Dictionary<string, string>? variables,
+            params Func<object>[] createTasks) =>
+            RunWithTimerAsync(registry, openSession, variables, null, createTasks);
+
+        // The same with the watchdog of the tasks, which a test can look at.
+        private static async Task<(TaskExecutionResult Result, List<TaskExecutionObservation> Observations)> RunWithTimerAsync(
+            ExtensionTaskRegistry registry,
+            Func<string, CancellationToken, Task<CardSessionOpenResult>>? openSession,
+            Dictionary<string, string>? variables,
+            IDispatcherTimerAdapter? taskTimeout,
             params Func<object>[] createTasks)
         {
             TaskExecutionResult? result = null;
@@ -106,7 +117,7 @@ namespace RFiDGear.Tests
                     };
 
                     using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-                    var service = new TaskExecutionService(new FixedReaderDeviceProvider(reader), new StubDispatcherTimerAdapter(), new StubDispatcherTimerAdapter(), null, null!, registry)
+                    var service = new TaskExecutionService(new FixedReaderDeviceProvider(reader), new StubDispatcherTimerAdapter(), taskTimeout ?? new StubDispatcherTimerAdapter(), null, null!, registry)
                     {
                         RunCardSessions = openSession
                     };
@@ -292,6 +303,81 @@ namespace RFiDGear.Tests
             Assert.Single(last!.AttemptResults);
             Assert.Empty(skipped!.AttemptResults);
         }
+        // ---- The watchdog ----
+
+        private sealed class RecordingTimer : IDispatcherTimerAdapter
+        {
+            private bool _enabled;
+
+            public List<string> Events { get; } = new List<string>();
+
+            public bool IsEnabled
+            {
+                get => _enabled;
+                set
+                {
+                    _enabled = value;
+                    Events.Add("enabled=" + value);
+                }
+            }
+
+            public object? Tag { get; set; }
+
+            public bool Running { get; private set; }
+
+            public void Start()
+            {
+                Running = true;
+                Events.Add("start");
+            }
+
+            public void Stop()
+            {
+                Running = false;
+                Events.Add("stop");
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        [Fact]
+        public async Task TheWatchdogOfTheTask_StandsStillWhileATaskOfAnExtensionRuns_AndRunsAgainAfterwards()
+        {
+            var timer = new RecordingTimer();
+            var runningDuringTheTask = true;
+            var registry = Registry(("a.task", new ExtensionTaskRegistryTests.ScriptedTask
+            {
+                Run = (_, _) =>
+                {
+                    runningDuringTheTask = timer.Running;
+                    timer.Events.Add("task");
+
+                    return Task.FromResult(ExtensionTaskResult.Success);
+                }
+            }));
+            var after = new List<MifareUltralightSetupViewModel>();
+
+            await RunWithTimerAsync(
+                registry,
+                null,
+                null,
+                timer,
+                () => Ext("0"),
+                () => Added(after, new MifareUltralightSetupViewModel { CurrentTaskIndex = "1", SelectedTaskType = TaskType_MifareUltralightTask.ReadData }));
+
+            // The registry owns the deadline of the task: a watchdog of seconds would give up a task that is only slow.
+            Assert.False(runningDuringTheTask);
+
+            // Stopped before the task, started and enabled again right after it.
+            var at = timer.Events.IndexOf("task");
+            Assert.True(at > 0);
+            Assert.Equal("stop", timer.Events[at - 1]);
+            Assert.Equal(new[] { "stop", "start", "enabled=True" }, timer.Events.Skip(at + 1).Take(3));
+            Assert.Single(after[0].AttemptResults);   // the run went on to the next task
+        }
+
         // ---- The values of the run ----
 
         [Fact]
@@ -465,7 +551,8 @@ namespace RFiDGear.Tests
                 using (ReaderDeviceScope.Use(reader))
                 {
                     var handler = new ChipTaskHandlerModel();
-                    handler.TaskCollection.Add(task = Ext("0"));
+                    task = Ext("0");
+                    handler.TaskCollection.Add(task);
                     using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
 
                     // The public constructor knows no kinds at all.

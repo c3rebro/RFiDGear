@@ -1793,7 +1793,22 @@ namespace RFiDGear.Services.TaskExecution
                 values,
                 RunCardSessions);
 
-            var result = await extensionTasks.ExecuteAsync(extensionTask.KindId, context, cancellationToken).ConfigureAwait(true);
+            // The registry owns the deadline of the task (two minutes). The watchdog of a task that talks to a card runs for seconds and
+            // would give up a task that is merely slow, so it stands still meanwhile, as it does while a key is asked for.
+            taskTimeout.Stop();
+
+            RFiDGear.Contracts.ExtensionTaskResult result;
+
+            try
+            {
+                result = await extensionTasks.ExecuteAsync(extensionTask.KindId, context, cancellationToken).ConfigureAwait(true);
+            }
+            finally
+            {
+                taskTimeout.Stop();
+                taskTimeout.Start();
+                taskTimeout.IsEnabled = true;
+            }
 
             extensionTask.CurrentTaskErrorLevel = ExtensionTaskStatusMapper.ToError(result.Status);
             extensionTask.IsTaskCompletedSuccessfully = result.IsSuccess;

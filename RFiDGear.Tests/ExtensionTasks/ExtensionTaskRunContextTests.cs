@@ -172,6 +172,21 @@ namespace RFiDGear.Tests.ExtensionTasks
         }
 
         [Fact]
+        public async Task AContextThatWasDisposed_OpensNothing_AndNeverAsksTheReader()
+        {
+            var asked = 0;
+            var context = Context("04AABBCCDDEEFF", (_, _) => { asked++; return Task.FromResult(new CardSessionOpenResult(CardSessionOpenStatus.Opened, new CountingSession())); });
+
+            context.Dispose();
+            var result = await context.OpenCardSessionAsync();
+
+            // A task that outlived its deadline asks again after the run has gone on: the opener takes no gate and no slot.
+            Assert.Equal(CardSessionOpenStatus.Failed, result.Status);
+            Assert.Null(result.Session);
+            Assert.Equal(0, asked);
+        }
+
+        [Fact]
         public async Task ASessionThatIsOpenedAfterTheTaskEnded_IsClosedAtOnce_AndTheTaskGetsNone()
         {
             var late = new CountingSession();
