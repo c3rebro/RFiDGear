@@ -14,7 +14,7 @@ namespace RFiDGear.Services.Licensing
     /// Four rules shape it. It <b>fails open</b>: a license that was never read counts as licensed (the Store itself refuses to
     /// start an expired trial, so this only matters while the program is already running). But what was <b>learned is kept</b>:
     /// a read that fails, or an answer of "unknown", never replaces a known license, so a hiccup of the Store does not lift an
-    /// expiry. It <b>never interrupts a run</b>: a card operation is one attempt, and the dialog waits until the run is over.
+    /// expiry. It <b>never interrupts a run</b>: a card operation is one attempt, and the dialog waits until the run, or the card session of an extension, is over.
     /// And it <b>goes by the newest answer</b>: a read that was started before the Store pushed a license is out of date when it
     /// ends and is dropped. It <b>takes no window</b>: everything it does to the program goes through
     /// <see cref="ILicenseEnforcement"/>.

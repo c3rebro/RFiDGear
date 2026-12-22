@@ -21,6 +21,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
         private readonly ProjectHostImpl _project;
         private readonly TaskExecHostImpl _execution;
         private readonly ReaderHostImpl _reader;
+        private readonly CardAccessHostImpl _cardAccess;
         private readonly IAutoModeHost _autoMode;
         private readonly AppContextImpl _appContext;
         private bool _disposed;
@@ -49,6 +50,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
 
             _execution = new TaskExecHostImpl(execService, _project, coordinator);
             _reader = new ReaderHostImpl(readerName, coordinator);
+            _cardAccess = new CardAccessHostImpl(coordinator);
             _autoMode = new NullAutoModeHost();
             _appContext = new AppContextImpl();
         }
@@ -74,6 +76,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
                 _project,
                 coordinator);
             _reader = new ReaderHostImpl(readerName ?? string.Empty, coordinator);
+            _cardAccess = new CardAccessHostImpl(coordinator);
             _autoMode = new NullAutoModeHost();
             _appContext = new AppContextImpl();
         }
@@ -129,6 +132,15 @@ namespace RFiDGear.Infrastructure.ExtensionHost
         /// as processing the card on the reader, and one that ends in a fault, a timeout or a cancellation stops a mode
         /// that is on.
         /// </param>
+        /// <param name="isReaderBusy">
+        /// Optional. Tells whether the main window says that the reader is in use. Some commands of the window (the quick check, a
+        /// read, a task dialog) work on the reader without the coordinator and without the gate for most of the time and say so only
+        /// with this flag; a session of <see cref="CardAccess"/> is refused as busy while it is <c>true</c>.
+        /// </param>
+        /// <param name="setReaderBusy">
+        /// Optional. Tells the main window that the reader is in use (<c>true</c>) while a session is open and that it is free again
+        /// (<c>false</c>) when the session ends; only a flag that the session set is cleared.
+        /// </param>
         public HeadlessExtensionHost(
             DatabaseReaderWriter dbRW,
             ITaskExecutionService execService,
@@ -141,7 +153,9 @@ namespace RFiDGear.Infrastructure.ExtensionHost
             Func<bool>? isOnUiThread = null,
             Func<string?>? getReaderName = null,
             ReaderAccessGate? readerGate = null,
-            IAutoModeHost? autoMode = null)
+            IAutoModeHost? autoMode = null,
+            Func<bool?>? isReaderBusy = null,
+            Action<bool?>? setReaderBusy = null)
         {
             _project = new ProjectHostImpl(
                 dbRW ?? throw new ArgumentNullException(nameof(dbRW)),
@@ -160,6 +174,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
             _reader = getReaderName != null
                 ? new ReaderHostImpl(getReaderName, coordinator, readerGate)
                 : new ReaderHostImpl(readerName ?? string.Empty, coordinator, readerGate);
+            _cardAccess = new CardAccessHostImpl(coordinator, readerGate, provider: null, isReaderBusy, setReaderBusy);
             _autoMode = autoMode ?? new NullAutoModeHost();
             _appContext = getConfiguredLanguage != null
                 ? new AppContextImpl(getConfiguredLanguage)
@@ -180,6 +195,26 @@ namespace RFiDGear.Infrastructure.ExtensionHost
 
         /// <inheritdoc/>
         public IAppContext AppContext => _appContext;
+
+        /// <inheritdoc/>
+        public ICardAccessHost CardAccess => _cardAccess;
+
+        /// <summary>
+        /// Sets the reader behind <see cref="CardAccess"/>. Until it is set every request for a session is answered with
+        /// <see cref="CardSessionOpenStatus.ReaderNotSupported"/>. Sessions that are open keep the link they have.
+        /// </summary>
+        /// <param name="provider">The reader.</param>
+        internal void UseCardLinkProvider(ICardLinkProvider provider) => _cardAccess.Provider = provider;
+
+        /// <summary>
+        /// Opens a session for a task that runs inside a run: the run holds the execution slot and the reader, so nothing is taken,
+        /// and the card must be the one the run reads. See <see cref="CardAccessHostImpl.OpenForRunAsync"/>.
+        /// </summary>
+        /// <param name="runCardUid">The UID of the card of the run.</param>
+        /// <param name="ct">Cancels the attempt if the reader has not been asked yet.</param>
+        /// <returns>The answer.</returns>
+        internal System.Threading.Tasks.Task<CardSessionOpenResult> OpenCardSessionForRunAsync(string runCardUid, System.Threading.CancellationToken ct = default) =>
+            _cardAccess.OpenForRunAsync(runCardUid, ct);
 
         /// <summary>
         /// Tells the reader host that the reader the user selected has changed (its display name is a different one).

@@ -10,7 +10,8 @@ namespace RFiDGear.Infrastructure.ExtensionHost
     /// <summary>
     /// Shared admission gate for <see cref="ProjectHostImpl"/> and <see cref="TaskExecHostImpl"/>.
     /// Guarantees that at most one load, one execution, one project edit (New, ReplaceTaskCollection, or a
-    /// task-status reset) or one reader scan is in progress at any time, eliminating the TOCTOU race between checking a flag and replacing the task collection.
+    /// task-status reset), one reader scan or one card operation (a session of an extension on the card) is in progress at any
+    /// time, eliminating the TOCTOU race between checking a flag and replacing the task collection.
     /// </summary>
     public sealed class ExtensionOperationCoordinator
     {
@@ -20,6 +21,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
         private const int Executing = 2;
         private const int Mutating = 3;
         private const int Scanning = 4;
+        private const int CardOperation = 5;
 
         private int _state;
         private int _executionBlocked;
@@ -48,7 +50,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
 
         /// <summary>
         /// Attempts to begin a project load. Returns <c>true</c> if the load was admitted;
-        /// returns <c>false</c> if another load, an execution, a project edit, or a reader scan is already in progress.
+        /// returns <c>false</c> if another load, an execution, a project edit, a reader scan or a card operation is already in progress.
         /// Callers must pair each <c>true</c> return with a call to <see cref="EndLoad"/>.
         /// </summary>
         public bool TryBeginLoad() =>
@@ -62,7 +64,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
 
         /// <summary>
         /// Attempts to begin a task execution. Returns <c>true</c> if execution was admitted;
-        /// returns <c>false</c> if a load, a project edit, a reader scan, or another execution is already in progress, or if
+        /// returns <c>false</c> if a load, a project edit, a reader scan, a card operation, or another execution is already in progress, or if
         /// new executions are blocked (<see cref="ExecutionBlocked"/>).
         /// Callers must pair each <c>true</c> return with a call to <see cref="EndExecution"/>.
         /// </summary>
@@ -96,8 +98,8 @@ namespace RFiDGear.Infrastructure.ExtensionHost
         /// <summary>
         /// Attempts to begin a project edit: one that replaces the task collection (New, ReplaceTaskCollection) or one
         /// that clears the state of every task (a task-status reset).
-        /// Returns <c>true</c> if the edit was admitted; returns <c>false</c> if a load, an execution, a reader scan, or
-        /// another edit is already in progress, so the collection can never change under a running task loop.
+        /// Returns <c>true</c> if the edit was admitted; returns <c>false</c> if a load, an execution, a reader scan, a card
+        /// operation, or another edit is already in progress, so the collection can never change under a running task loop.
         /// Callers must pair each <c>true</c> return with a call to <see cref="EndProjectOperation"/>.
         /// </summary>
         public bool TryBeginProjectOperation() =>
@@ -112,7 +114,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
 
         /// <summary>
         /// Attempts to begin a reader scan (<c>IReaderHost.ScanAsync</c>). Returns <c>true</c> if the scan was admitted;
-        /// returns <c>false</c> if a load, an execution, a project edit or another scan is in progress. While a scan is
+        /// returns <c>false</c> if a load, an execution, a project edit, a card operation or another scan is in progress. While a scan is
         /// admitted, none of those can start: a scan re-activates the card, which would end a card session in the
         /// middle of an operation. Callers must pair each <c>true</c> return with a call to <see cref="EndScan"/>.
         /// </summary>
@@ -126,7 +128,41 @@ namespace RFiDGear.Infrastructure.ExtensionHost
             ReleaseToIdle();
 
         /// <summary>
-        /// <c>true</c> when nothing is in progress: no load, run, project edit or reader scan. A hint for callers that only
+        /// Attempts to begin a card operation: a session that an extension holds on the card (<c>ICardAccessHost</c>), which lasts
+        /// from the opening of the session to its disposal. Returns <c>true</c> if the operation was admitted; returns <c>false</c>
+        /// if a load, an execution, a project edit, a reader scan or another card operation is in progress, or if new executions
+        /// are blocked (<see cref="ExecutionBlocked"/>): a card operation is work on a card like a run is, so a trial that has
+        /// ended refuses it too. While one is admitted, none of those can start.
+        /// Callers must pair each <c>true</c> return with a call to <see cref="EndCardOperation"/>.
+        /// </summary>
+        public bool TryBeginCardOperation()
+        {
+            if (Interlocked.CompareExchange(ref _state, CardOperation, Idle) != Idle)
+            {
+                return false;
+            }
+
+            // Checked after the slot is taken, for the same reason as in TryBeginExecution: the license gate sets the block and then
+            // looks whether work is in progress, so either this attempt sees the block or the gate sees this operation. The slot is
+            // given back without an event: a card operation is not an execution and is never announced.
+            if (ExecutionBlocked)
+            {
+                Interlocked.CompareExchange(ref _state, Idle, CardOperation);
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// Releases the card-operation slot. Must be called in a <c>finally</c> block after <see cref="TryBeginCardOperation"/>
+        /// returns <c>true</c>.
+        /// </summary>
+        public void EndCardOperation() =>
+            ReleaseToIdle();
+
+        /// <summary>
+        /// <c>true</c> when nothing is in progress: no load, run, project edit, reader scan or card operation. A hint for callers that only
         /// want to look; the state can change right after it is read, so admission still goes through the
         /// <c>TryBegin*</c> methods.
         /// </summary>
@@ -143,6 +179,24 @@ namespace RFiDGear.Infrastructure.ExtensionHost
 
         /// <summary><c>true</c> when a reader scan is in progress.</summary>
         public bool IsScanning => Volatile.Read(ref _state) == Scanning;
+
+        /// <summary><c>true</c> when a card operation (a session of an extension on the card) is in progress.</summary>
+        public bool IsCardOperationInProgress => Volatile.Read(ref _state) == CardOperation;
+
+        /// <summary>
+        /// <c>true</c> when work on a card is in progress that must not be interrupted: a task execution or a card operation. The
+        /// license gate asks this before it shows the dialog of an ended trial, whose button closes the program: a run is one attempt
+        /// per card operation, and so is a write of an extension. It is one read of the state, so it never sees a mixture of the two.
+        /// </summary>
+        public bool IsCardWorkInProgress
+        {
+            get
+            {
+                var state = Volatile.Read(ref _state);
+
+                return state == Executing || state == CardOperation;
+            }
+        }
 
         /// <summary>
         /// Unconditionally returns to idle, as the <c>End*</c> methods always have, and announces the change
