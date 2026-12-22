@@ -1,7 +1,9 @@
 #nullable enable
 using RFiDGear.Contracts;
 using RFiDGear.Infrastructure;
+using RFiDGear.Infrastructure.ExtensionHost;
 using RFiDGear.Infrastructure.ReaderProviders;
+using RFiDGear.Services.Sam;
 
 using System;
 using System.Linq;
@@ -77,7 +79,7 @@ namespace RFiDGear.HIL.Tests
                 throw SkipException.ForSkip($"The card has no NDEF application (status {application.Status}, word {application.StatusWord:X4}). Put a card that was prepared as an NFC Forum Type 4 tag on the reader.");
             }
 
-            Assert.True((await tag.SelectFileAsync(0xE103)).IsOk);
+            Ok(await tag.SelectFileAsync(0xE103));
             var cc = await tag.ReadBinaryAsync(0, 15);
 
             Assert.True(cc.IsOk);
@@ -87,7 +89,7 @@ namespace RFiDGear.HIL.Tests
             Assert.Equal(0x04, cc.Data.Span[7]);                               // the NDEF file control TLV
 
             var fileId = (cc.Data.Span[9] << 8) | cc.Data.Span[10];
-            Assert.True((await tag.SelectFileAsync(fileId)).IsOk);
+            Ok(await tag.SelectFileAsync(fileId));
             var nlen = await tag.ReadBinaryAsync(0, 2);
 
             Assert.True(nlen.IsOk);
@@ -181,7 +183,7 @@ namespace RFiDGear.HIL.Tests
                 throw SkipException.ForSkip("The card has no NDEF application. Put a card that was prepared as an NFC Forum Type 4 tag on the reader.");
             }
 
-            Assert.True((await tag.SelectFileAsync(0xE103)).IsOk);
+            Ok(await tag.SelectFileAsync(0xE103));
             var cc = (await tag.ReadBinaryAsync(0, 15)).Data.ToArray();
             var fileId = (cc[9] << 8) | cc[10];
             var maxFile = (cc[11] << 8) | cc[12];
@@ -191,19 +193,22 @@ namespace RFiDGear.HIL.Tests
                 throw SkipException.ForSkip("The NDEF file of this card is too small for the case (32 bytes needed).");
             }
 
-            Assert.True((await tag.SelectFileAsync(fileId)).IsOk);
+            Ok(await tag.SelectFileAsync(fileId));
             var chunk = Math.Min(Math.Min(mlc, tag.MaxChunkLength), 16);
             var head = await tag.ReadBinaryAsync(0, 2 + chunk);
             Assert.True(head.IsOk);
             var original = head.Data.ToArray();             // NLEN and the first bytes of the message
             var payload = Enumerable.Range(0, chunk).Select(i => (byte)(0xA0 + i)).ToArray();
 
+            // Written down before anything is changed, so that a card that is left changed can be put right by hand.
+            TestContext.Current.TestOutputHelper?.WriteLine($"NDEF file {fileId:X4} from offset 0, before the case: {Convert.ToHexString(original)}");
+
             try
             {
                 // The update procedure: the length 0 first, then the data, then the new length.
-                Assert.True((await tag.UpdateBinaryAsync(0, new byte[] { 0x00, 0x00 })).IsOk);
-                Assert.True((await tag.UpdateBinaryAsync(2, payload)).IsOk);
-                Assert.True((await tag.UpdateBinaryAsync(0, new byte[] { 0x00, (byte)chunk })).IsOk);
+                Ok(await tag.UpdateBinaryAsync(0, new byte[] { 0x00, 0x00 }));
+                Ok(await tag.UpdateBinaryAsync(2, payload));
+                Ok(await tag.UpdateBinaryAsync(0, new byte[] { 0x00, (byte)chunk }));
 
                 var back = await tag.ReadBinaryAsync(0, 2 + chunk);
                 Assert.True(back.IsOk);
@@ -211,20 +216,36 @@ namespace RFiDGear.HIL.Tests
             }
             finally
             {
-                // The old data first, the old length last, so that an interruption leaves an empty message and not half of two.
-                await tag.UpdateBinaryAsync(0, new byte[] { 0x00, 0x00 });
-                await tag.UpdateBinaryAsync(2, original.AsMemory(2));
-                await tag.UpdateBinaryAsync(0, original.AsMemory(0, 2));
+                // The old data first, the old length last, so that an interruption leaves an empty message and not half of two. Every step
+                // is tried whatever the others answered (a reader may report a failure for a command that it carried out), and the result
+                // is looked at after them.
+                foreach (var (offset, bytes) in new[] { (0, new byte[] { 0x00, 0x00 }), (2, original[2..]), (0, original[..2]) })
+                {
+                    try
+                    {
+                        await tag.UpdateBinaryAsync(offset, bytes);
+                    }
+                    catch (Exception e) when (e is not OperationCanceledException)
+                    {
+                        TestContext.Current.TestOutputHelper?.WriteLine($"restore step at offset {offset} threw {e.GetType().Name}");
+                    }
+                }
             }
 
             var restored = await tag.ReadBinaryAsync(0, 2 + chunk);
-            Assert.Equal(original, restored.Data.ToArray());
+            Assert.True(
+                restored.IsOk && restored.Data.Span.SequenceEqual(original),
+                $"THE CARD WAS LEFT CHANGED. The NDEF file {fileId:X4} held {Convert.ToHexString(original)} from offset 0 before the case; it holds {Convert.ToHexString(restored.Data.Span)} now (read {restored.Status}). Write the first bytes back, the length last.");
 
             // The capability container is never written by an extension: refused by the host, nothing sent.
-            Assert.True((await tag.SelectFileAsync(0xE103)).IsOk);
+            Ok(await tag.SelectFileAsync(0xE103));
             Assert.Equal(CardIoStatus.NotAllowed, (await tag.UpdateBinaryAsync(0, cc.AsMemory(0, 2))).Status);
             Assert.Equal(cc, (await tag.ReadBinaryAsync(0, 15)).Data.ToArray());
         });
+
+        // A call that must have worked: the failure says which one, and what the card or the reader answered.
+        private static void Ok(CardIoResult result, [System.Runtime.CompilerServices.CallerArgumentExpression("result")] string? call = null) =>
+            Assert.True(result.IsOk, $"{call} answered {result.Status} (status word {result.StatusWord:X4}).");
 
         private static async Task<ICardSession> OpenAsync(ICardAccessHost access, string? expectedUid = null)
         {
@@ -249,14 +270,40 @@ namespace RFiDGear.HIL.Tests
             }
         }
 
-        // Every test gets the card access of a host on the reader that the fixture found, on the STA thread the reader SDKs need.
+        // Every test gets the card access of a host on the reader that was found, on the STA thread the reader SDKs need.
         private Task Run(Func<ICardAccessHost, Task> scenario) =>
             StaTestRunner.RunOnStaThreadAsync(async () =>
             {
+                if (HilSettings.Current.ReaderKind == HilReaderKind.Pcsc)
+                {
+                    // The fixture decides by the read of RFiDGear itself, which cannot read a DESFire card with the generic ATR on PC/SC
+                    // (the library does not know the card, see the notes). These cases do not read the card that way: they find the
+                    // contactless reader by the ATR of the card on it, and give the host a provider for that reader. The reader of the
+                    // SAM (the contact slot of a pair) is never chosen, because a contact card has no contactless ATR.
+                    var name = FindContactlessReader()
+                        ?? throw SkipException.ForSkip("No PC/SC reader with a contactless card on it was found. Put a DESFire card on the reader, close every program that uses it, and run the case again.");
+
+                    using var provider = new LibLogicalAccessProvider(ReaderTypes.PCSC, name, string.Empty);
+                    using var pcscHost = new HeadlessExtensionHost("hardware test");
+                    pcscHost.UseCardLinkProvider(new ReaderDeviceCardLinkProvider(() => provider));
+
+                    await scenario(pcscHost.CardAccess);
+
+                    return;
+                }
+
                 using var host = _fixture.NewHost();
 
                 await scenario(host.CardAccess);
             });
+
+        // The first PC/SC reader whose ATR is that of a contactless card (an ISO 14443-4 card or a tag of part 3), or null.
+        private static string? FindContactlessReader()
+        {
+            var source = new LlaSamReaderSource();
+
+            return source.GetReaderNames().FirstOrDefault(name => PcscCardAtr.KindOf(source.ReadAtr(name)) != PcscCardKind.Unknown);
+        }
     }
 
     /// <summary>The collection of the card access cases: one reader, one card, one case at a time.</summary>

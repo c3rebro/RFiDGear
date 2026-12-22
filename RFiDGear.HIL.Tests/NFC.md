@@ -29,10 +29,14 @@ M2d), and the cases skip with that reason. With both kinds attached set
 `"readerKind"` to `"elatec"` or `"pcsc"` in `hil.settings.json`: without it the
 Elatec reader wins. A PC/SC reader needs the card on it before you start.
 
-An **OMNIKEY 5422 or 5422CL** must use the Windows driver (Microsoft USB CCID),
-not the HID driver 2.3.4.121: that driver answers `6E00` to a SELECT that
-follows a SELECT and leaves the reader unreliable. The cases then fail at the
-second SELECT with that status word, which is the sign.
+An **OMNIKEY 5422 or 5422CL** answers `6E00` to a command that follows a
+command that is no read (a SELECT after a SELECT, an UPDATE after an UPDATE),
+with the Windows driver as well as with the HID driver 2.3.4.121, and then
+answers nothing until the next connection. **The command may have been carried
+out.** The link puts a one-byte read between such commands, which works around
+it; the hardware cases still say "answered 6E00" when it shows, and a case that
+writes reads the file back before it trusts any answer. If a case fails with
+6E00, look at the card before you run it again.
 
 **Before you start:**
 

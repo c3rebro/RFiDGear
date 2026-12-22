@@ -1067,10 +1067,15 @@ allowlist is structural (`Infrastructure/ExtensionHost/CardTagSessions.cs`).
   which tells the chip again before each call and refuses another chip than the
   one identified). **The PC/SC provider implements it for ISO 14443-4 cards**
   (`LibLogicalAccessProvider.CardLink.cs`, M2c): it holds `pcscSessionGate`,
-  connects afresh, tells the kind of card from the ATR (`PcscCardAtr`) and
+  connects afresh, tells the kind of card from the ATR (`PcscCardAtr`), forces
+  the card type `DESFireEV1` for an ISO-DEP card (the library does not know the
+  generic ATR and throws "Wrong Class" otherwise; the old type is put back) and
   carries the frames through the data transport of LibLogicalAccess, which keeps
-  every status word; a tag of ISO 14443-A part 3 (NTAG, Ultralight, Classic)
-  answers `ReaderNotSupported` until M2d. The tests use scripted and simulated
+  every status word. The OMNIKEY 5422CL answers `6E00` to a command after a
+  non-read command, **and the command may have been carried out**, so the link
+  puts a one-byte READ BINARY between two such frames (the hardware cases show
+  it works). A tag of ISO 14443-A part 3 (NTAG, Ultralight, Classic) answers
+  `ReaderNotSupported` until M2d. The tests use scripted and simulated
   links and readers (`RFiDGear.Tests/CardAccess`).
 
 ### UI Structure
