@@ -183,7 +183,7 @@ public sealed class RFiDGear.Contracts.PlaceholderResolution
     public string? Text { get; }
 
 public static class RFiDGear.Contracts.PlaceholderResolver
-    public const int MaxPlaceholderLength = 128
+    public static int MaxPlaceholderLength { get; }
     public static bool ContainsPlaceholders(string? text)
     public static PlaceholderResolution Resolve(string? text, PlaceholderValues? values, System.Func<string, string>? transformLiteral = null)
 

@@ -127,12 +127,15 @@ namespace RFiDGear.Contracts
     /// </summary>
     public static class PlaceholderResolver
     {
-        /// <summary>The longest text between the braces that is taken for a placeholder; a longer one is plain text.</summary>
-        public const int MaxPlaceholderLength = 128;
+        // The longest text between the braces that is taken for a placeholder.
+        private const int MaxPathLength = 128;
 
         private const string Open = "{{";
         private const string Close = "}}";
         private const string EscapedOpen = "{{{{";
+
+        /// <summary>Gets the longest text between the braces that is taken for a placeholder; a longer one is plain text.</summary>
+        public static int MaxPlaceholderLength => MaxPathLength;
 
         /// <summary>Says whether a text has at least one placeholder (the escaped <c>{{{{</c> is none).</summary>
         /// <param name="text">The text.</param>
@@ -239,7 +242,7 @@ namespace RFiDGear.Contracts
             end = start;
 
             // Only as far as a placeholder can reach: a text with many "{{" and no "}}" is not read to its end for each of them.
-            var searchLength = Math.Min(text.Length - (start + Open.Length), MaxPlaceholderLength + Close.Length);
+            var searchLength = Math.Min(text.Length - (start + Open.Length), MaxPathLength + Close.Length);
             var close = text.IndexOf(Close, start + Open.Length, searchLength, StringComparison.Ordinal);
 
             if (close < 0)
