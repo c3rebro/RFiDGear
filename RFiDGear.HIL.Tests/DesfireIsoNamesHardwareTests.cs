@@ -25,7 +25,7 @@ namespace RFiDGear.HIL.Tests
     /// <para>
     /// <strong>It erases the card.</strong> It formats the PICC first (every application and file of the card is gone, the memory comes
     /// back) with the default key of the PICC, 16 zero bytes, and it leaves the card as an empty Type 4 tag with free
-    /// access rights: no key is changed. It needs <c>cardWrites</c> and <c>readerScan</c> in <c>hil.settings.json</c> and a DESFire card
+    /// access rights: no key is changed. It needs <c>cardFormat</c>, <c>cardWrites</c> and <c>readerScan</c> in <c>hil.settings.json</c> and a DESFire card
     /// that you can spare, with the generic ATR <c>3B 81 80 01 80 80</c> on a PC/SC reader. Every step is one attempt, and the case
     /// stops at the first that does not answer as expected, with the answer.
     /// </para>
@@ -50,10 +50,16 @@ namespace RFiDGear.HIL.Tests
 
         /// <summary>Erases the card and builds a Type 4 tag on it with ISO names, then reads it back with a session of an extension.</summary>
         /// <returns>The task of the test.</returns>
-        [HilCardWriteFact]
+        [HilCardFormatFact]
         public Task ADesfireCard_IsFormatted_AndBecomesAType4Tag_ThatASessionCanRead() =>
             StaTestRunner.RunOnStaThreadAsync(async () =>
             {
+                // The case uses a PC/SC reader of its own choice: it must not erase a card on a reader that readerKind excludes.
+                if (HilSettings.Current.ReaderKind == HilReaderKind.Elatec)
+                {
+                    throw SkipException.ForSkip("This case builds a Type 4 tag through a PC/SC reader, and readerKind says that only an Elatec reader is used.");
+                }
+
                 var source = new LlaSamReaderSource();
                 var name = source.GetReaderNames().FirstOrDefault(reader => PcscCardTypeSelector.IsGenericIsoDepAtr(source.ReadAtr(reader)))
                     ?? throw SkipException.ForSkip("No PC/SC reader has a card with the generic ATR 3B 81 80 01 80 80 on it. Put a DESFire card that you can spare on the reader.");
@@ -95,6 +101,13 @@ namespace RFiDGear.HIL.Tests
                 Step(
                     "write the capability container",
                     await provider.WriteMiFareDESFireChipFile(DefaultAesKey, DESFireKeyType.DF_KEY_AES, 0, EncryptionMode.CM_PLAIN, 1, NdefAppId, CapabilityContainer));
+
+                // The plain file is read back through the provider too, in its own mode: the calls used the mode ENCRYPT whatever the
+                // file was, and this is the step that fails when they do again.
+                Step(
+                    "read the capability container with the provider",
+                    await provider.ReadMiFareDESFireChipFile(DefaultAesKey, DESFireKeyType.DF_KEY_AES, 0, EncryptionMode.CM_PLAIN, 1, NdefAppId, CapabilityContainer.Length));
+                Assert.Equal(Convert.ToHexString(CapabilityContainer), Convert.ToHexString(provider.MifareDESFireData));
 
                 // The way an NFC reader finds it: by the DF name, then the files by their ISO file IDs.
                 using var host = new HeadlessExtensionHost("hardware test");
@@ -139,6 +152,8 @@ namespace RFiDGear.HIL.Tests
             var created = await provider.CreateMifareDesfireApplication(DefaultAesKey, (DESFireKeySettings)0x0F, PiccKeyType, DESFireKeyType.DF_KEY_AES, 1, app);
             Step("create the second application", created.Code, created.Message);
 
+            ERROR deleted;
+
             try
             {
                 Step("create the encrypted file", await provider.CreateMifareDesfireFile(DefaultAesKey, DESFireKeyType.DF_KEY_AES, FileType_MifareDesfireFileType.StdDataFile, keyOnly, EncryptionMode.CM_ENCRYPT, app, 1, data.Length));
@@ -148,10 +163,13 @@ namespace RFiDGear.HIL.Tests
             }
             finally
             {
-                // The card is left as the Type 4 tag, with the application that this step needed gone again.
-                var deleted = await provider.DeleteMifareDesfireApplication(DefaultAesKey, PiccKeyType, app);
+                // The card is left as the Type 4 tag, with the application that this step needed gone again. When a step above failed, the
+                // failure is what the case reports, and this only says what became of the application.
+                deleted = await provider.DeleteMifareDesfireApplication(DefaultAesKey, PiccKeyType, app);
                 TestContext.Current.TestOutputHelper?.WriteLine($"Second application deleted again: {deleted}.");
             }
+
+            Step("delete the second application again", deleted);
         }
 
         private static void Step(string what, ERROR answer, string? detail = null) =>

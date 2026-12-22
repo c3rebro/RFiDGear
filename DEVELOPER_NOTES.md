@@ -391,7 +391,9 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
 - **The PICC key of the EV3 on the bench is the 2K3DES key of zeros**, not the
   AES key of zeros: the format with the AES key answered `AuthFailure`. The
   application that the case creates has AES keys of zeros; no key is changed.
-  The case `DesfireIsoNamesHardwareTests` erases the card: it formats, creates
+  The case `DesfireIsoNamesHardwareTests` erases the card (it needs the setting
+  `cardFormat` on top of `cardWrites`, a review finding: a case that restores
+  what it wrote is no consent to lose everything): it formats, creates
   the application with the ISO ID `E110` and the DF name `D2760000850101`, the
   files `E103` and `E104` with ISO file IDs, writes the capability container, and
   reads all of it back with a session of an extension; plain WinSCard read it

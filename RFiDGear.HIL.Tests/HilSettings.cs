@@ -46,9 +46,10 @@ namespace RFiDGear.HIL.Tests
         private const string InteractiveName = "interactive";
         private const string SecureKeysName = "secureKeys";
         private const string CardWritesName = "cardWrites";
+        private const string CardFormatName = "cardFormat";
         private const string ReaderKindName = "readerKind";
 
-        private static readonly string[] SettingNames = { ReaderScanName, InteractiveName, SecureKeysName, CardWritesName, ReaderKindName };
+        private static readonly string[] SettingNames = { ReaderScanName, InteractiveName, SecureKeysName, CardWritesName, CardFormatName, ReaderKindName };
 
         private static readonly JsonDocumentOptions ReadOptions = new JsonDocumentOptions
         {
@@ -58,12 +59,13 @@ namespace RFiDGear.HIL.Tests
 
         private static readonly Lazy<HilSettings> CurrentSettings = new Lazy<HilSettings>(() => LoadForThisRun(AppContext.BaseDirectory));
 
-        private HilSettings(bool readerScan, bool interactive, bool secureKeys, bool cardWrites, HilReaderKind readerKind, string? source, string? problem)
+        private HilSettings(bool readerScan, bool interactive, bool secureKeys, bool cardWrites, bool cardFormat, HilReaderKind readerKind, string? source, string? problem)
         {
             ReaderScan = readerScan;
             Interactive = interactive;
             SecureKeys = secureKeys;
             CardWrites = cardWrites;
+            CardFormat = cardFormat;
             ReaderKind = readerKind;
             Source = source;
             Problem = problem;
@@ -93,6 +95,12 @@ namespace RFiDGear.HIL.Tests
         /// </summary>
         public bool CardWrites { get; }
 
+        /// <summary>
+        /// Gets what the file says about the cases that <em>erase</em> a card (a format of the PICC of a DESFire card, which removes
+        /// every application and file): a case that restores what it wrote is no reason to run one that cannot.
+        /// </summary>
+        public bool CardFormat { get; }
+
         /// <summary>Gets the kind of reader the file asks for; <see cref="HilReaderKind.Auto"/> when it says nothing.</summary>
         public HilReaderKind ReaderKind { get; }
 
@@ -113,6 +121,9 @@ namespace RFiDGear.HIL.Tests
 
         /// <summary>Gets whether the cases that write to the card were asked for; they need the reader-scan tests.</summary>
         public bool CardWritesRequested => HardwareRequested && CardWrites;
+
+        /// <summary>Gets whether the cases that erase a card were asked for; they need the cases that write, and so the reader-scan tests, too.</summary>
+        public bool CardFormatRequested => CardWritesRequested && CardFormat;
 
         /// <summary>
         /// Gets the kinds of reader to try, in the order to try them: the one the file names, or an Elatec reader and then a
@@ -162,7 +173,7 @@ namespace RFiDGear.HIL.Tests
             var settings = LoadFile(startDirectory);
 
             return string.Equals(interactiveFromRunner, "1", StringComparison.Ordinal) && settings.Problem == null
-                ? new HilSettings(settings.ReaderScan, true, settings.SecureKeys, settings.CardWrites, settings.ReaderKind, settings.Source, null)
+                ? new HilSettings(settings.ReaderScan, true, settings.SecureKeys, settings.CardWrites, settings.CardFormat, settings.ReaderKind, settings.Source, null)
                 : settings;
         }
 
@@ -251,6 +262,7 @@ namespace RFiDGear.HIL.Tests
                     values.GetValueOrDefault(InteractiveName),
                     values.GetValueOrDefault(SecureKeysName),
                     values.GetValueOrDefault(CardWritesName),
+                    values.GetValueOrDefault(CardFormatName),
                     readerKind,
                     source,
                     null);
@@ -337,6 +349,34 @@ namespace RFiDGear.HIL.Tests
                    $"Use a card you can spare. Set \"{CardWritesName}\" to true in {Source} to run it.";
         }
 
+        /// <summary>
+        /// Says why a case that erases a card is skipped. Such a case formats the PICC of a DESFire card (every application and file
+        /// is gone, the memory comes back) before it builds something on it, so the file has to ask for it by name, on top of the
+        /// cases that write.
+        /// </summary>
+        /// <returns>The reason, with the path of the file to edit.</returns>
+        public string CardFormatSkipReason()
+        {
+            if (Source == null)
+            {
+                return $"Switched off. There is no {FileName} in the folder of the tests or above it: copy {SampleFileName} to {FileName} " +
+                       $"(next to Run-HilTests.bat), set \"{ReaderScanName}\", \"{CardWritesName}\" and \"{CardFormatName}\" to true, and see RFiDGear.HIL.Tests/NFC.md.";
+            }
+
+            if (Problem != null)
+            {
+                return $"{Source} cannot be used: {Problem}. See RFiDGear.HIL.Tests/README.md.";
+            }
+
+            if (!ReaderScan || !CardWrites)
+            {
+                return $"Switched off. It needs the reader-scan tests and the cases that write: set \"{ReaderScanName}\" and \"{CardWritesName}\" to true in {Source}, and \"{CardFormatName}\" too to run it.";
+            }
+
+            return $"Switched off: it ERASES the DESFire card on the reader (every application and file) before it builds on it. " +
+                   $"Use a card you can spare. Set \"{CardFormatName}\" to true in {Source} to run it.";
+        }
+
         // The names as the messages say them: "a", "b" and "c".
         private static string SettingsInWords() =>
             string.Join(", ", SettingNames.Take(SettingNames.Length - 1).Select(name => $"\"{name}\"")) + $" and \"{SettingNames[^1]}\"";
@@ -370,7 +410,7 @@ namespace RFiDGear.HIL.Tests
         }
 
         private static HilSettings Nothing(string? source, string? problem) =>
-            new HilSettings(false, false, false, false, HilReaderKind.Auto, source, problem);
+            new HilSettings(false, false, false, false, false, HilReaderKind.Auto, source, problem);
 
         private static HilSettings Invalid(string source, string problem) => Nothing(source, problem);
     }

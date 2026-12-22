@@ -144,13 +144,48 @@ namespace RFiDGear.Tests.Reader
             Assert.False(settings.Interactive);
             Assert.False(settings.SecureKeys);
             Assert.False(settings.CardWrites);
+            Assert.False(settings.CardFormat);
             Assert.Equal(HilReaderKind.Auto, settings.ReaderKind);
             Assert.False(settings.HardwareRequested);
             Assert.False(settings.InteractiveRequested);
             Assert.False(settings.SecureKeysRequested);
             Assert.False(settings.CardWritesRequested);
+            Assert.False(settings.CardFormatRequested);
         }
 
+        // -- The case that erases a card --
+
+        [Theory]
+        [InlineData("{}", false)]
+        [InlineData("{ \"cardFormat\": true }", false)]
+        [InlineData("{ \"readerScan\": true, \"cardFormat\": true }", false)]             // writes alone are no consent to erase, nor is a format without writes
+        [InlineData("{ \"readerScan\": true, \"cardWrites\": true }", false)]
+        [InlineData("{ \"readerScan\": true, \"cardWrites\": true, \"cardFormat\": false }", false)]
+        [InlineData("{ \"readerScan\": true, \"cardWrites\": true, \"cardFormat\": true }", true)]
+        [InlineData("{ \"READERSCAN\": true, \"CARDWRITES\": true, \"CardFormat\": true }", true)]
+        [InlineData("{ \"readerScan\": false, \"cardWrites\": true, \"cardFormat\": true }", false)]
+        public void TheCaseThatErasesACard_NeedsCardFormatOnTopOfTheReaderScanTestsAndCardWrites(string json, bool expected)
+        {
+            var settings = HilSettings.Parse(json, Source);
+
+            Assert.Null(settings.Problem);
+            Assert.Equal(expected, settings.CardFormatRequested);
+        }
+
+        [Fact]
+        public void TheReasonThatTheCaseThatErasesIsSkipped_SaysWhatToSwitchOn()
+        {
+            Assert.Contains("cardFormat", HilSettings.Parse("{}", Source).CardFormatSkipReason(), StringComparison.Ordinal);
+            Assert.Contains("cardWrites", HilSettings.Parse("{ \"cardFormat\": true }", Source).CardFormatSkipReason(), StringComparison.Ordinal);
+            Assert.Contains("ERASES", HilSettings.Parse("{ \"readerScan\": true, \"cardWrites\": true }", Source).CardFormatSkipReason(), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void ACardFormatThatIsNotTrueOrFalse_IsAProblem()
+        {
+            Assert.NotNull(HilSettings.Parse("{ \"cardFormat\": \"yes\" }", Source).Problem);
+            Assert.NotNull(HilSettings.Parse("{ \"cardFormat\": true, \"CARDFORMAT\": true }", Source).Problem);
+        }
         // ── The cases that write to the card ──
 
         [Theory]
@@ -426,6 +461,7 @@ namespace RFiDGear.Tests.Reader
             // reader is found the way it always was.
             Assert.False(settings.SecureKeys);
             Assert.False(settings.CardWrites);
+            Assert.False(settings.CardFormat);
             Assert.Equal(HilReaderKind.Auto, settings.ReaderKind);
             Assert.Contains("\"secureKeys\"", File.ReadAllText(sample!), StringComparison.Ordinal);
             Assert.Contains("\"cardWrites\"", File.ReadAllText(sample!), StringComparison.Ordinal);
