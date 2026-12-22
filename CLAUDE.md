@@ -1076,18 +1076,23 @@ allowlist is structural (`Infrastructure/ExtensionHost/CardTagSessions.cs`).
   puts a one-byte READ BINARY between two such frames (the hardware cases show
   it works). **The operations of the provider itself connect a DESFire card
   that has the generic ATR `3B 81 80 01 80 80` in EV1 mode**
-  (`PcscCardTypeSelector`, `MatchCardTypeToTheCard` before every connect of
-  `tryInitReader` and of the fresh connect of a page operation): the library
-  cannot name that ATR (a DESFire EV3 on the OMNIKEY 5422CL), its connect
-  throws "Wrong Class" and every DESFire task on that reader failed. Only that
-  one ATR is matched, so another ISO-DEP card keeps what the library makes of
-  it, and the type is put back for the next card (a tag or a Classic card after
-  a DESFire card is never connected as one). The provider also **notes native
-  traffic** (`NoteNativeCardTraffic`): a session of an extension that follows
-  the read of a chip or a DESFire task starts with the spacer (the reader
-  answers `6E00` to the first SELECT after native frames), and one that
+  (`PcscCardTypeSelector`, `MatchCardTypeToTheCard` after the wait for the
+  card and before the connect, in `tryInitReader` and in the fresh connect of a
+  page operation): the library cannot name that ATR (a DESFire EV3 on the
+  OMNIKEY 5422CL), its connect throws "Wrong Class" and every DESFire task on
+  that reader failed. Only that one ATR is matched, so another ISO-DEP card
+  keeps what the library makes of it. **The type is given back before the
+  reader waits for the next card** (`ReleaseForcedCardType`, also at the start
+  of a card session): the library makes the chip of a card when it sees it,
+  from the type of the unit at that moment, so a type left from a DESFire card
+  would make a DESFire chip of a Classic card or a tag. The provider also
+  **notes native traffic** (`NoteNativeCardTraffic`): a session of an extension
+  that follows the read of a chip or a DESFire task starts with the spacer (the
+  reader answers `6E00` to the first SELECT after native frames), and one that
   follows ISO frames does not (the spacer in front of the first SELECT then
-  makes it answer `6E00`); a session clears the note when it ends.
+  makes it answer `6E00`). A session clears the note only when it sent a frame:
+  one that was refused (another UID) or never used leaves the card as the
+  native frames left it.
   **It carries a tag of ISO 14443-A part 3 too** (M2d,
   `PcscType2.cs`): a card that the card name in its ATR calls a Classic
   (`PcscCardAtr.IsMifareClassicFamily`) is never connected or read, because a

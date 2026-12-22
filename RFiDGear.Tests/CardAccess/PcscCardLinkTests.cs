@@ -463,6 +463,27 @@ namespace RFiDGear.Tests.CardAccess
         }
 
         [Fact]
+        public async Task ASessionThatIsRefusedOrUnusedBeforeItsFirstFrame_DoesNotClearTheNoteOfNativeFrames()
+        {
+            var reader = new PcscLinkReader();
+            reader.NoteNativeCardTraffic();
+            var (host, _, _) = HostFor(reader);
+
+            // Another UID than the one expected: the host closes the link before a frame of the extension was sent.
+            Assert.Equal(CardSessionOpenStatus.UidMismatch, (await host.OpenSessionAsync(new CardSessionRequest { ExpectedUid = "04AABBCCDDEEFF" })).Status);
+
+            // A session that is opened and closed without a call.
+            (await host.OpenSessionAsync()).Session!.Dispose();
+            Assert.Empty(reader.Card.Sent);
+
+            using var session = (await host.OpenSessionAsync()).Session!;
+            Assert.True((await session.Type4!.SelectNdefApplicationAsync()).IsOk);
+
+            // The card was last spoken to in native frames all the time: the spacer is still the first frame.
+            Assert.Equal(new[] { "00B0000001", "00A4040007D276000085010100" }, reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
+        }
+
+        [Fact]
         public async Task ASessionThatCouldNotBeOpened_DoesNotClearTheNoteOfNativeFrames()
         {
             var reader = new PcscLinkReader { Status = CardSessionOpenStatus.NoCard };

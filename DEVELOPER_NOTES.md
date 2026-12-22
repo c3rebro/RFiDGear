@@ -351,7 +351,16 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   `6E00` (20 of 20 runs) and no spacer is right (18 of 18). So the provider
   notes native traffic (`NoteNativeCardTraffic`, set by `tryInitReader` and by
   the fresh connect of a page operation, cleared when a session ends) and
-  `PcscType4Link` starts with the spacer only then. The order a project with an
+  `PcscType4Link` starts with the spacer only then (a session that sent no
+  frame, refused for another UID or never used, does not clear the note). The
+  order of the type calls matters too: **the library makes the chip of a card
+  in `waitInsertion` from the type of the unit at that moment**
+  (`process_insertion`), and `connect()` only adjusts it, so the type for a
+  DESFire card is given back (`ReleaseForcedCardType`) before the wait for the
+  next card, and set (`MatchCardTypeToTheCard`) after it and before the
+  connect; a type that stayed would make a DESFire chip, which `connect()`
+  then probes with DESFire commands, of a Classic card or a tag (found in the
+  review). The order a project with an
   NFC task after DESFire tasks runs is exactly that case. **The harness can
   mislead:** two `LibLogicalAccessProvider` objects at the same time (a case that
   reads with one and opens the session with another) gave a `TransportError` in

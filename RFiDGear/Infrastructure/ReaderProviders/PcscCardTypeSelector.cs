@@ -44,26 +44,34 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         }
 
         /// <summary>
-        /// Works out what to do before a connect.
+        /// Step two of a connect, after the library has seen the card (<c>waitInsertion</c>) and before it connects: works out whether the
+        /// card on the reader is the one with the generic ATR.
         /// </summary>
         /// <param name="atr">The ATR of the card on the reader, or <see langword="null"/> when it could not be read.</param>
         /// <param name="currentType">The card type that the unit has now.</param>
         /// <returns>The card type to set, or <see langword="null"/> to leave the unit as it is.</returns>
-        internal string? Decide(byte[]? atr, string? currentType)
+        internal string? Force(byte[]? atr, string? currentType)
         {
-            if (IsGenericIsoDepAtr(atr))
+            if (!IsGenericIsoDepAtr(atr) || string.Equals(currentType, DesfireEv1Mode, StringComparison.Ordinal))
             {
-                if (string.Equals(currentType, DesfireEv1Mode, StringComparison.Ordinal))
-                {
-                    return null;
-                }
-
-                // What the unit had before is put back later; a type that this selector set itself is never taken for it.
-                _typeBeforeForcing ??= string.IsNullOrEmpty(currentType) ? DefaultType : currentType;
-
-                return DesfireEv1Mode;
+                return null;
             }
 
+            // What the unit had before is put back later; a type that this selector set itself is never taken for it.
+            _typeBeforeForcing ??= string.IsNullOrEmpty(currentType) ? DefaultType : currentType;
+
+            return DesfireEv1Mode;
+        }
+
+        /// <summary>
+        /// Step one of a connect, before the library waits for the card: gives back the type that was set for the card before. The library
+        /// makes the chip of a card from the type of the unit at the moment it sees the card, so a type that stayed from a DESFire card would
+        /// make the chip of a Classic card or a tag a DESFire chip, and the connect to it would probe it with DESFire commands.
+        /// </summary>
+        /// <param name="currentType">The card type that the unit has now.</param>
+        /// <returns>The card type to set, or <see langword="null"/> when this selector set none or it is back already.</returns>
+        internal string? Release(string? currentType)
+        {
             if (_typeBeforeForcing == null)
             {
                 return null;
