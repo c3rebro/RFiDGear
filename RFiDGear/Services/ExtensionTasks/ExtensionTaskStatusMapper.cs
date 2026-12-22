@@ -13,7 +13,7 @@ namespace RFiDGear.Services.ExtensionTasks
         /// <param name="status">How the task ended.</param>
         /// <returns>The code of that name; <see cref="ERROR.Unknown"/> for a status that has none (a number that was not defined when this was written).</returns>
         internal static ERROR ToError(ExtensionTaskStatus status) =>
-            Enum.TryParse<ERROR>(status.ToString(), out var error) && Enum.IsDefined(typeof(ERROR), error) && !int.TryParse(status.ToString(), out _)
+            Enum.IsDefined(typeof(ExtensionTaskStatus), status) && Enum.TryParse<ERROR>(status.ToString(), out var error)
                 ? error
                 : ERROR.Unknown;
     }
