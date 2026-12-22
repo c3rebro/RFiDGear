@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -22,6 +23,7 @@ namespace RFiDGear.Tests
     /// without requiring WPF ViewModels.
     /// </summary>
     [Collection("CommonTaskStatics")]
+    [SuppressMessage("Minor Code Smell", "S2333:Partial is gratuitous in this context", Justification = "The other half is ExtensionTasks/TaskExecutionServiceExtensionTaskTests.cs; the analysis reads one file at a time and cannot see it.")]
     public partial class TaskExecutionServiceTests
     {
         private static TaskExecutionService BuildService(ITaskExecutionLogger logger = null)

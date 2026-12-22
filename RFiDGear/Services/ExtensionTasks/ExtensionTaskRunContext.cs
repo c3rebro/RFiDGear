@@ -67,6 +67,16 @@ namespace RFiDGear.Services.ExtensionTasks
                 return new CardSessionOpenResult(CardSessionOpenStatus.ReaderNotSupported, null);
             }
 
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    // A task that outlived its deadline asks again after the run has gone on: the reader is not its to open any more (the
+                    // opener takes no gate and no slot, the run that holds them is another one by now).
+                    return new CardSessionOpenResult(CardSessionOpenStatus.Failed, null);
+                }
+            }
+
             CardSessionOpenResult result;
 
             try
