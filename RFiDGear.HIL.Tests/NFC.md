@@ -107,8 +107,8 @@ dotnet test RFiDGear.HIL.Tests `
   the order of a project that creates a Type 4 tag with DESFire tasks and then
   checks it as an NFC tag, on one provider: read the chip, open a session,
   select the NDEF application and the capability container, read it. It skips
-  on a card without the NDEF application. Needs `readerScan`. If it fails after a
-  failed run, take the card away and put it back first.
+  on a card without the NDEF application. Needs `readerScan`. If it fails after
+  a failed run, take the card away and put it back first.
 
 **Checklist for a person (not automated):**
 

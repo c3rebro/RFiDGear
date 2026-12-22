@@ -39,12 +39,6 @@ namespace RFiDGear.HIL.Tests
                     ?? throw SkipException.ForSkip("No PC/SC reader has a card with the generic ATR 3B 81 80 01 80 80 on it. Put a DESFire card on the reader (a SAM in the contact slot of a pair is no such card) and close every program that uses it.");
 
                 await ReadTwiceAsync(name);
-
-                // The provider has no call that lets go of the reader: its native unit does that when it is finalized. Done here and not
-                // at a moment of the garbage collector's choosing, so that it cannot reset the card in the middle of the next case.
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                GC.Collect();
             });
 
         /// <summary>
