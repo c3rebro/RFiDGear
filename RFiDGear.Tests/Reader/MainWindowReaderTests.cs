@@ -11,6 +11,7 @@ using RFiDGear.Infrastructure;
 using RFiDGear.Infrastructure.ExtensionHost;
 using RFiDGear.Infrastructure.Tasks;
 using RFiDGear.Models;
+using RFiDGear.UI.MVVMDialogs.ViewModels;
 using RFiDGear.ViewModel;
 using RFiDGear.ViewModel.TaskSetupViewModels;
 
@@ -609,6 +610,97 @@ namespace RFiDGear.Tests.Reader
                 return Task.CompletedTask;
             });
         }
+        [Fact]
+        public async Task TheNfcType4Tasks_AreAddedAfterTheTasksOfTheProject_AndTheUserIsToldTheirIndexes()
+        {
+            await WithViewModel(async (viewModel, _, coordinator) =>
+            {
+                viewModel.ChipTasks.TaskCollection.Add(FinishedTask());
+                var dialogsBefore = viewModel.Dialogs.Count;
+                var refreshed = false;
+                viewModel.PropertyChanged += (_, e) => refreshed |= e.PropertyName == nameof(MainWindowViewModel.ChipTasks);
+
+                Assert.True(viewModel.TryAddType4TagTasks(out var first));
+
+                Assert.True(refreshed);   // the tree of tasks is told
+                Assert.Equal(2, first);
+                Assert.Equal(1 + Type4TagPreset.TaskCount, viewModel.ChipTasks.TaskCollection.Count);
+                Assert.Equal(dialogsBefore + 1, viewModel.Dialogs.Count);
+                var message = Assert.IsType<MessageBoxViewModel>(viewModel.Dialogs[^1]);
+                Assert.Contains("2 ", message.Message, StringComparison.Ordinal);
+                Assert.Contains(" 6", message.Message, StringComparison.Ordinal);
+                Assert.True(coordinator.TryBeginProjectOperation());   // the slot was given back
+                coordinator.EndProjectOperation();
+                await Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public async Task TheNfcType4Tasks_AreRefusedWhileARunIsInProgress_AndNothingIsAdded()
+        {
+            await WithViewModel(async (viewModel, _, coordinator) =>
+            {
+                var dialogsBefore = viewModel.Dialogs.Count;
+                Assert.True(coordinator.TryBeginExecution());
+
+                Assert.False(viewModel.TryAddType4TagTasks(out var first));
+
+                Assert.Equal(-1, first);
+                Assert.Empty(viewModel.ChipTasks.TaskCollection);
+                Assert.Equal(dialogsBefore + 1, viewModel.Dialogs.Count);   // the user is told that the list is busy, not that tasks were added
+                coordinator.EndExecution();
+
+                Assert.True(viewModel.TryAddType4TagTasks(out var second));
+                Assert.Equal(0, second);
+                Assert.Equal(Type4TagPreset.TaskCount, viewModel.ChipTasks.TaskCollection.Count);
+                await Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public async Task TheNfcType4Tasks_AreRefusedWithAMessage_WhenATaskHasAnIndexThatLeavesNoRoom()
+        {
+            await WithViewModel(async (viewModel, _, coordinator) =>
+            {
+                var high = new MifareDesfireSetupViewModel { CurrentTaskIndex = (int.MaxValue - 4).ToString() };
+                viewModel.ChipTasks.TaskCollection.Add(high);
+                var dialogsBefore = viewModel.Dialogs.Count;
+
+                Assert.False(viewModel.TryAddType4TagTasks(out var first));
+
+                Assert.Equal(-1, first);
+                Assert.Single(viewModel.ChipTasks.TaskCollection);
+                Assert.Equal(dialogsBefore + 1, viewModel.Dialogs.Count);
+                var message = Assert.IsType<MessageBoxViewModel>(viewModel.Dialogs[^1]);
+                Assert.Equal(ResourceLoader.GetResource("messageBoxNfcType4TasksNoRoomMessage"), message.Message);
+                Assert.True(coordinator.TryBeginProjectOperation());   // the slot was given back
+                coordinator.EndProjectOperation();
+                await Task.CompletedTask;
+            });
+        }
+
+        [Theory]
+        [InlineData("menuItemAddNfcType4Tasks")]
+        [InlineData("messageBoxNfcType4TasksNoRoomMessage")]
+        [InlineData("messageBoxNfcType4TasksAddedCaption")]
+        [InlineData("messageBoxNfcType4TasksAddedMessage")]
+        public void TheTextsOfThePreset_ExistInBothLanguages(string key)
+        {
+            foreach (var manifest in new[] { "Manifest.en.resx", "Manifest.de.resx" })
+            {
+                var path = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "RFiDGear", "Resources", manifest);
+                var text = System.Xml.Linq.XDocument.Load(path).Descendants("data").Single(data => (string?)data.Attribute("name") == key).Element("value")!.Value;
+
+                Assert.False(string.IsNullOrWhiteSpace(text));
+
+                if (key == "messageBoxNfcType4TasksAddedMessage")
+                {
+                    Assert.Contains("{0}", text, StringComparison.Ordinal);
+                    Assert.Contains("{1}", text, StringComparison.Ordinal);
+                }
+            }
+        }
+
         [Fact]
         public async Task DeletingASelectionThatIsNotInTheTaskList_IsNotReportedAsRemoved()
         {

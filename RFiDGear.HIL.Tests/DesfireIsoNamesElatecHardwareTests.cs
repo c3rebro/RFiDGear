@@ -5,6 +5,7 @@ using RFiDGear.Infrastructure.AccessControl;
 using RFiDGear.Infrastructure.ReaderProviders;
 using RFiDGear.Infrastructure.Tasks;
 using RFiDGear.Models;
+using RFiDGear.ViewModel.TaskSetupViewModels;
 
 using System;
 using System.Threading.Tasks;
@@ -134,6 +135,86 @@ namespace RFiDGear.HIL.Tests
                 var length = await tag.ReadBinaryAsync(0, 2);
                 Ok("read the length of the NDEF message", length);
                 Assert.Equal("0000", Convert.ToHexString(length.Data.Span));
+            });
+
+        /// <summary>
+        /// Runs the five tasks of the preset "NFC Type 4 tag" (<c>Type4TagPreset</c>) one after the other on a formatted card through a TWN4,
+        /// as the task dialog would run them, and reads the tag back with a session. <b>It erases the card</b> (it formats it first), and
+        /// the last task makes the capability container read-only (the key 0 can still change that).
+        /// </summary>
+        /// <returns>The task of the test.</returns>
+        [HilCardFormatFact]
+        public Task ThePresetTasks_BuildAType4Tag_OnAFormattedCard_ThroughATwn4() =>
+            StaTestRunner.RunOnStaThreadAsync(async () =>
+            {
+                using var host = _fixture.NewHost();
+
+                if (_fixture.Kind != ReaderTypes.Elatec || ReaderDevice.Instance is not ElatecNetProvider provider || !provider.IsConnected)
+                {
+                    throw SkipException.ForSkip("This case needs an Elatec TWN4 reader that was found (readerKind \"elatec\" or \"auto\"), with a DESFire card on it that you can spare.");
+                }
+
+                Step("read the chip", await provider.ReadChipPublic());
+
+                if (provider.GenericChip is not MifareDesfireChipModel)
+                {
+                    throw SkipException.ForSkip("The card on the reader is no DESFire card.");
+                }
+
+                Step("format the card", await provider.FormatDesfireCard(ZeroKey, PiccKeyType));
+
+                var tasks = Type4TagPreset.Build(0);
+                var commands = new Func<Task>[]
+                {
+                    () => tasks[0].CreateAppCommand.ExecuteAsync(null),
+                    () => tasks[1].CreateFileCommand.ExecuteAsync(null),
+                    () => tasks[2].CreateFileCommand.ExecuteAsync(null),
+                    () => tasks[3].WriteDataCommand.ExecuteAsync(null),
+                    () => tasks[4].ChangeFileSettingsCommand.ExecuteAsync(null)
+                };
+
+                for (var i = 0; i < commands.Length; i++)
+                {
+                    await commands[i]();
+
+                    Assert.True(
+                        tasks[i].CurrentTaskErrorLevel == ERROR.NoError,
+                        $"Task {i} ({tasks[i].SelectedTaskType}) ended {tasks[i].CurrentTaskErrorLevel}: {tasks[i].StatusText}");
+                }
+
+                // The tag reads as before: by the DF name, the container, and an NDEF file that holds no message yet.
+                var opened = await host.CardAccess.OpenSessionAsync();
+                Assert.True(opened.Status == CardSessionOpenStatus.Opened, $"The session was not opened: {opened.Status}.");
+
+                using (var session = opened.Session!)
+                {
+                    var tag = session.Type4 ?? throw FailException.ForFailure("The session is no ISO 14443-4 session.");
+
+                    Ok("select the application by its DF name", await tag.SelectNdefApplicationAsync());
+                    Ok("select the capability container", await tag.SelectFileAsync(CcFileId));
+                    var cc = await tag.ReadBinaryAsync(0, CapabilityContainer.Length);
+                    Ok("read the capability container", cc);
+                    Assert.Equal(Convert.ToHexString(CapabilityContainer), Convert.ToHexString(cc.Data.Span));
+                    Ok("select the NDEF file", await tag.SelectFileAsync(NdefFileId));
+                    var length = await tag.ReadBinaryAsync(0, 2);
+                    Ok("read the length of the NDEF message", length);
+                    Assert.Equal("0000", Convert.ToHexString(length.Data.Span));
+                }
+
+                // The last task closed the container: a write with key 0 is refused now, and the container is what it was.
+                var refused = await provider.WriteMiFareDESFireChipFile(ZeroKey, DESFireKeyType.DF_KEY_AES, 0, EncryptionMode.CM_PLAIN, 1, NdefAppId, new byte[] { 0x00, 0x0F });
+                Assert.NotEqual(ERROR.NoError, refused);
+
+                var again = await host.CardAccess.OpenSessionAsync();
+                Assert.True(again.Status == CardSessionOpenStatus.Opened, $"The session was not opened: {again.Status}.");
+
+                using var second = again.Session!;
+                var secondTag = second.Type4 ?? throw FailException.ForFailure("The session is no ISO 14443-4 session.");
+                Ok("select the application again", await secondTag.SelectNdefApplicationAsync());
+                Ok("select the capability container again", await secondTag.SelectFileAsync(CcFileId));
+                var unchanged = await secondTag.ReadBinaryAsync(0, CapabilityContainer.Length);
+                Ok("read the capability container again", unchanged);
+                Assert.Equal(Convert.ToHexString(CapabilityContainer), Convert.ToHexString(unchanged.Data.Span));
             });
 
         private static void Step(string what, ERROR answer, string? detail = null) =>

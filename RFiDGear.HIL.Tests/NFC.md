@@ -141,6 +141,17 @@ dotnet test RFiDGear.HIL.Tests `
   PC/SC one). Run on a DESFire EV3 on a TWN4 on 2026-12-22: passed twice in a
   row (about 2 s each, every step one attempt).
 
+- **ThePresetTasks_BuildAType4Tag_OnAFormattedCard_ThroughATwn4**
+  (`DesfireIsoNamesElatecHardwareTests`, Elatec TWN4): **formats the card**,
+  then runs the five tasks of the preset (Edit > Add / Edit Task(s) > Mifare >
+  Add NFC Type 4 Tag Tasks, `Type4TagPreset`) as commands, one after the other,
+  each of which must end `NoError`, reads the tag back through a session (DF
+  name, container, NDEF length 0) and checks that a write to the container
+  with key 0 is refused afterwards and the container is unchanged. Needs
+  `cardFormat`, `cardWrites` and `readerScan` and the card on the TWN4. Run on a
+  DESFire EV3 on a TWN4 on 2026-12-22: passed (twice with the raw-frame case
+  next to it). Not run on a PC/SC reader.
+
 **Checklist for a person (not automated):**
 
 - [ ] A Type 4 tag that was prepared by another program (an NDEF message in it)
