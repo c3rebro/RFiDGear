@@ -86,13 +86,19 @@ namespace RFiDGear.Tests.ExtensionTasks
         [Fact]
         public void TheKinds_AreListedByName_WithTheIdTheProjectStores()
         {
-            var registry = ExtensionTaskRegistry.Create(new[] { Export("b.task", new ScriptedTask(), "Write"), Export("a.task", new ScriptedTask(), "read") });
+            // The order is by name, not by id: the ids are the other way round, and the case of a name does not matter.
+            var registry = ExtensionTaskRegistry.Create(new[]
+            {
+                Export("a.task", new ScriptedTask(), "write"),
+                Export("b.task", new ScriptedTask(), "Read"),
+                Export("c.task", new ScriptedTask(), "Read")
+            });
 
             Assert.Equal(
-                new[] { new ExtensionTaskKindInfo("a.task", "read"), new ExtensionTaskKindInfo("b.task", "Write") },
+                new[] { new ExtensionTaskKindInfo("b.task", "Read"), new ExtensionTaskKindInfo("c.task", "Read"), new ExtensionTaskKindInfo("a.task", "write") },
                 registry.Kinds);
             Assert.True(registry.IsAvailable("a.task"));
-            Assert.Equal("Write", registry.DisplayNameOf("b.task"));
+            Assert.Equal("write", registry.DisplayNameOf("a.task"));
         }
 
         [Fact]
