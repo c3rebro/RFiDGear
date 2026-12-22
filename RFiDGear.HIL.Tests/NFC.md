@@ -138,7 +138,8 @@ dotnet test RFiDGear.HIL.Tests `
   the library call of the reader and reads the tag through a session. Needs
   `cardFormat`, `cardWrites` and `readerScan`, a TWN4 that is found and the
   card **on the TWN4** (put the DESFire card on that reader, not on the
-  PC/SC one). Not run on a card yet.
+  PC/SC one). Run on a DESFire EV3 on a TWN4 on 2026-12-22: passed twice in a
+  row (about 2 s each, every step one attempt).
 
 **Checklist for a person (not automated):**
 

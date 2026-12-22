@@ -201,8 +201,9 @@ once and sends nothing (the task asks again without), a card that wants a key
 answers `AuthFailure` too, and the key of a call is never used. Each frame is
 sent once, only to a tag that talks ISO 14443-4 (SAK bit 5), under the lock of
 the COM port; the status byte of the card is the answer (`DesfireNativeFrames.
-ErrorOf`). The frames were sent to a real EV3 by hand (S3 spike); the provider
-has run against a tag in memory only.
+ErrorOf`). The frames were sent to a real EV3 by hand (S3 spike), and
+`DesfireIsoNamesElatecHardwareTests` built a Type 4 tag on an EV3 through the
+provider on a TWN4 (twice, 2026-12-22).
 
 The task "Create Application" has the boxes `IsoAppFileId` (the ISO ID of the
 DF) and `IsoAppDfName`, the task "Create File" the box `IsoNewFileId`

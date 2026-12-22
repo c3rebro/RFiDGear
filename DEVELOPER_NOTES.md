@@ -470,6 +470,11 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   answered `AuthFailure` before anything is sent, so that the retry of the task
   without authentication runs. The card is selected at the PICC level first
   (`5A 000000`), so no authentication of an earlier call stays.
+  Seen on an EV3 on a TWN4 (2026-12-22, twice): the unauthenticated creation of
+  an AES application (second byte `A1`), of both files, the answer to a second
+  creation (the card says it exists) and to a file in a missing application
+  were as the table says, and the container written with the library call of
+  the reader (key 0, zeros) read back through a session.
 - **A file with an ISO ID needs an application that supports them**; the PC/SC
   call for it is `createStdDataFile(file, mode, rights, size, isoFID)` of the
   EV1 commands (`getDESFireEV1Commands()`), which a card of the first generation
