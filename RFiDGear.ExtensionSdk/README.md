@@ -29,6 +29,44 @@ types an extension uses to be discovered and placed by RFiDGear. Host services
   user sees.
 - `ISecureKeyProviderMetadata` (`RFiDGear.ExtensionSdk`): the metadata view the
   host imports as `Lazy<ISecureKeyProvider, ISecureKeyProviderMetadata>`.
+- `ExtensionTaskAttribute` (`RFiDGear.ExtensionSdk`):
+  `[ExtensionTask("id", "Display name")]` exports an `IExtensionTask` (from
+  `RFiDGear.Contracts`): a kind of task that the extension adds to the project.
+- `IExtensionTaskMetadata` (`RFiDGear.ExtensionSdk`): the metadata view the
+  host imports as `Lazy<IExtensionTask, IExtensionTaskMetadata>`.
+
+**Tasks of an extension:**
+
+An extension can add a kind of task to the project. The class implements
+`IExtensionTask` and carries `[ExtensionTask("id", "Display name")]`; the host
+creates it once at start-up and calls it from worker threads (it has to be
+thread-safe and keep no state of a run). The id is stored in project files, so
+it is a promise: 1 to 64 of `a-z`, `0-9`, `.`, `_`, `-`; an id that is not
+valid, or that two extensions use, is ignored with a log entry.
+
+A task of the project holds the id of the kind and the **payload**, a text that
+only the extension reads and writes (the settings of the task; XML or JSON,
+whatever suits it). The project keeps the payload as it is, also when the
+extension is not installed: a project from another PC loads, writes back
+unchanged, and the task ends `ProtocolConstraint` with the detail
+`ExtensionMissing` instead of running. The payload may not hold a character
+that XML forbids (control characters but tab, line feed and carriage return),
+and its line breaks are kept as line feeds, because an XML file does not keep a
+carriage return. `Validate` checks the settings without touching a card and
+`ExecuteAsync` runs the task with an `IExtensionTaskContext`: its payload, the
+UID of the card of the run, the values for `{{Group.Name}}` placeholders
+(`PlaceholderResolver.Resolve(payload, context.Placeholders)`) and a card
+session bound to the card of the run (`OpenCardSessionAsync`, never another
+card). The answer is an `ExtensionTaskResult`: a status (a subset of the
+normalized error codes of RFiDGear, so a later task can be made to depend on it
+like on any other) and a short detail token (letters, digits and `.`, `_`, `-`,
+`:` only, at most 64 characters; the host keeps nothing else). A task that
+throws, answers nothing or takes longer than two minutes ends `Unknown`; the
+host logs the type of the exception and never its message. Whatever changes a
+card is tried once.
+
+The editor of a task in the window and the entry in the create menu are not
+part of this version of the SDK.
 
 **Secure key providers:**
 

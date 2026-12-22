@@ -89,6 +89,22 @@ public sealed class RFiDGear.Contracts.ExecutionRequest
     public static readonly ExecutionRequest Empty
     public System.Collections.Generic.IReadOnlyDictionary<string, string> Variables { get; }
 
+public sealed class RFiDGear.Contracts.ExtensionTaskResult
+    public ctor(ExtensionTaskStatus status, string? detail = null)
+    public string? Detail { get; }
+    public bool IsSuccess { get; }
+    public ExtensionTaskStatus Status { get; }
+    public static ExtensionTaskResult Success { get; }
+
+public enum RFiDGear.Contracts.ExtensionTaskStatus : int
+    NoError = 0
+    IsNotTrue = 1
+    ProtocolConstraint = 2
+    TransportError = 3
+    AuthFailure = 4
+    PermissionDenied = 5
+    Unknown = 6
+
 public interface RFiDGear.Contracts.IAppContext
     public string RFiDGearVersion { get; }
     public string UICultureName { get; }
@@ -111,6 +127,18 @@ public interface RFiDGear.Contracts.ICardSession : System.IDisposable
     public IType2TagSession? Type2 { get; }
     public IType4TagSession? Type4 { get; }
     public string Uid { get; }
+
+public interface RFiDGear.Contracts.IExtensionTask
+    public string CreateDefaultPayload()
+    public System.Threading.Tasks.Task<ExtensionTaskResult> ExecuteAsync(IExtensionTaskContext context, System.Threading.CancellationToken cancellationToken)
+    public string? Validate(string payload)
+
+public interface RFiDGear.Contracts.IExtensionTaskContext
+    public string? CardUid { get; }
+    public string Payload { get; }
+    public PlaceholderValues Placeholders { get; }
+    public string TaskIndex { get; }
+    public System.Threading.Tasks.Task<CardSessionOpenResult> OpenCardSessionAsync(System.Threading.CancellationToken cancellationToken = default)
 
 public interface RFiDGear.Contracts.IProjectHost
     public string? CurrentPath { get; }
