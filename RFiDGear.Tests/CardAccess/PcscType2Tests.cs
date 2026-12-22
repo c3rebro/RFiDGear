@@ -281,6 +281,8 @@ namespace RFiDGear.Tests.CardAccess
                 Assert.Equal(4, type2.Chip.FirstUserPage);
                 Assert.Equal(129, type2.Chip.LastUserPage);
                 Assert.Equal(1, reader.Connects);
+                Assert.Equal(0, reader.Gate.CurrentCount);   // the session holds the reader
+                Assert.Equal(0, reader.Disconnects);
             }
 
             Assert.Equal(1, reader.Disconnects);
