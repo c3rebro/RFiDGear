@@ -328,12 +328,17 @@ namespace RFiDGear.Services.ExtensionTasks
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            using var stop = new CancellationTokenSource();
+            var stop = new CancellationTokenSource();
             var started = Task.Run(() => call(stop.Token), CancellationToken.None);
 
-            // What a task that finishes late does is looked at, so that nothing stays unobserved.
+            // What a task that finishes late does is looked at, so that nothing stays unobserved, and the source that was cancelled for
+            // it goes only when nothing can cancel it any more (the task may still be running when the host has stopped waiting).
             _ = started.ContinueWith(
-                finished => ObserveLate(finished, entry.Id, operation),
+                finished =>
+                {
+                    ObserveLate(finished, entry.Id, operation);
+                    stop.Dispose();
+                },
                 CancellationToken.None,
                 TaskContinuationOptions.ExecuteSynchronously,
                 TaskScheduler.Default);
@@ -347,7 +352,9 @@ namespace RFiDGear.Services.ExtensionTasks
 
             if (first != started)
             {
-                await stop.CancelAsync().ConfigureAwait(false);
+                // The callbacks that the task registered on its token run on the thread that cancels: a callback that blocks or throws is
+                // its own business and must not keep the caller waiting or reach it, so the cancellation is made on another thread.
+                _ = Task.Run(() => CancelQuietly(stop, entry.Id, operation));
 
                 cancellationToken.ThrowIfCancellationRequested();
 
@@ -369,6 +376,23 @@ namespace RFiDGear.Services.ExtensionTasks
             }
 
             return Call<T>.Done(started.Result);
+        }
+
+        private static void CancelQuietly(CancellationTokenSource stop, string kindId, string operation)
+        {
+            try
+            {
+                stop.Cancel();
+            }
+            catch (ObjectDisposedException)
+            {
+                // The task ended first and the source went with it: nothing is left to cancel.
+            }
+            catch (Exception e)
+            {
+                // A callback of the task threw: only the type, as for everything an extension does.
+                LogFailure(kindId, operation + "Cancel", e is AggregateException aggregate ? aggregate.GetBaseException() : e);
+            }
         }
 
         private static void ObserveLate(Task finished, string kindId, string operation)

@@ -12,7 +12,7 @@ namespace RFiDGear.Contracts
         /// <summary>Gets the index of the task in the project, as the project stores it. Free text: do not put it into a path or a query.</summary>
         string TaskIndex { get; }
 
-        /// <summary>Gets the settings of the task, as saved in the project: the text that <see cref="IExtensionTask.CreateDefaultPayload"/> or the extension's own editor made, with its line breaks as line feeds (a project file does not keep a carriage return). It still holds the placeholders; resolve them with <see cref="PlaceholderResolver"/> and <see cref="Placeholders"/>.</summary>
+        /// <summary>Gets the settings of the task, as saved in the project: the text that <see cref="IExtensionTask.CreateDefaultPayload"/> or the extension's own editor made, with its line breaks as line feeds (a project file does not keep a carriage return) and, when it was nothing but white space, empty. It still holds the placeholders; resolve them with <see cref="PlaceholderResolver"/> and <see cref="Placeholders"/>.</summary>
         string Payload { get; }
 
         /// <summary>Gets the UID of the card that this run read at its start (upper-case hex, no separators), or <see langword="null"/> when it found none.</summary>

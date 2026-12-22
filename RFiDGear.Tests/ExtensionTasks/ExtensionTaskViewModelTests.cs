@@ -34,7 +34,7 @@ namespace RFiDGear.Tests.ExtensionTasks
             return Task.CompletedTask;
         });
 
-        private static ExtensionTaskViewModel Task1(string kind = "nfc.read-ndef", string payload = "<settings/>", string index = "1") => new ExtensionTaskViewModel
+        private static ExtensionTaskViewModel Task1(string kind = "default.kind", string payload = "<settings/>", string index = "9") => new ExtensionTaskViewModel
         {
             KindId = kind,
             Payload = payload,
@@ -175,6 +175,35 @@ namespace RFiDGear.Tests.ExtensionTasks
             });
         }
 
+        [Theory]
+        [InlineData(" ")]
+        [InlineData("   ")]
+        [InlineData("\t")]
+        [InlineData("\n")]
+        [InlineData(" \t\n ")]
+        [InlineData("\r\n \r\n")]
+        public async Task APayloadOfNothingButWhiteSpace_IsTheEmptyPayload_SoTheSavedTextIsTheLoadedText(string given)
+        {
+            await OnSta(() =>
+            {
+                var task = Task1(payload: given);
+
+                // A reader of a project file does not keep the white space of an element that has nothing else.
+                Assert.Equal(string.Empty, task.Payload);
+                Assert.Equal(string.Empty, RoundTrip(task).Payload);
+            });
+        }
+
+        [Theory]
+        [InlineData("a ")]
+        [InlineData(" a")]
+        [InlineData("\u00A0")]
+        [InlineData("\u2003")]
+        public async Task WhiteSpaceThatIsPartOfAText_OrNoXmlWhiteSpaceAtAll_IsKept(string given)
+        {
+            await OnSta(() => Assert.Equal(given, RoundTrip(Task1(payload: given)).Payload));
+        }
+
         [Fact]
         public async Task ThePayloadOfAHugeTask_IsLoadedExactly()
         {
@@ -308,12 +337,23 @@ namespace RFiDGear.Tests.ExtensionTasks
                 return Task.CompletedTask;
             });
 
+            await StaTestRunner.RunOnStaThreadAsync(() =>
+            {
+                // What a person can type into the settings of a task, and what is left of it in the file.
+                model.TaskCollection.Add(Task1("white.space", "   ", "3"));
+                model.TaskCollection.Add(Task1("blank.lines", "\n\n", "4"));
+                model.TaskCollection.Add(Task1("indented", "  <a>\n    <b/>\n  </a>  ", "5"));
+
+                return Task.CompletedTask;
+            });
+
             new DatabaseReaderWriter(manager).WriteDatabase(model, path, true);
             var (read, loaded) = await new DatabaseReaderWriter(manager).ReadProjectAsync(path);
 
             Assert.True(read.Success);
             var tasks = loaded!.TaskCollection.OfType<ExtensionTaskViewModel>().ToArray();
-            Assert.Equal(2, tasks.Length);
+            Assert.Equal(new[] { string.Empty, string.Empty, "  <a>\n    <b/>\n  </a>  " }, tasks.Skip(2).Select(task => task.Payload));
+            Assert.Equal(5, tasks.Length);
             Assert.Equal("nfc.write-ndef", tasks[0].KindId);
             Assert.Equal("<records>\n  <text>ä</text>\n</records>", tasks[0].Payload);
             Assert.Equal("only.on.another.pc", tasks[1].KindId);
