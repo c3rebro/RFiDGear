@@ -34,7 +34,7 @@ namespace RFiDGear.Tests.Reader
             changeAccess = TaskAccessRights.AR_FREE
         };
 
-        private static byte[] Status(byte status) => new[] { status };
+        private static byte[] Status(byte code) => new[] { code };
 
         // A call that keeps the lock of the port makes the next call wait for ever: every call is bounded, so that it fails the test instead
         // (a mutant that never released the lock hung a whole run for an hour and a half).
