@@ -54,8 +54,9 @@ namespace RFiDGear.HIL.Tests
             }
 
             // Free again, and bound to the card that was shown: another UID is refused.
-            using (await OpenAsync(access, uid))
+            using (var again = await OpenAsync(access, uid))
             {
+                Assert.Equal(uid, again.Uid);
             }
 
             Assert.Equal(CardSessionOpenStatus.UidMismatch, (await access.OpenSessionAsync(new CardSessionRequest { ExpectedUid = "04AABBCCDDEEFF" })).Status);
