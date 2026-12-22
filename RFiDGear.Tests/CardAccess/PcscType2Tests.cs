@@ -241,6 +241,18 @@ namespace RFiDGear.Tests.CardAccess
             Assert.Equal(PcscType2Finding.NotAType2Tag, PcscType2Probe.Identify(transport).Finding);
         }
 
+        [Theory]
+        [InlineData("0102030463 00")]
+        [InlineData("0102030490 01")]
+        [InlineData("010203040102030405060708090A0B0C 6282")]
+        public void AnAnswerWithDataAndAStatusWordThatIsNot9000_IsNoRead(string answer)
+        {
+            var transport = new ScriptedSamTransport(_ => Hex.Bytes(answer));
+
+            Assert.Null(PcscType2Probe.ReadAt(transport, 0));
+            Assert.Equal(PcscType2Finding.NotAType2Tag, PcscType2Probe.Identify(transport).Finding);
+        }
+
         [Fact]
         public void AReaderThatAnswersNothing_IsNoRead()
         {

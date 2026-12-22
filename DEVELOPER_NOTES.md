@@ -243,8 +243,10 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   (the HID driver 2.3.4.121 of the OMNIKEY 5422, see the NFC notes) is a
   `CardStatus` with that status word, not a transport error; the caller decides
   what to tell the user. A Type 2 link maps the refusal of a tag to 6982
-  (protected page) and 6A82 (no such page), whatever the reader says (the
-  OMNIKEY answers 6A82 and the SCL3711 6982 for the end of the chip).
+  (protected page) and 6A82 (no such page) where the reader allows it (the
+  OMNIKEY answers 6A82 and the SCL3711 6982 for the end of the chip, so the
+  PC/SC link cannot tell the two apart and passes 6982 on; it only puts 6A83
+  and 6B00 into the form 6A82).
 - **The snapshot test reads a copy.** `ContractsApiSurfaceTests` compares with
   the `.approved` file that the build copies to the output folder: after
   regenerating the snapshot (`RFIDGEAR_UPDATE_API_SNAPSHOT=1`, the run fails by
@@ -331,6 +333,35 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   no fresh connect) failed more often than the link does: the fresh connect of
   LibLogicalAccess matters. The other readers of the bench (the TWN4, the
   5x21-CL, the SCL3711) never showed it.
+- **PC/SC sessions on a Type 2 tag (M2d).** A tag of part 3 is connected with
+  the type that the library finds itself (an NTAG215 is "unsupported unknown"
+  on the OMNIKEY and a Type 2 tag on the SCL3711, and the connect works with
+  either; only the ISO-DEP ATR needs a forced type), so the chip is told by
+  what it answers, never by the library's name. A card whose ATR names a
+  Classic (0001, 0002, 0026, 0036, 0037: PC/SC part 3) is not connected: a
+  refused access halts it, and it is no Type 2 tag. Nothing but reads is sent
+  to find the layout (`PcscType2Probe`, about ten reads for any chip): page 0
+  must be readable (a card that refuses it is `CardNotSupported`), page 231
+  (`MaxPageCount`, which no chip has) must be refused (a reader that wraps at
+  the end cannot count pages: the tag is unidentified), and the first start
+  page that is refused is the page count. **The OMNIKEY refuses a start page
+  past the end with `6A82`, the SCL3711 with `6982`;** the probe takes any
+  answer but a whole page with `9000` as a refusal. A read of a start page
+  near the end returns four pages and wraps to page 0 on the OMNIKEY, so the
+  link takes only the pages that were asked for. The OMNIKEY returns 16 bytes
+  for `FF B0 00 <page> 10`, the SCL3711 returns 4: the link loops and takes
+  what comes. **Two chips are one layout:** 20 pages is an MF0UL11 or an
+  NTAG210, 41 pages an MF0UL21 or an NTAG212, and the table of the core
+  (`UltralightMemoryMap`) has only the Ultralight EV1 for them. The layouts
+  are the same by the data sheets (user pages 4 to 15 and 4 to 35, the same
+  four configuration pages), but the Elatec path refuses the NTAGs because
+  they were not confirmed on a card; the PC/SC path cannot tell them, so it
+  names both. If that is not accepted, turn the two names into read-only (no
+  layout) in `PcscType2Probe`; nothing else changes. A tag with a random UID
+  cannot be bound with `ExpectedUid`. **Not verified on a card:** the
+  Ultralight C (no card on the bench: its key pages 44 to 47 read as page 0
+  on, and the layout of the chip counts on that), the MF0UL11/21 and the
+  NTAG213/216; the NTAG215 was tried on the OMNIKEY 5422CL and the SCL3711.
 - **A link that is cancelled gave up.** The links get no token of the caller
   (it is looked at before anything is sent), so an `OperationCanceledException`
   that comes out of a link, also from the read-back of a write, ends as

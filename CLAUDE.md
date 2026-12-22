@@ -1074,9 +1074,25 @@ allowlist is structural (`Infrastructure/ExtensionHost/CardTagSessions.cs`).
   every status word. The OMNIKEY 5422CL answers `6E00` to a command after a
   non-read command, **and the command may have been carried out**, so the link
   puts a one-byte READ BINARY between two such frames (the hardware cases show
-  it works). A tag of ISO 14443-A part 3 (NTAG, Ultralight, Classic) answers
-  `ReaderNotSupported` until M2d. The tests use scripted and simulated
-  links and readers (`RFiDGear.Tests/CardAccess`).
+  it works). **It carries a tag of ISO 14443-A part 3 too** (M2d,
+  `PcscType2.cs`): a card that the card name in its ATR calls a Classic
+  (`PcscCardAtr.IsMifareClassicFamily`) is never connected or read, because a
+  refused read halts it (`CardNotSupported`); any other tag is connected with
+  the type the library finds (it needs none), and **its chip is found by
+  reading** (`PcscType2Probe`): no PC/SC reader passes GET_VERSION on and the
+  library names an NTAG only on some readers, so the tag has as many pages as
+  the first start page that `FF B0 00 <page> 10` cannot read (bisection,
+  reads only), and that number is looked up in `UltralightMemoryMap`. A
+  capability container that claims more than the layout holds, a reader that
+  wraps at the end instead of refusing, and a number that no chip has leave
+  the tag unidentified (read, never written). **20 and 41 pages are two chips
+  each** (MF0UL11 or NTAG210, MF0UL21 or NTAG212: the same layout by the data
+  sheets, which the Elatec path does not rely on because the NTAGs are
+  unconfirmed there) and the name says so. A tag that hides pages (a read
+  protection) shows fewer, never more. `PcscType2Link` reads with `FF B0`
+  (four pages on the OMNIKEY, one on the SCL3711) and writes one page with
+  `FF D6`; the host reads every write back. The tests use scripted and
+  simulated links and readers (`RFiDGear.Tests/CardAccess`).
 
 ### UI Structure
 
