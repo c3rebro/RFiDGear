@@ -372,7 +372,7 @@ namespace RFiDGear.Tests.ExtensionTasks
         [Fact]
         public async Task ATaskThatCancelsItself_IsUnknown()
         {
-            var registry = RegistryOf("a.task", new ScriptedTask { Run = (_, token) => Task.FromCanceled<ExtensionTaskResult>(new CancellationToken(true)) });
+            var registry = RegistryOf("a.task", new ScriptedTask { Run = (_, _) => Task.FromCanceled<ExtensionTaskResult>(new CancellationToken(true)) });
 
             var result = await registry.ExecuteAsync("a.task", new FakeContext(), CancellationToken.None);
 
@@ -467,6 +467,66 @@ namespace RFiDGear.Tests.ExtensionTasks
             Assert.Equal(ExtensionTaskStatus.Unknown, result.Status);
             Assert.Equal("Timeout", result.Detail);
             Assert.True(token.IsCancellationRequested);
+        }
+
+        [Fact]
+        public async Task ACancellationCallbackThatBlocks_DoesNotKeepTheCallerWaiting()
+        {
+            // The callbacks that a task registers on its token run on the thread that cancels. One that blocks must not hold the caller
+            // up when the time is out (the cancellation is made on another thread).
+            var release = new ManualResetEventSlim();
+            var registry = RegistryOf(
+                "a.task",
+                new ScriptedTask
+                {
+                    Run = (_, token) =>
+                    {
+                        token.Register(() => release.Wait(TimeSpan.FromSeconds(30)));
+                        release.Wait(TimeSpan.FromSeconds(30));
+
+                        return Task.FromResult(ExtensionTaskResult.Success);
+                    }
+                },
+                Short);
+
+            var started = System.Diagnostics.Stopwatch.StartNew();
+            var result = await registry.ExecuteAsync("a.task", new FakeContext(), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+            started.Stop();
+            release.Set();
+
+            Assert.Equal("Timeout", result.Detail);
+            Assert.True(started.Elapsed < TimeSpan.FromSeconds(8), "The caller waited for the callback.");
+        }
+
+        [Fact]
+        public async Task ACancellationCallbackThatThrows_DoesNotReachTheCaller_AndOnlyItsTypeIsLogged()
+        {
+            using var logs = CapturedLogs.Install();
+            var registry = RegistryOf(
+                "a.task",
+                new ScriptedTask
+                {
+                    Run = async (_, token) =>
+                    {
+                        token.Register(() => throw new InvalidOperationException("secret-0123456789ABCDEF"));
+                        await Task.Delay(TimeSpan.FromSeconds(30), CancellationToken.None);
+
+                        return ExtensionTaskResult.Success;
+                    }
+                },
+                Short);
+
+            var result = await registry.ExecuteAsync("a.task", new FakeContext(), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+
+            Assert.Equal(ExtensionTaskStatus.Unknown, result.Status);
+            Assert.Equal("Timeout", result.Detail);
+
+            var logged = SpinWait.SpinUntil(
+                () => logs.From(nameof(ExtensionTaskRegistry)).Any(e => e.RenderMessage().Contains(nameof(InvalidOperationException), StringComparison.Ordinal)),
+                TimeSpan.FromSeconds(10));
+
+            Assert.True(logged);
+            Assert.All(logs.All().Select(CapturedLogs.EverythingWrittenFor), text => Assert.DoesNotContain("secret-0123456789ABCDEF", text, StringComparison.Ordinal));
         }
 
         [Fact]

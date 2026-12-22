@@ -36,7 +36,7 @@ namespace RFiDGear.Contracts
     public interface IExtensionTask
     {
         /// <summary>Makes the settings of a new task of this kind.</summary>
-        /// <returns>The payload text. It must be storable in an XML text (no control characters but tab, line feed and carriage return), and its line breaks are kept as line feeds: a project file does not keep a carriage return.</returns>
+        /// <returns>The payload text. It must be storable in an XML text (no control characters but tab, line feed and carriage return), and its line breaks are kept as line feeds (a project file does not keep a carriage return); a text of nothing but white space is kept as the empty text.</returns>
         string CreateDefaultPayload();
 
         /// <summary>Checks the settings of a task without touching a card.</summary>

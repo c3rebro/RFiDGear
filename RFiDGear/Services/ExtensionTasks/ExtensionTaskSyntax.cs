@@ -1,5 +1,7 @@
 #nullable enable
-using System.Xml;
+using System;
+using System.Buffers;
+using System.Text;
 
 namespace RFiDGear.Services.ExtensionTasks
 {
@@ -42,6 +44,14 @@ namespace RFiDGear.Services.ExtensionTasks
     /// <summary>The settings text of a task of an extension: what the project can keep.</summary>
     internal static class ExtensionTaskPayload
     {
+        // The characters that XML 1.0 allows in a text: tab, line feed, carriage return, and everything from the space on but the
+        // surrogates and the two non-characters at the end of the first plane.
+        private static bool IsXmlCharacter(int value) =>
+            value is 0x9 or 0xA or 0xD
+            || (value >= 0x20 && value <= 0xD7FF)
+            || (value >= 0xE000 && value <= 0xFFFD)
+            || (value >= 0x10000 && value <= 0x10FFFF);
+
         /// <summary>Gets the longest payload, in characters.</summary>
         internal static int MaxLength => 1_048_576;
 
@@ -59,24 +69,17 @@ namespace RFiDGear.Services.ExtensionTasks
                 return false;
             }
 
-            for (var i = 0; i < payload.Length; i++)
+            var at = 0;
+
+            while (at < payload.Length)
             {
-                var c = payload[i];
-
-                if (char.IsHighSurrogate(c))
+                // A surrogate pair is one character; a lone surrogate is no character at all (the status says so).
+                if (Rune.DecodeFromUtf16(payload.AsSpan(at), out var rune, out var consumed) != OperationStatus.Done || !IsXmlCharacter(rune.Value))
                 {
-                    if (i + 1 >= payload.Length || !char.IsLowSurrogate(payload[i + 1]))
-                    {
-                        return false;
-                    }
-
-                    i++;
-                }
-                else if (!XmlConvert.IsXmlChar(c))
-                {
-                    // Also a low surrogate without its high one: XmlConvert says no to a single surrogate.
                     return false;
                 }
+
+                at += consumed;
             }
 
             return true;

@@ -11,6 +11,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Linq;
 using System.Xml.Serialization;
 
 namespace RFiDGear.ViewModel.TaskSetupViewModels
@@ -57,7 +58,9 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
         /// surrogate, more than a million characters) is refused, because it would make every later save of the project fail; a
         /// <see langword="null"/> is the empty text. <b>Line breaks are kept as a line feed</b>: an XML file does not keep a carriage
         /// return in a text (a reader turns <c>CR LF</c> and <c>CR</c> into <c>LF</c>), so the text is changed when it is set, and
-        /// the text that was saved is the text that is loaded.
+        /// the text that was saved is the text that is loaded. <b>A text of nothing but white space</b> (space, tab, line feed) is
+        /// <b>the empty text</b>: the reader of a project file does not keep the white space of an element that has nothing else, so
+        /// such a text would come back empty and change the revision of the project.
         /// </summary>
         /// <exception cref="ArgumentException">The text cannot be saved in a project.</exception>
         public string Payload
@@ -72,7 +75,8 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
                     throw new ArgumentException("The settings of a task cannot be saved in a project.", nameof(value));
                 }
 
-                payload = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+                text = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
+                payload = text.All(c => c is ' ' or '\t' or '\n') ? string.Empty : text;
                 OnPropertyChanged(nameof(Payload));
             }
         }
