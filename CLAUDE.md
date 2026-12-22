@@ -219,6 +219,24 @@ nothing sent, and the status text names the kind of problem, never what was
 typed. A refused PICC key is retried without authentication as for an
 application without names.
 
+**The NFC Type 4 preset** (Edit > Add / Edit Task(s) > Mifare > "Add NFC Type 4
+Tag Tasks (Desfire)", `MainWindowViewModel.AddType4TagTasksCommand` /
+`TryAddType4TagTasks`, built by `Type4TagPreset`) adds five **ordinary** DESFire
+tasks after the tasks of the project, under the same edit gate as any change of
+the list (refused while a run, load or other edit is in progress): create
+application `0x000001` (`E110`, DF name `D2760000850101`, AES, 1 key, key
+settings `0F`), create file 1 (`E103`, 15 bytes: read free, write and change
+key 0), create file 2 (`E104`, 2048 bytes: read and write free, change key 0),
+write the capability container to file 1, change the settings of file 1 to read
+free and no write (key 0 may still change it). Each task but the first runs
+only when the one before ended `NoError`. The keys are the factory keys (PICC
+2K3DES zeros, application AES zeros). The container is the data of the write
+task itself (`ChildNodeViewModelTemp`, `RefreshDesfireDataFromFileBeforeWrite`
+off), so it is saved with the project, and the length of the selection is saved
+with it (the start is not, and is 0). A test builds the tasks, runs the first
+four against a fake reader, saves and loads them. On an EV3 on a TWN4 the five
+tasks ran as they stand (2026-12-22) and the tag read back through a session.
+
 ### Task System
 
 Tasks are modeled as sequential, indexed items with optional dependencies (prior
