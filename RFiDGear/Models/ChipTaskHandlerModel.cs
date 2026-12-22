@@ -23,6 +23,7 @@ namespace RFiDGear.Models
     [XmlInclude(typeof(CommonTaskViewModel))]
     [XmlInclude(typeof(GenericChipTaskViewModel))]
     [XmlInclude(typeof(MifareUltralightSetupViewModel))]
+    [XmlInclude(typeof(ExtensionTaskViewModel))]
     public class ChipTaskHandlerModel : ObservableObject
     {
         private readonly Version Version = Assembly.GetExecutingAssembly().GetName().Version;
