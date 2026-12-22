@@ -506,6 +506,9 @@ namespace RFiDGear.Tests.ExtensionTasks
 
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => registry.ExecuteAsync("a.task", new FakeContext(), source.Token));
 
+            // A task that was queued before the cancellation was looked at would start a moment later: give it the time.
+            await Task.Delay(300);
+
             Assert.False(started);
         }
 

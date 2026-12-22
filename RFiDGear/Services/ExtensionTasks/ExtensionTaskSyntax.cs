@@ -72,9 +72,9 @@ namespace RFiDGear.Services.ExtensionTasks
 
                     i++;
                 }
-                else if (char.IsLowSurrogate(c) || !XmlConvert.IsXmlChar(c))
+                else if (!XmlConvert.IsXmlChar(c))
                 {
-                    // A low surrogate without its high one is not text; XmlConvert does not say so for a single char.
+                    // Also a low surrogate without its high one: XmlConvert says no to a single surrogate.
                     return false;
                 }
             }

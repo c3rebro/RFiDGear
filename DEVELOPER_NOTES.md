@@ -582,11 +582,13 @@ Both test projects (`RFiDGear.Tests` and `RFiDGear.HIL.Tests`) run on xunit.v3. 
   XML cannot keep (control characters, lone surrogates, more than 1,048,576
   characters): one such payload would make every later save of the project
   fail.
-- **`XmlConvert.IsXmlChar(char)` says yes to a lone low surrogate.**
-  `ExtensionTaskPayload.IsStorable` checks the pairs itself. A test that needs
-  a lone surrogate builds the string in code: a theory row is turned into
-  U+FFFD by the runner's serialization, and the test then passes or fails for
-  the wrong reason.
+- **A lone surrogate is not a character of an XML text, and a theory row cannot
+  carry one.** `ExtensionTaskPayload.IsStorable` checks the pairs itself (a high
+  surrogate needs its low one); `XmlConvert.IsXmlChar` refuses a single one.
+  A test that needs a lone surrogate builds the string in code: a theory row is
+  turned into U+FFFD by the serialization of the runner, which is a valid XML
+  character, and the test then fails for the wrong reason (it made me believe
+  for a while that `IsXmlChar` accepts a lone low surrogate; it does not).
 - **A new type in `RFiDGear.Contracts` or the SDK changes an approved snapshot
   that the test project copies to its output folder.** After
   `RFIDGEAR_UPDATE_API_SNAPSHOT=1` the next run must **build** (`--no-build`
