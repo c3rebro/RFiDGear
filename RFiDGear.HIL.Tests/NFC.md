@@ -110,6 +110,23 @@ dotnet test RFiDGear.HIL.Tests `
   on a card without the NDEF application. Needs `readerScan`. If it fails after
   a failed run, take the card away and put it back first.
 
+**The case that erases a card (`DesfireIsoNamesHardwareTests`, PC/SC):**
+
+- **ADesfireCard_IsFormatted_AndBecomesAType4Tag_ThatASessionCanRead**:
+  **formats the PICC of the DESFire card with the generic ATR** (every
+  application and file is gone, no key is changed: the PICC key is the 2K3DES
+  key of zeros), creates the application with the ISO ID `E110` and the DF name
+  `D2760000850101`, the files `E103` (15 bytes) and `E104` (2048 bytes) with
+  ISO file IDs, writes the capability container and reads it back through the
+  provider (mode plain) and through a session of an extension (SELECT by DF
+  name, the container, the length of the NDEF message, which is 0). Then it
+  creates an application with a file in the mode ENCRYPT, writes and reads it
+  back, and deletes that application again. It leaves an empty Type 4 tag with
+  free access rights. **It needs `cardFormat` as well as `readerScan` and
+  `cardWrites`**: `cardWrites` alone never erases a card. It skips when
+  `readerKind` says `"elatec"`. Plain WinSCard can read the result (the
+  spacer `00B0000001` goes between two SELECTs on an OMNIKEY 5422CL).
+
 **Checklist for a person (not automated):**
 
 - [ ] A Type 4 tag that was prepared by another program (an NDEF message in it)

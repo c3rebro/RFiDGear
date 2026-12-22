@@ -25,6 +25,11 @@
   // Use a card you can spare. Has no effect while readerScan is false. Off unless you switch it on here.
   "cardWrites": false,
 
+  // true: also run the case that ERASES a card: it formats the DESFire card on a PC/SC reader (every application and file is
+  // gone) and builds an NFC Forum Type 4 tag on it (see RFiDGear.HIL.Tests/NFC.md). Use a card you can spare. It needs
+  // readerScan and cardWrites as well. Off unless you switch it on here.
+  "cardFormat": false,
+
   // Which reader the tests use: "auto" (an Elatec TWN4 first, then a PC/SC reader, as it always was),
   // "elatec" (an Elatec TWN4 only) or "pcsc" (a PC/SC reader only). Set it when both are attached.
   "readerKind": "auto"
