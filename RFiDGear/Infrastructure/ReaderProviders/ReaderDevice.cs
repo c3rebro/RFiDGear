@@ -824,6 +824,109 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         public abstract Task<OperationResult> CreateMifareDesfireApplication(string _piccMasterKey, AccessControl.DESFireKeySettings _keySettingsTarget, DESFireKeyType _keyTypePiccMasterKey, DESFireKeyType _keyTypeTargetApplication, int _maxNbKeys, int _appID, bool authenticateToPICCFirst = true);
 
         /// <summary>
+        /// Whether this reader can create an application or a file with ISO names (<see cref="CreateMifareDesfireApplicationWithIsoNames"/>,
+        /// <see cref="CreateMifareDesfireFileWithIsoId"/>): the ISO file ID of an application (its DF ID), its DF name and the ISO file ID
+        /// of a file, which an NFC Forum Type 4 tag needs. A task asks before it asks a key provider for anything. The default is
+        /// <see langword="false"/>.
+        /// </summary>
+        public virtual bool SupportsDesfireIsoNames => false;
+
+        /// <summary>
+        /// Creates a new application with the ISO file ID of its DF and, when given, a DF name (a card of the generation EV1 and later).
+        /// Otherwise as <see cref="CreateMifareDesfireApplication"/>, which it does not replace: an application without ISO names is
+        /// created with that one, exactly as before. The names are checked here, once for every reader: names that cannot be used (see
+        /// <see cref="AccessControl.DesfireIsoNames.Check"/>) and a reader that cannot create them answer
+        /// <see cref="ERROR.ProtocolConstraint"/> and send nothing.
+        /// </summary>
+        /// <param name="_piccMasterKey">The 16 byte PICC master key, used to authenticate.</param>
+        /// <param name="_keySettingsTarget">The key settings of the new application (see <see cref="CreateMifareDesfireApplication"/>).</param>
+        /// <param name="_keyTypePiccMasterKey">The PICC master key type used to authenticate: 3DES, 3K3DES, AES.</param>
+        /// <param name="_keyTypeTargetApplication">The targeted app key type: 3DES, 3K3DES, AES.</param>
+        /// <param name="_maxNbKeys">Number of keys created in the application.</param>
+        /// <param name="_appID">Application ID for the new app.</param>
+        /// <param name="_isoNames">The ISO names of the application.</param>
+        /// <param name="authenticateToPICCFirst">Should authentication be omitted or performed?</param>
+        /// <returns>The operation result.</returns>
+        internal Task<OperationResult> CreateMifareDesfireApplicationWithIsoNames(
+            string _piccMasterKey, AccessControl.DESFireKeySettings _keySettingsTarget, DESFireKeyType _keyTypePiccMasterKey,
+            DESFireKeyType _keyTypeTargetApplication, int _maxNbKeys, int _appID, AccessControl.DesfireIsoNames _isoNames, bool authenticateToPICCFirst = true)
+        {
+            ArgumentNullException.ThrowIfNull(_isoNames);
+
+            var problem = _isoNames.Check(forApplication: true);
+
+            if (problem != AccessControl.DesfireIsoNamesProblem.None)
+            {
+                return Task.FromResult(OperationResult.Failure(
+                    ERROR.ProtocolConstraint,
+                    "The ISO names of the application cannot be used",
+                    problem.ToString(),
+                    nameof(CreateMifareDesfireApplicationWithIsoNames)));
+            }
+
+            if (!SupportsDesfireIsoNames)
+            {
+                return Task.FromResult(OperationResult.Failure(
+                    ERROR.ProtocolConstraint,
+                    "This reader cannot create an application with ISO names",
+                    operation: nameof(CreateMifareDesfireApplicationWithIsoNames)));
+            }
+
+            return CreateDesfireApplicationWithIsoNamesAsync(
+                _piccMasterKey, _keySettingsTarget, _keyTypePiccMasterKey, _keyTypeTargetApplication, _maxNbKeys, _appID, _isoNames, authenticateToPICCFirst);
+        }
+
+        /// <summary>The part of <see cref="CreateMifareDesfireApplicationWithIsoNames"/> that a reader implements; the names are checked already.</summary>
+        /// <returns>The operation result. The default answers <see cref="ERROR.ProtocolConstraint"/>.</returns>
+        internal virtual Task<OperationResult> CreateDesfireApplicationWithIsoNamesAsync(
+            string _piccMasterKey, AccessControl.DESFireKeySettings _keySettingsTarget, DESFireKeyType _keyTypePiccMasterKey,
+            DESFireKeyType _keyTypeTargetApplication, int _maxNbKeys, int _appID, AccessControl.DesfireIsoNames _isoNames, bool authenticateToPICCFirst)
+        {
+            return Task.FromResult(OperationResult.Failure(
+                ERROR.ProtocolConstraint,
+                "This reader cannot create an application with ISO names",
+                operation: nameof(CreateMifareDesfireApplicationWithIsoNames)));
+        }
+
+        /// <summary>
+        /// Creates a standard data file or a backup file with an ISO file ID in an application that was created with ISO file IDs. Otherwise
+        /// as <see cref="CreateMifareDesfireFile"/>, which it does not replace. An ISO file ID that ISO 7816-4 keeps, another kind of file
+        /// and a reader that cannot do it answer <see cref="ERROR.ProtocolConstraint"/> and send nothing.
+        /// </summary>
+        /// <param name="_appMasterKey">The key to authenticate to the application with (key 0).</param>
+        /// <param name="_keyTypeAppMasterKey">The type of that key.</param>
+        /// <param name="_fileType">The kind of file: <see cref="FileType_MifareDesfireFileType.StdDataFile"/> or <see cref="FileType_MifareDesfireFileType.BackupFile"/>.</param>
+        /// <param name="_accessRights">The access rights of the file.</param>
+        /// <param name="_encMode">The communication mode of the file.</param>
+        /// <param name="_appID">The application the file is created in.</param>
+        /// <param name="_fileNo">The number of the file.</param>
+        /// <param name="_fileSize">The size of the file in bytes.</param>
+        /// <param name="_isoFileId">The ISO file ID (for example <c>E103</c> for the capability container of a Type 4 tag).</param>
+        /// <returns>The result.</returns>
+        internal Task<ERROR> CreateMifareDesfireFileWithIsoId(
+            string _appMasterKey, DESFireKeyType _keyTypeAppMasterKey, FileType_MifareDesfireFileType _fileType, DESFireAccessRights _accessRights,
+            EncryptionMode _encMode, int _appID, int _fileNo, int _fileSize, ushort _isoFileId)
+        {
+            if (AccessControl.DesfireIsoNames.IsReserved(_isoFileId)
+                || (_fileType != FileType_MifareDesfireFileType.StdDataFile && _fileType != FileType_MifareDesfireFileType.BackupFile)
+                || !SupportsDesfireIsoNames)
+            {
+                return Task.FromResult(ERROR.ProtocolConstraint);
+            }
+
+            return CreateDesfireFileWithIsoIdAsync(_appMasterKey, _keyTypeAppMasterKey, _fileType, _accessRights, _encMode, _appID, _fileNo, _fileSize, _isoFileId);
+        }
+
+        /// <summary>The part of <see cref="CreateMifareDesfireFileWithIsoId"/> that a reader implements; the arguments are checked already.</summary>
+        /// <returns>The result. The default answers <see cref="ERROR.ProtocolConstraint"/>.</returns>
+        internal virtual Task<ERROR> CreateDesfireFileWithIsoIdAsync(
+            string _appMasterKey, DESFireKeyType _keyTypeAppMasterKey, FileType_MifareDesfireFileType _fileType, DESFireAccessRights _accessRights,
+            EncryptionMode _encMode, int _appID, int _fileNo, int _fileSize, ushort _isoFileId)
+        {
+            return Task.FromResult(ERROR.ProtocolConstraint);
+        }
+
+        /// <summary>
         /// Changes a MIFARE DESFire key on the currently presented card.
         /// </summary>
         /// <remarks>
