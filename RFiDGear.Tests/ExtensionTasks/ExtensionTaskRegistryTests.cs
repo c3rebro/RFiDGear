@@ -466,7 +466,9 @@ namespace RFiDGear.Tests.ExtensionTasks
 
             Assert.Equal(ExtensionTaskStatus.Unknown, result.Status);
             Assert.Equal("Timeout", result.Detail);
-            Assert.True(token.IsCancellationRequested);
+
+            // The token is cancelled on another thread (a callback of the task must not hold the caller): wait for it.
+            Assert.True(SpinWait.SpinUntil(() => token.IsCancellationRequested, TimeSpan.FromSeconds(10)));
         }
 
         [Fact]
@@ -553,7 +555,9 @@ namespace RFiDGear.Tests.ExtensionTasks
             await source.CancelAsync();
 
             await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running);
-            Assert.True(token.IsCancellationRequested);
+
+            // Cancelled on another thread: wait for it.
+            Assert.True(SpinWait.SpinUntil(() => token.IsCancellationRequested, TimeSpan.FromSeconds(10)));
         }
 
         [Fact]
