@@ -63,7 +63,7 @@
 <li>A DF name needs the ISO ID of the DF. <code>0000</code>, <code>FFFF</code>, <code>3F00</code> and <code>3FFF</code> are kept by ISO and are refused, and so is a text that is not hexadecimal. A box turns red for such a text, and the task ends with <strong>Protocol Constraint</strong> without touching the card.</li>
 <li>Only a standard data file and a backup file can have an ISO file ID.</li>
 <li>The names cannot be changed later. A card of the first generation (DESFire EV0) does not know them.</li>
-<li>Only a PC/SC reader creates them for now. The Elatec TWN4 ends with <strong>Protocol Constraint</strong> and sends nothing (this is planned).</li>
+<li>A PC/SC reader and the Elatec TWN4 create them. The TWN4 does it <strong>without authentication</strong>: the card has to allow creating without a key, as a blank card does, or an application whose key settings allow creating files without the master key. The TWN4 does not use the key that the task holds (the task asks again without a PICC authentication), and a card that wants a key ends the task with <strong>Authentication Failed</strong>. With a PC/SC reader the task authenticates as for any application.</li>
 </ul>
 
 <h2>Checks with a comparison</h2>

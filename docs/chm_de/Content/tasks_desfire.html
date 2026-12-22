@@ -64,7 +64,7 @@ halten die Einstellungen daf&uuml;r.</p>
 <li>Ein DF-Name braucht die ISO-ID der DF. <code>0000</code>, <code>FFFF</code>, <code>3F00</code> und <code>3FFF</code> beh&auml;lt ISO f&uuml;r sich und sie werden abgelehnt, ebenso ein Text, der nicht hexadezimal ist. Das Feld wird dann rot, und die Aufgabe endet mit <strong>Protokolleinschr&auml;nkung</strong>, ohne die Karte zu ber&uuml;hren.</li>
 <li>Nur eine Standard-Datendatei und eine Backup-Datei kann eine ISO-Datei-ID haben.</li>
 <li>Die Namen lassen sich sp&auml;ter nicht &auml;ndern. Eine Karte der ersten Generation (DESFire EV0) kennt sie nicht.</li>
-<li>Vorerst legt nur ein PC/SC-Leser sie an. Der Elatec TWN4 endet mit <strong>Protokolleinschr&auml;nkung</strong> und sendet nichts (das ist geplant).</li>
+<li>Ein PC/SC-Leser und der Elatec TWN4 legen sie an. Der TWN4 tut es <strong>ohne Authentifizierung</strong>: Die Karte muss das Anlegen ohne Schl&uuml;ssel erlauben, wie eine leere Karte, oder eine Applikation, deren Schl&uuml;sseleinstellungen das Anlegen von Dateien ohne den Master-Schl&uuml;ssel erlauben. Den Schl&uuml;ssel der Aufgabe benutzt der TWN4 nicht (die Aufgabe fragt noch einmal ohne PICC-Authentifizierung), und eine Karte, die einen Schl&uuml;ssel verlangt, beendet die Aufgabe mit <strong>Authentifizierung fehlgeschlagen</strong>. Mit einem PC/SC-Leser authentifiziert die Aufgabe wie bei jeder Applikation.</li>
 </ul>
 
 <h2>Pr&uuml;fungen mit Vergleich</h2>

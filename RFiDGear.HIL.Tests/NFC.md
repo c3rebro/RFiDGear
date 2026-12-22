@@ -126,6 +126,19 @@ dotnet test RFiDGear.HIL.Tests `
   `cardWrites`**: `cardWrites` alone never erases a card. It skips when
   `readerKind` says `"elatec"`. Plain WinSCard can read the result (the
   spacer `00B0000001` goes between two SELECTs on an OMNIKEY 5422CL).
+- **ADesfireCard_IsFormatted_AndBecomesAType4Tag_ThroughNativeFramesOfTheTwn4**
+  (`DesfireIsoNamesElatecHardwareTests`, Elatec TWN4): the same tag, built
+  with the plain native frames of the TWN4 and **no authentication**
+  (`DesfireNativeFrames`). It first checks that a call that asks for the PICC
+  authentication answers `AuthFailure` and touches nothing, **formats the
+  card** (2K3DES key of zeros), creates the application (AES, 1 key, key
+  settings `0F`), asks for it a second time (the card says it exists:
+  `ProtocolConstraint`), asks for a file in an application that is not there
+  (`ProtocolConstraint`), creates `E103` and `E104`, writes the container with
+  the library call of the reader and reads the tag through a session. Needs
+  `cardFormat`, `cardWrites` and `readerScan`, a TWN4 that is found and the
+  card **on the TWN4** (put the DESFire card on that reader, not on the
+  PC/SC one). Not run on a card yet.
 
 **Checklist for a person (not automated):**
 
