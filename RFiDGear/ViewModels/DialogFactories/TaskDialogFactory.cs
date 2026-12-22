@@ -82,18 +82,43 @@ namespace RFiDGear.ViewModel.DialogFactories
                         return;
                     }
 
+                    // The check of the kind may have taken a while, and the dialog is not modal: if it was cancelled or closed meanwhile,
+                    // the project is not changed.
+                    if (sender.IsClosed)
+                    {
+                        return;
+                    }
+
                     var copy = sender.Draft;
 
                     // The list changes only while no run, load or other edit is in progress. Otherwise the user is told, and the dialog
                     // stays open so the confirmation can be repeated.
                     var listChanged = taskListEditGate.TryEdit(() =>
                     {
-                        if (!TryValidateTaskIndicesWithDialog(copy.CurrentTaskIndex, copy.SelectedExecuteConditionTaskIndex, copy.SelectedExecuteConditionErrorLevel, chipTasks.TaskCollection, edited, dialogs))
+                        if (sender.IsClosed)
                         {
                             return false;
                         }
 
                         var at = edited == null ? -1 : chipTasks.TaskCollection.IndexOf(edited);
+
+                        if (edited != null && at < 0)
+                        {
+                            // The task that this dialog changes is not in the project any more (it was removed, or another project was
+                            // loaded, while the dialog was open): putting the copy in would bring back what was removed.
+                            sender.ShowProblem(ResourceLoader.GetResource("textBoxStatusExtensionTaskOriginalGone"));
+
+                            return false;
+                        }
+
+                        // The indexes are checked against the project without the task that is changed: its old number is free after
+                        // the change, and a condition that names it would point at nothing.
+                        var others = new ObservableCollection<object>(chipTasks.TaskCollection.Where(task => !ReferenceEquals(task, edited)));
+
+                        if (!TryValidateTaskIndicesWithDialog(copy.CurrentTaskIndex, copy.SelectedExecuteConditionTaskIndex, copy.SelectedExecuteConditionErrorLevel, others, edited, dialogs))
+                        {
+                            return false;
+                        }
 
                         if (at >= 0)
                         {

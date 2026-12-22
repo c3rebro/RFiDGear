@@ -495,6 +495,9 @@ The keys in them are the factory keys of a new card (a PICC key of zeros, 2K3DES
   <data name="messageBoxNfcType4TasksNoRoomMessage" xml:space="preserve">
     <value>The tasks were not added: a task of the project has an index so high that there is no room for five more. Give that task a lower index and try again.</value>
   </data>
+  <data name="textBoxStatusExtensionTaskOriginalGone" xml:space="preserve">
+    <value>The task that this window changes is not in the project any more (it was removed, or another project was opened). Close the window and open the task again.</value>
+  </data>
   <data name="menuItemCreateExtensionTaskHeader" xml:space="preserve">
     <value>E_xtension Tasks</value>
   </data>

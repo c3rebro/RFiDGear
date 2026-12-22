@@ -508,6 +508,9 @@ Die Schl&#252;ssel darin sind die Werkschl&#252;ssel einer neuen Karte (ein PICC
   <data name="messageBoxNfcType4TasksNoRoomMessage" xml:space="preserve">
     <value>Die Aufgaben wurden nicht hinzugef&#252;gt: Eine Aufgabe des Projekts hat einen so hohen Index, dass f&#252;r f&#252;nf weitere kein Platz ist. Geben Sie dieser Aufgabe einen niedrigeren Index und versuchen Sie es noch einmal.</value>
   </data>
+  <data name="textBoxStatusExtensionTaskOriginalGone" xml:space="preserve">
+    <value>Die Aufgabe, die dieses Fenster &#228;ndert, ist nicht mehr im Projekt (sie wurde entfernt, oder ein anderes Projekt wurde ge&#246;ffnet). Schlie&#223;en Sie das Fenster und &#246;ffnen Sie die Aufgabe erneut.</value>
+  </data>
   <data name="menuItemCreateExtensionTaskHeader" xml:space="preserve">
     <value>_Erweiterungs-Aufgaben</value>
   </data>

@@ -293,6 +293,10 @@ namespace RFiDGear.ViewModel
 
             taskDialogFactory = taskServices.TaskDialogFactory;
             extensionTaskRegistry = taskServices.ExtensionTasks;
+
+            // The window binds its menu before this runs: the kinds are told to the menu now that they are known.
+            OnPropertyChanged(nameof(ExtensionTaskKinds));
+            OnPropertyChanged(nameof(HasExtensionTaskKinds));
             taskExecutionService = taskServices.TaskExecutionService;
 
             uiDispatcher = Dispatcher.CurrentDispatcher;

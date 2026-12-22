@@ -407,6 +407,7 @@ namespace RFiDGear.Tests.ExtensionTasks
         [InlineData("textBoxStatusExtensionTaskPayloadInvalid")]
         [InlineData("textBoxStatusExtensionTaskEditorFailed")]
         [InlineData("textBoxStatusExtensionTaskSettingsInvalid")]
+        [InlineData("textBoxStatusExtensionTaskOriginalGone")]
         public void TheTextsOfTheDialog_ExistInBothLanguages(string key)
         {
             foreach (var manifest in new[] { "Manifest.en.resx", "Manifest.de.resx" })
@@ -611,6 +612,104 @@ namespace RFiDGear.Tests.ExtensionTasks
                 Assert.Equal(new[] { "activated", "activated" }, calls);
 
                 return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public async Task ACancelWhileTheKindChecksTheSettings_IsNotUndoneByTheAnswer()
+        {
+            await OnSta(async () =>
+            {
+                var entered = new ManualResetEventSlim();
+                var release = new ManualResetEventSlim();
+                var task = new ExtensionTaskRegistryTests.ScriptedTask
+                {
+                    ValidateWith = _ =>
+                    {
+                        entered.Set();
+                        release.Wait(TimeSpan.FromSeconds(30));
+
+                        return null;
+                    }
+                };
+                var (factory, project, dialogs, calls) = FactoryWith(PlainRegistry(task));
+                var dialog = factory.CreateExtensionTaskDialog(null, "a.task", string.Empty, project, dialogs);
+
+                var confirming = dialog.OKCommand.ExecuteAsync(null);
+                Assert.True(entered.Wait(TimeSpan.FromSeconds(10)));
+                dialog.CancelCommand.Execute(null);   // the dialog is not modal: the user can cancel while the answer is awaited
+                release.Set();
+                await confirming;
+
+                // The check said yes after the user had said no: nothing is added, and the dialog is not closed a second time.
+                Assert.Empty(project.TaskCollection);
+                Assert.Equal(new[] { "activated" }, calls);
+                Assert.True(dialog.IsClosed);
+            });
+        }
+
+        [Fact]
+        public async Task AnEditThatLeavesAConditionOnTheOldIndexOfTheTask_IsRefused_AndNothingChanges()
+        {
+            await OnSta(async () =>
+            {
+                var original = Existing("1");
+                var (factory, project, dialogs, calls) = FactoryWith(PlainRegistry(), null, original);
+                var dialog = factory.CreateExtensionTaskDialog(original, "a.task", string.Empty, project, dialogs);
+
+                // The task gets the index 2 and is made to depend on "task 1", which is itself and is gone after the change.
+                dialog.Draft.CurrentTaskIndex = "2";
+                dialog.Draft.SelectedExecuteConditionErrorLevel = ERROR.NoError;
+                dialog.Draft.SelectedExecuteConditionTaskIndex = "1";
+
+                await dialog.OKCommand.ExecuteAsync(null);
+
+                Assert.Same(original, Assert.Single(project.TaskCollection));
+                Assert.Equal("1", original.CurrentTaskIndex);
+                Assert.IsType<CustomDialogViewModel>(Assert.Single(dialogs));
+                Assert.False(dialog.IsClosed);
+                Assert.Empty(calls);
+            });
+        }
+
+        [Fact]
+        public async Task AnEditThatKeepsItsIndex_AndNamesAnotherTaskInItsCondition_IsAccepted()
+        {
+            await OnSta(async () =>
+            {
+                var gate = Existing("0");
+                var original = Existing("1");
+                var (factory, project, dialogs, _) = FactoryWith(PlainRegistry(), null, gate, original);
+                var dialog = factory.CreateExtensionTaskDialog(original, "a.task", string.Empty, project, dialogs);
+                dialog.Draft.SelectedExecuteConditionErrorLevel = ERROR.NoError;
+                dialog.Draft.SelectedExecuteConditionTaskIndex = "0";
+
+                await dialog.OKCommand.ExecuteAsync(null);
+
+                var tasks = project.TaskCollection.Cast<ExtensionTaskViewModel>().ToArray();
+                Assert.Equal(2, tasks.Length);
+                Assert.Equal("0", tasks[1].SelectedExecuteConditionTaskIndex);
+                Assert.Empty(dialogs);
+            });
+        }
+
+        [Fact]
+        public async Task ATaskThatWasRemovedWhileTheDialogWasOpen_IsNotBroughtBackByConfirming()
+        {
+            await OnSta(async () =>
+            {
+                var original = Existing("1");
+                var other = Existing("2");
+                var (factory, project, dialogs, calls) = FactoryWith(PlainRegistry(), null, original, other);
+                var dialog = factory.CreateExtensionTaskDialog(original, "a.task", string.Empty, project, dialogs);
+
+                project.TaskCollection.Remove(original);   // the user deleted it, or opened another project, with the dialog still open
+                await dialog.OKCommand.ExecuteAsync(null);
+
+                Assert.Same(other, Assert.Single(project.TaskCollection));
+                Assert.False(dialog.IsClosed);
+                Assert.Equal(ResourceLoader.GetResource("textBoxStatusExtensionTaskOriginalGone"), dialog.StatusText);
+                Assert.Empty(calls);
             });
         }
 

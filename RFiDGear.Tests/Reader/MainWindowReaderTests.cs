@@ -486,6 +486,42 @@ namespace RFiDGear.Tests.Reader
         }
 
         [Fact]
+        public async Task TheMenu_IsToldOfTheKinds_WhenTheyAreFound_BecauseTheWindowBindsItBeforeThat()
+        {
+            await StaTestRunner.RunOnStaThreadAsync(async () =>
+            {
+                var tempRoot = Path.Combine(Path.GetTempPath(), "RFiDGear.Tests", Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(tempRoot);
+
+                try
+                {
+                    var (viewModel, initialize) = MainWindowViewModelTests.CreateUninitializedViewModel(tempRoot, null, TwoKinds());
+                    var told = new System.Collections.Generic.List<string?>();
+                    viewModel.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+
+                    Assert.Empty(viewModel.ExtensionTaskKinds);   // bound before the start-up has found them
+
+                    await initialize(null);
+
+                    Assert.Contains(nameof(MainWindowViewModel.ExtensionTaskKinds), told);
+                    Assert.Contains(nameof(MainWindowViewModel.HasExtensionTaskKinds), told);
+                    Assert.Equal(2, viewModel.ExtensionTaskKinds.Count);
+                }
+                finally
+                {
+                    try
+                    {
+                        Directory.Delete(tempRoot, true);
+                    }
+                    catch (IOException)
+                    {
+                        // A file that is still held is removed with the temporary folder later.
+                    }
+                }
+            });
+        }
+
+        [Fact]
         public async Task TheCommandOfAKind_OpensTheDialogOfANewTask_WithTheSettingsThatTheKindMakes()
         {
             await WithViewModel(

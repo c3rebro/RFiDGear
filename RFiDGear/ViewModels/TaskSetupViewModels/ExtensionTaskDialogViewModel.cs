@@ -171,8 +171,22 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
             }
         }
 
+        /// <summary>
+        /// Gets a value indicating whether the dialog was closed (confirmed, cancelled or closed by the system). A confirmation that was
+        /// waiting for the check of the kind when that happened must not go on to change the project.
+        /// </summary>
+        internal bool IsClosed { get; private set; }
+
         /// <summary>Closes the dialog.</summary>
-        public void Close() => DialogClosing?.Invoke(this, EventArgs.Empty);
+        public void Close()
+        {
+            IsClosed = true;
+            DialogClosing?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Shows what is wrong in the dialog, which stays open.</summary>
+        /// <param name="problem">The text for the user.</param>
+        internal void ShowProblem(string problem) => StatusText = problem;
 
         /// <summary>
         /// Takes the settings from the editor (or the text) into the copy of the task and checks them: they have to be something a project
