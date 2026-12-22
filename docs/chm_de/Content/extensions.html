@@ -38,6 +38,10 @@
 <li>Eine kaputte Erweiterung h&auml;lt weder die anderen noch die Anwendung auf: <code>MefHelper</code> pr&uuml;ft jede DLL (Teile, Metadaten, Importe), bevor sie in den Container kommt, protokolliert einen Fehler und &uuml;berspringt die Datei.</li>
 </ul>
 
+<h2>Eine eigene Art von Aufgabe</h2>
+
+<p>Eine Erweiterung kann dem Projekt eine Art von Aufgabe hinzuf&uuml;gen: Die Klasse implementiert <code>IExtensionTask</code> (aus <code>RFiDGear.Contracts</code>) und tr&auml;gt <code>[ExtensionTask("id", "Anzeigename")]</code> (aus dem SDK). Das Projekt h&auml;lt die ID der Art und die <em>Nutzlast</em>, einen Text, den nur die Erweiterung liest (ihre Einstellungen), und f&uuml;hrt die Aufgabe in ihrer Reihenfolge und unter ihrer Ausf&uuml;hrungsbedingung aus wie jede andere; eine Aufgabe, deren Erweiterung auf dem PC nicht installiert ist, beh&auml;lt ihre Einstellungen und endet mit <strong>Protokolleinschr&auml;nkung</strong>, statt zu laufen. Der Benutzer f&uuml;gt eine solche Aufgabe mit <strong>Bearbeiten &gt; Aufgabe erstellen / bearbeiten &gt; Erweiterungs-Aufgaben</strong> hinzu und &auml;ndert sie mit dem &uuml;blichen Eintrag Hinzuf&uuml;gen / Bearbeiten. Der Dialog zeigt die Einstellungen als Text oder mit dem Editor der Erweiterung, wenn die Klasse auch <code>IExtensionTaskEditorSource</code> implementiert. Die Regeln (Threads, Zeitgrenzen, die Antwort einer Aufgabe, was die Nutzlast enthalten darf) stehen in der README des SDK.</p>
+
 <h2>Eine Unterst&uuml;tzungsbibliothek</h2>
 
 <p>Code, den eine Erweiterung &uuml;ber den Vertrag hinaus braucht (Dienste, ein Datenbanktreiber, eine PDF-Engine), kommt in eine Bibliothek namens <code>RFiDGear.ExtensionLibraries.&lt;Name&gt;</code>. <strong>Der Name darf nie mit <code>RFiDGear.Extensions</code> beginnen, in keiner Schreibweise:</strong> der Host &uuml;bergibt jede

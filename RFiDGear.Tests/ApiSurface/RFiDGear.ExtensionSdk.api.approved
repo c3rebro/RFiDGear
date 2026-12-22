@@ -6,6 +6,13 @@
     public string DisplayName { get; }
     public string Id { get; }
 
+public interface RFiDGear.ExtensionSdk.IExtensionTaskEditor
+    public System.Windows.FrameworkElement View { get; }
+    public string GetPayload()
+
+public interface RFiDGear.ExtensionSdk.IExtensionTaskEditorSource
+    public RFiDGear.ExtensionSdk.IExtensionTaskEditor CreateEditor(string payload)
+
 public interface RFiDGear.ExtensionSdk.IExtensionTaskMetadata
     public string DisplayName { get; }
     public string Id { get; }

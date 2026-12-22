@@ -72,8 +72,23 @@ the `$` of a start-up argument (`$BADGE`). A card session that the task opens
 with `OpenCardSessionAsync` is a session on the card of the run and no other;
 close it before the task ends (the host closes what is left).
 
-The editor of a task in the window and the entry in the create menu are not
-part of this version of the SDK.
+**The editor of a task.** The user adds a task of an extension from the menu
+Edit > Create task > Extension tasks (one entry for each kind, by its display
+name) and changes one with the usual Add / Edit entry of the context menu or
+a double click. The dialog has what every task has (index, description, execute
+condition) and the settings of the task. By default the settings are shown as
+text. A kind that wants an editor of its own implements
+`IExtensionTaskEditorSource` on the same class as `IExtensionTask`:
+`CreateEditor(payload)` is called on the **user-interface thread**, each time
+the dialog opens, and returns an `IExtensionTaskEditor` with a `View` (a
+control that is made for this editor and not shared) and `GetPayload()`, which
+is asked when the user confirms. The host then checks the text (it has to be
+something a project can keep, and `Validate` has to accept it); what is wrong is
+shown in the dialog, which stays open. An editor that throws is not used (the
+dialog shows the text) and one that throws in `GetPayload` keeps the dialog
+open; only the type of the exception is logged. A task whose extension is not
+installed on this PC is edited as text too, and its settings are kept as they
+are.
 
 **Secure key providers:**
 
