@@ -58,6 +58,7 @@ namespace RFiDGear.Tests.ExtensionTasks
             public Task<ExtensionTaskResult> ExecuteAsync(IExtensionTaskContext context, System.Threading.CancellationToken cancellationToken)
             {
                 _ = context;
+                _ = cancellationToken;
 
                 return Task.FromResult(ExtensionTaskResult.Success);
             }
