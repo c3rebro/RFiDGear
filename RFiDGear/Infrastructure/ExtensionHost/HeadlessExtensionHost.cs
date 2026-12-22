@@ -29,7 +29,8 @@ namespace RFiDGear.Infrastructure.ExtensionHost
         /// <summary>
         /// Creates a headless host wired to a fresh <see cref="DatabaseReaderWriter"/> and a new
         /// <see cref="TaskExecutionService"/> backed by no-op timers. Suitable for tests and
-        /// non-UI automation scenarios where no WPF dispatcher is present.
+        /// non-UI automation scenarios where no WPF dispatcher is present. Its <see cref="CardAccess"/> uses the reader that is
+        /// in use (<c>ReaderDevice.Instance</c>), as its reader scan does.
         /// </summary>
         /// <param name="readerName">Display name of the configured reader (informational only).</param>
         public HeadlessExtensionHost(string readerName = "")
@@ -50,7 +51,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
 
             _execution = new TaskExecHostImpl(execService, _project, coordinator);
             _reader = new ReaderHostImpl(readerName, coordinator);
-            _cardAccess = new CardAccessHostImpl(coordinator);
+            _cardAccess = new CardAccessHostImpl(coordinator, gate: null, provider: new ReaderDeviceCardLinkProvider(() => ReaderDevice.Instance));
             _autoMode = new NullAutoModeHost();
             _appContext = new AppContextImpl();
         }
@@ -76,7 +77,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
                 _project,
                 coordinator);
             _reader = new ReaderHostImpl(readerName ?? string.Empty, coordinator);
-            _cardAccess = new CardAccessHostImpl(coordinator);
+            _cardAccess = new CardAccessHostImpl(coordinator, gate: null, provider: new ReaderDeviceCardLinkProvider(() => ReaderDevice.Instance));
             _autoMode = new NullAutoModeHost();
             _appContext = new AppContextImpl();
         }

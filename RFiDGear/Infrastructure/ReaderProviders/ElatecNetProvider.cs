@@ -1,4 +1,4 @@
-﻿using ByteArrayHelper.Extensions;
+using ByteArrayHelper.Extensions;
 using Elatec.NET;
 using Elatec.NET.Cards.Mifare;
 using RFiDGear.Infrastructure.Classic;
@@ -534,27 +534,52 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                 await _comPortLock.WaitAsync();
                 try
                 {
-                    if (!IsConnected)
-                    {
-                        return UltralightResult.Failed(ERROR.TransportError);
-                    }
-
-                    try
-                    {
-                        return await RunUltralightAsync(request);
-                    }
-                    catch (Exception e) when (!(e is OperationCanceledException))
-                    {
-                        // A fault outside the calls that classify their own: the call ends, and the lock is released below.
-                        LogUltralightFailure(request.Operation, "unexpected", e);
-
-                        return UltralightResult.Failed(ElatecUltralightErrors.Classify(e, UltralightCall.Select));
-                    }
+                    return await RunUltralightGuardedAsync(request);
                 }
                 finally
                 {
                     _comPortLock.Release();
                 }
+            }
+        }
+
+        // What runs while the lock of the port is held, however the caller got it: a call of a task takes it for the call, a session of
+        // an extension holds it for as long as it lives (see OpenCardLinkAsync).
+        private async Task<UltralightResult> RunUltralightGuardedAsync(UltralightRequest request)
+        {
+            if (!IsConnected)
+            {
+                return UltralightResult.Failed(ERROR.TransportError);
+            }
+
+            try
+            {
+                return await RunUltralightAsync(request);
+            }
+            catch (Exception e) when (!(e is OperationCanceledException))
+            {
+                // A fault outside the calls that classify their own: the call ends, and the lock is released by the caller.
+                LogUltralightFailure(request.Operation, "unexpected", e);
+
+                return UltralightResult.Failed(ElatecUltralightErrors.Classify(e, UltralightCall.Select));
+            }
+        }
+
+        /// <summary>
+        /// One page call for a session of an extension, which holds the lock of the port already: the same call as
+        /// <see cref="ReadMifareUltralightPagesAsync"/> and <see cref="WriteMifareUltralightPagesAsync"/> make, without taking the lock a
+        /// second time (it is not re-entrant). The chip is told again and checked against the request, as in every call. The request is
+        /// disposed here.
+        /// </summary>
+        /// <param name="request">The request.</param>
+        /// <returns>The result.</returns>
+        internal async Task<UltralightResult> RunUltralightUnderLockAsync(UltralightRequest request)
+        {
+            using (request)
+            {
+                return request.Error != ERROR.NoError
+                    ? UltralightResult.Failed(request.Error)
+                    : await RunUltralightGuardedAsync(request);
             }
         }
 

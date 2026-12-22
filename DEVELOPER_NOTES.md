@@ -270,6 +270,24 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   The flag can stay set after an exception in a window command (the quick check
   leaves it set when it throws): a session then answers `Busy` until another
   command clears it.
+- **TWN4 sessions (M2b).** The session holds `_comPortLock`, which is **not
+  re-entrant**: inside a session call `RunUltralightUnderLockAsync`, never
+  `ReadMifareUltralightPagesAsync` (it would wait for the lock the session
+  holds). `PerformUltralightAsync` is now the lock plus `RunUltralightGuardedAsync`,
+  the part a session also uses. A search that finds a tag opens the session; the
+  SAK decides (bit 5 set: ISO 14443-4, no GET_VERSION and no DESFire check, any
+  such tag may carry the NDEF application; otherwise the chip must be of the
+  Ultralight family by `DetectUltralightChipAsync`, whose layout table then
+  names it). A tag whose layout is not in the table is `CardNotSupported`, a
+  plain Ultralight that the library does not tell from a C is identified as the
+  smaller layout (16 pages: writes stay in pages 4 to 15, never wider than the
+  chip). **Cost, not measured on a card:** the engine searches and asks GET_VERSION
+  again before every page call, and a write is read back by the engine and then by
+  the session, so one page is several reader calls; a long message may take
+  seconds. A link that skips the re-detection while the UID is unchanged is the
+  optimization if the hardware run says it is needed. After a session nothing
+  resets the card: every other call of the provider starts with a search, which
+  drops the selected application.
 - **A link that is cancelled gave up.** The links get no token of the caller
   (it is looked at before anything is sent), so an `OperationCanceledException`
   that comes out of a link, also from the read-back of a write, ends as

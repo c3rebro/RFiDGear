@@ -65,7 +65,9 @@ folder, from Visual Studio and from `dotnet test`. It has five settings:
   Classic card as it left the factory they write a block, a sector and an
   application through a MAD and put everything back. It has no effect while
   `readerScan` is false. `ULTRALIGHT.md` and `CLASSIC.md` have the cases and
-  the checklists.
+  the checklists. `NfcCardAccessWorkflowTests` (`NFC.md`) also needs
+  `cardWrites` for its two cases that write one user page of a Type 2 tag, or
+  the NDEF file of a Type 4 tag, and put the bytes back.
 - `readerKind`: `"auto"` (the default), `"elatec"` or `"pcsc"`. Which reader the
   tests use. With `"auto"` an Elatec TWN4 is tried first and a PC/SC reader
   after it, which means that a machine with both always used the Elatec reader.
