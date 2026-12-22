@@ -1717,6 +1717,19 @@ namespace RFiDGear.Tests
         }
 
         [Fact]
+        public async Task TheResultOfACheckThatRanBecauseOfItsCondition_IsNamedToo()
+        {
+            using var starts = new ProgramStarts();
+
+            await RunProjectAsync(
+                () => CheckUid("0", "ABCDEF0123"),                    // answers no
+                () => TaskAfterTheCheck("1", ERROR.IsNotTrue),        // runs after a "no": the card is of the type it asks for
+                () => ProgramTask("2", "\"a.exe\" {{Task.1.Result}}"));
+
+            Assert.Equal("NoError", Assert.Single(starts.Started).Arguments);
+        }
+
+        [Fact]
         public async Task TheResultOfATaskThatWasSkipped_IsNoResult_AndStopsTheProgramTask()
         {
             using var starts = new ProgramStarts();
