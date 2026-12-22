@@ -81,6 +81,18 @@ started; if the start fails, it ends with <strong>Is Not True</strong>.</p>
 
 <p>A value that is not known (the run read no card, or the card is no DESFire card) is replaced by nothing. The text of the task is not changed: every run replaces the placeholders again, with the values of its own card. What stands after the closing quotation mark of the path reaches the program as it was typed, quotation marks included.</p>
 
+<p>A second kind of placeholder has the form <code>{{Group.Name}}</code>. It is meant for programs and for texts that a card is written with, for example <code>"C:\Tools\label.exe" -uid {{Card.UID}} -day {{Date.Today}}</code>. It works in the path, in the arguments and in the content of a report checkpoint, and it may stand next to the placeholders above.</p>
+
+<table>
+<tr><th>Placeholder</th><th>is replaced by</th></tr>
+<tr><td><code>{{Card.UID}}</code>, <code>{{Card.Type}}</code></td><td>the UID and the type of the card that the run read</td></tr>
+<tr><td><code>{{Date.Today}}</code></td><td>the day, always as <code>YYYY-MM-DD</code>, whatever the notation of your Windows is</td></tr>
+<tr><td><code>{{Var.NAME}}</code></td><td>the value of the variable <code>$NAME</code> of the run (the case of the name does not matter)</td></tr>
+<tr><td><code>{{Task.3.Result}}</code>, <code>{{Task.Result}}</code></td><td>the result of task 3, as the name of the result (<code>NoError</code>, <code>IsNotTrue</code>, ...), and the result of the task before this one; only for a task that has run in this run</td></tr>
+</table>
+
+<p>The case of the names and spaces inside the braces do not matter (<code>{{ card.uid }}</code>). A placeholder that cannot be replaced <strong>stops the task</strong>: the group or the name is not known (<code>{{Cart.UID}}</code>), the run read no card, the variable was not given, or the task has not run. The task then ends with <strong>Is Not True</strong>, no program is started, and no field of a report is written with the text <code>{{...}}</code>. What a value holds is put in as it is and is not searched for placeholders again. To write the two opening braces as text, type four: <code>{{{{</code>. Braces that are no placeholder (<code>{{"a":1}}</code>) stay as they are.</p>
+
 <p>If the path is <code>%EXIT</code>, the task closes RFiDGear when the project runs in the window, with <code>AUTORUN</code> or in the automatic mode of the menu. In a run that another program asks for (external control, an extension) it ends the run at that task instead and RFiDGear stays open: the tasks after it do not run, and they are not counted as failures. Use it as the last task of a project that was started with <code>AUTORUN</code> and should not stay open afterwards.</p>
 
 <div class="warn">A program that you enter here runs with the rights of the user who started RFiDGear. Do not open a project from an unknown source until you know its program

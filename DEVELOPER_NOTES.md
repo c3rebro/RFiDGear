@@ -428,6 +428,41 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
 - **Not run on a card:** the creation with ISO names through LibLogicalAccess
   (the cases need a blank card or a free application number; see the NFC notes).
 
+## Placeholders `{{Group.Name}}`: facts that bite
+
+- **The gate is `Contains("{{")`, not `ContainsPlaceholders`.** A text that has
+  only an escape (`{{{{`) has no placeholder, and the escape still has to be
+  taken (`{{{{Card.UID}}` is the text `{{Card.UID}}`); a gate on
+  `ContainsPlaceholders` left the four braces as they were (found by the first
+  test of an escaped text through `ProgramCommandLine.Build`). The program task
+  and the report use the cheap gate and let the resolver decide.
+- **The search for `}}` is bounded** by the longest path (128) plus the two
+  braces. A text with many `{{` and no `}}` was read to its end for each of
+  them (a test pins linear time with 200 000 of them).
+- **The number of a task is its `CurrentTaskIndex` text** ("1", "100"), not a
+  position: the project shows and stores that text, and `TaskIndexValidation`
+  works on it. A result is offered only for a task whose `ExecutionState` is
+  `Completed` and whose `CurrentTaskErrorLevel` is not `Empty` (a state that a
+  task still has from the pass before is `NotStarted` again, the loop resets
+  it). `Task.Result` is the task before the one that asks, by position in the
+  list, not the task of its execute condition.
+- **`Date.Today` is formatted with the invariant culture.** The tests run it
+  with `th-TH` (a Buddhist year) and `ar-SA` (Hijri): a placeholder that goes
+  into a card must not follow the notation of the computer. The old `%DATE`
+  does follow it, as before.
+- **Two orders, on purpose.** The program task passes `transformLiteral`, so
+  `%UID` and `$NAME` are replaced in the typed text between the placeholders
+  and in nothing else (a variable holding `%UID` stays `%UID`, as the old tests
+  demand). The report writes its fields through a block of `Contains`/`Replace`
+  with flags (`hasVariable`, `concatenate`, a counter that rises per marker)
+  that cannot be run per stretch without changing the counter, so `{{}}` comes
+  first and that block after it. Do not move one into the other without a
+  characterisation test for the counter.
+- **Files in a worktree are CRLF here although `grep -c $'\r'` in Git Bash
+  says 0** (the character is lost on the way): look with PowerShell
+  (`[IO.File]::ReadAllText(...).Contains("`r`n")`) before a byte-exact edit.
+  The Edit tool matches either.
+
 ## 64-bit only since 2.2.0
 
 Windows 11 has no 32-bit edition, Windows 10 support ended in October 2025, the Store package was x64 only from the start, and LibLogicalAccess never worked in a 32-bit process: the native dll of its wrapper in `runtimes/win10-x86` is a 64-bit file in every package on nuget.org, so a 32-bit RFiDGear could not use a PC/SC reader. So there is no x86 platform in the solution and the projects, no x86 MSI, runtime, redistributable or driver, and the setup is the x64 MSI in German and English.

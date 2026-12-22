@@ -37,6 +37,13 @@ namespace RFiDGear.Infrastructure.Tasks
         /// regard to case, as the variables of a run are matched everywhere else (<c>$job</c> fills <c>$JOB</c>).
         /// </summary>
         public IReadOnlyDictionary<string, string>? Variables { get; init; }
+
+        /// <summary>
+        /// What the placeholders <c>{{Group.Name}}</c> stand for (see <see cref="RFiDGear.Contracts.PlaceholderResolver"/>). They are
+        /// replaced in the text as it was typed, before the placeholders above, so what they hold is not part of the text that those
+        /// are looked for in by this class; <see langword="null"/> knows nothing, and a text with a placeholder then stops the task.
+        /// </summary>
+        public RFiDGear.Contracts.PlaceholderValues? Placeholders { get; init; }
     }
 
     /// <summary>The program a program task starts, ready for <see cref="System.Diagnostics.ProcessStartInfo"/>.</summary>
@@ -83,13 +90,30 @@ namespace RFiDGear.Infrastructure.Tasks
                 return null;
             }
 
-            fileName = Expand(fileName, values);
-            var arguments = Expand(text.Substring(close + 1).Trim(), values);
+            // The text is split where it was typed (the quotation marks of the file name), and each part is resolved on its own: a value
+            // with a quotation mark in it can then never move the end of the file name. A placeholder that cannot be replaced stops the
+            // task here, before anything is started.
+            fileName = ResolveAndExpand(fileName, values);
+            var arguments = ResolveAndExpand(text.Substring(close + 1).Trim(), values);
 
             // A program is created directly; whatever else (a document, a script of another kind) is opened by the shell.
             var direct = fileName.Contains("bat") || fileName.Contains("exe") || fileName.Contains("msi");
 
             return new ProgramStart(fileName, arguments, !direct);
+        }
+
+        // {{Group.Name}} of the text as typed, and the %UID and $NAME placeholders of the typed text between them, in one pass: what a
+        // value holds is put in as it is and is looked at by neither. A text without a {{...}} is expanded as a whole, as it always was.
+        private static string ResolveAndExpand(string text, ProgramTaskValues values)
+        {
+            // A text with no braces pairs at all goes the way it always went. Any other goes through the resolver, which leaves a text that
+            // is no placeholder alone ({{"a":1}}) and takes the escape ({{{{) for what it is.
+            if (!text.Contains("{{", StringComparison.Ordinal))
+            {
+                return Expand(text, values);
+            }
+
+            return RunContext.ResolveOrThrow(text, values.Placeholders ?? new RFiDGear.Contracts.PlaceholderValues(), literal => Expand(literal, values));
         }
 
         /// <summary>

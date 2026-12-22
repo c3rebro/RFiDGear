@@ -84,6 +84,85 @@ namespace RFiDGear.HIL.Tests
                 Assert.True(cc.IsOk && cc.Data.Length == 15, $"ReadBinary of the CC answered {cc.Status}.");
             });
 
+        /// <summary>
+        /// One provider reads a DESFire card (EV1 mode is set), the person puts a tag of the Ultralight family on the reader, and the
+        /// same provider reads that: the chip is made from the type of the unit when the library sees the card, so a type that stayed
+        /// from the DESFire card would make a DESFire chip of the tag. Then the DESFire card comes back and is read again.
+        /// </summary>
+        /// <returns>The task of the test.</returns>
+        [HilInteractiveFact]
+        public Task ATagAfterADesfireCard_IsNotMadeIntoADesfireChip_AndTheDesfireCardIsReadAgainAfterIt() =>
+            StaTestRunner.RunOnStaThreadAsync(async () =>
+            {
+                var source = new LlaSamReaderSource();
+                var person = new MessageBoxOperator();
+                var name = source.GetReaderNames().FirstOrDefault(reader => PcscCardTypeSelector.IsGenericIsoDepAtr(source.ReadAtr(reader)))
+                    ?? throw SkipException.ForSkip("Start with a DESFire card with the generic ATR 3B 81 80 01 80 80 on a PC/SC reader.");
+
+                using var provider = new LibLogicalAccessProvider(ReaderTypes.PCSC, name, string.Empty);
+
+                Assert.Equal(ERROR.NoError, await provider.ReadChipPublic());
+                var desfire = Assert.IsType<MifareDesfireChipModel>(provider.GenericChip);
+                var desfireUid = desfire.UID;
+
+                // To a tag of the family (an NTAG, an Ultralight), which the reader tells by its ATR.
+                var toTag = await person.WaitAsync(
+                    "Take the DESFire card off the reader and put an NTAG or an Ultralight on it. The case goes on when the reader sees it.",
+                    SlowLookAtTheReader(() => PcscCardAtr.KindOf(source.ReadAtr(name)) == PcscCardKind.StorageTag),
+                    TimeSpan.FromMinutes(3));
+
+                if (toTag != WaitOutcome.Done)
+                {
+                    throw SkipException.ForSkip($"The tag was not put on the reader ({toTag}).");
+                }
+
+                // A card that has just been put on the reader: the field and the card need a moment before the first command.
+                await Task.Delay(TimeSpan.FromSeconds(1));
+                var tag = await provider.ReadChipPublic();
+
+                Assert.True(tag == ERROR.NoError, $"The read of the tag answered {tag}.");
+                Assert.IsNotType<MifareDesfireChipModel>(provider.GenericChip);
+                Assert.False(string.IsNullOrEmpty(provider.GenericChip.UID));
+                Assert.NotEqual(desfireUid, provider.GenericChip.UID);
+                TestContext.Current.TestOutputHelper?.WriteLine($"Tag read after the DESFire card: {provider.GenericChip.GetType().Name}, type {provider.GenericChip.CardType}.");
+
+                // And back to the DESFire card: EV1 mode is set again, after the type was given back for the tag.
+                var back = await person.WaitAsync(
+                    "Take the tag off the reader and put the DESFire card on it again.",
+                    SlowLookAtTheReader(() => PcscCardTypeSelector.IsGenericIsoDepAtr(source.ReadAtr(name))),
+                    TimeSpan.FromMinutes(3));
+
+                if (back != WaitOutcome.Done)
+                {
+                    throw SkipException.ForSkip($"The DESFire card was not put back ({back}).");
+                }
+
+                await Task.Delay(TimeSpan.FromSeconds(1));
+                var again = await provider.ReadChipPublic();
+
+                Assert.True(again == ERROR.NoError, $"The read of the DESFire card after the tag answered {again}.");
+                Assert.Equal(desfireUid, Assert.IsType<MifareDesfireChipModel>(provider.GenericChip).UID);
+            });
+
+        // The window asks twice a second; each look at the ATR connects to the reader (the LED of a reader flickers), so only every
+        // two seconds is the reader asked, and in between the answer is no.
+        private static Func<Task<bool>> SlowLookAtTheReader(Func<bool> look)
+        {
+            var next = DateTime.MinValue;
+
+            return () =>
+            {
+                if (DateTime.UtcNow < next)
+                {
+                    return Task.FromResult(false);
+                }
+
+                next = DateTime.UtcNow.AddSeconds(2);
+
+                return Task.FromResult(look());
+            };
+        }
+
         private static async Task ReadTwiceAsync(string readerName)
         {
             using var provider = new LibLogicalAccessProvider(ReaderTypes.PCSC, readerName, string.Empty);
