@@ -160,7 +160,7 @@ namespace RFiDGear.Tests
                 string _piccMasterKey, DESFireKeySettings _keySettingsTarget, DESFireKeyType _keyTypePiccMasterKey,
                 DESFireKeyType _keyTypeTargetApplication, int _maxNbKeys, int _appID, DesfireIsoNames _isoNames, bool authenticateToPICCFirst)
             {
-                Asked.Add($"app {_appID} {_isoNames} auth={authenticateToPICCFirst}");
+                Asked.Add($"app {_appID} {_isoNames} auth={authenticateToPICCFirst} key={_piccMasterKey}/{_keyTypePiccMasterKey} settings={_keySettingsTarget} app key={_keyTypeTargetApplication} x{_maxNbKeys}");
 
                 return Task.FromResult(OperationResult.Success());
             }
@@ -169,7 +169,7 @@ namespace RFiDGear.Tests
                 string _appMasterKey, DESFireKeyType _keyTypeAppMasterKey, FileType_MifareDesfireFileType _fileType, DESFireAccessRights _accessRights,
                 EncryptionMode _encMode, int _appID, int _fileNo, int _fileSize, ushort _isoFileId)
             {
-                Asked.Add($"file {_appID}/{_fileNo} {_fileType} {_fileSize} {_isoFileId:X4}");
+                Asked.Add($"file {_appID}/{_fileNo} {_fileType} {_fileSize} {_isoFileId:X4} key={_appMasterKey}/{_keyTypeAppMasterKey} mode={_encMode}");
 
                 return Task.FromResult(ERROR.NoError);
             }
@@ -191,7 +191,13 @@ namespace RFiDGear.Tests
 
             Assert.Equal(ERROR.NoError, app.Code);
             Assert.Equal(ERROR.NoError, file);
-            Assert.Equal(new[] { "app 1 ID E110, DF name of 7 bytes auth=False", "file 1/2 StdDataFile 15 E103" }, reader.Asked);
+            Assert.Equal(
+                new[]
+                {
+                    "app 1 ID E110, DF name of 7 bytes auth=False key=00/DF_KEY_AES settings=Default app key=DF_KEY_AES x3",
+                    "file 1/2 StdDataFile 15 E103 key=00/DF_KEY_AES mode=CM_PLAIN"
+                },
+                reader.Asked);
         }
 
         [Fact]
@@ -235,7 +241,7 @@ namespace RFiDGear.Tests
             var reader = new IsoReader(supports: true);
 
             Assert.Equal(ERROR.NoError, await CreateFile(reader, 0xE104, FileType_MifareDesfireFileType.BackupFile));
-            Assert.Equal(new[] { "file 1/2 BackupFile 15 E104" }, reader.Asked);
+            Assert.Equal(new[] { "file 1/2 BackupFile 15 E104 key=00/DF_KEY_AES mode=CM_PLAIN" }, reader.Asked);
         }
 
         [Fact]
