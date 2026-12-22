@@ -1025,6 +1025,341 @@ namespace RFiDGear.Tests
             });
         }
 
+        // â”€â”€ ISO names of a new application and file â”€â”€
+
+        private static MifareDesfireSetupViewModel IsoApplication(Action<MifareDesfireSetupViewModel>? configure = null)
+        {
+            var viewModel = new MifareDesfireSetupViewModel
+            {
+                AppNumberNew = "1",
+                SelectedDesfireMasterKeyEncryptionTypeCurrent = DESFireKeyType.DF_KEY_AES,
+                DesfireMasterKeyCurrent = "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
+            };
+            configure?.Invoke(viewModel);
+
+            return viewModel;
+        }
+
+        private static async Task WithProvider(FakeElatecNetProvider provider, Func<Task> run)
+        {
+            var originalReader = ReaderDevice.Reader;
+            var originalInstance = GetReaderDeviceInstance();
+            try
+            {
+                ReaderDevice.Reader = ReaderTypes.Elatec;
+                SetReaderDeviceInstance(provider);
+
+                await run();
+            }
+            finally
+            {
+                ReaderDevice.Reader = originalReader;
+                SetReaderDeviceInstance(originalInstance);
+            }
+        }
+
+        [Fact]
+        public async Task AnApplicationWithIsoNames_IsCreatedWithThem_ByAReaderThatCan()
+        {
+            await RunOnStaThreadAsync(async () =>
+            {
+                var provider = new FakeElatecNetProvider { CanCreateIsoNames = true };
+                var viewModel = IsoApplication(m => { m.IsoAppFileId = "E110"; m.IsoAppDfName = "D2760000850101"; });
+
+                await WithProvider(provider, async () => await viewModel.CreateAppCommand.ExecuteAsync(null));
+
+                Assert.Equal(1, provider.IsoApplicationCalls);
+                Assert.Equal(0, provider.CreateApplicationCalls);
+                Assert.Equal((ushort?)0xE110, provider.LastIsoNames!.FileId);
+                Assert.Equal("D2760000850101", Convert.ToHexString(provider.LastIsoNames.DfName!));
+                Assert.Equal(ERROR.NoError, viewModel.CurrentTaskErrorLevel);
+            });
+        }
+
+        [Fact]
+        public async Task AnApplicationWithoutIsoNames_IsCreatedAsBefore_EvenByAReaderThatCreatesThem()
+        {
+            await RunOnStaThreadAsync(async () =>
+            {
+                var provider = new FakeElatecNetProvider { CanCreateIsoNames = true };
+                var viewModel = IsoApplication(m => { m.IsoAppFileId = "   "; m.IsoAppDfName = string.Empty; });
+
+                await WithProvider(provider, async () => await viewModel.CreateAppCommand.ExecuteAsync(null));
+
+                Assert.Equal(1, provider.CreateApplicationCalls);
+                Assert.Equal(0, provider.IsoApplicationCalls);
+            });
+        }
+
+        [Fact]
+        public async Task AReaderThatCannotCreateIsoNames_EndsTheTaskAsAConstraint_AndNothingIsSent()
+        {
+            await RunOnStaThreadAsync(async () =>
+            {
+                var provider = new FakeElatecNetProvider { CanCreateIsoNames = false };
+                var viewModel = IsoApplication(m => m.IsoAppFileId = "E110");
+
+                await WithProvider(provider, async () => await viewModel.CreateAppCommand.ExecuteAsync(null));
+
+                Assert.Equal(ERROR.ProtocolConstraint, viewModel.CurrentTaskErrorLevel);
+                Assert.Equal(0, provider.CreateApplicationCalls);
+                Assert.Equal(0, provider.IsoApplicationCalls);
+                Assert.Null(provider.LastCreateApplicationKey);
+                Assert.Contains(ResourceLoader.GetResource("textBoxStatusDesfireIsoNamesUnsupported"), viewModel.StatusText, StringComparison.Ordinal);
+            });
+        }
+
+        [Theory]
+        [InlineData("", "D2760000850101")]          // a DF name needs the ISO ID of the DF
+        [InlineData("3F00", null)]                  // an ID that ISO keeps
+        [InlineData("E11", null)]                   // not 4 digits
+        [InlineData("E110", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")] // 17 bytes
+        [InlineData("E110", "D2760")]               // not whole bytes
+        public async Task IsoNamesThatCannotBeUsed_EndTheTaskAsAConstraint_BeforeAnythingIsSent(string fileId, string? dfName)
+        {
+            await RunOnStaThreadAsync(async () =>
+            {
+                var provider = new FakeElatecNetProvider { CanCreateIsoNames = true };
+                var viewModel = IsoApplication(m => { m.IsoAppFileId = fileId; m.IsoAppDfName = dfName; });
+
+                await WithProvider(provider, async () => await viewModel.CreateAppCommand.ExecuteAsync(null));
+
+                Assert.Equal(ERROR.ProtocolConstraint, viewModel.CurrentTaskErrorLevel);
+                Assert.Equal(0, provider.IsoApplicationCalls + provider.CreateApplicationCalls);
+                Assert.Null(provider.LastCreateApplicationKey);
+                Assert.Contains(ResourceLoader.GetResource("textBoxStatusDesfireIsoNamesInvalid"), viewModel.StatusText, StringComparison.Ordinal);
+                Assert.DoesNotContain("D2760000850101", viewModel.StatusText, StringComparison.Ordinal);   // the status names the kind of problem, never the text typed
+            });
+        }
+
+        [Fact]
+        public async Task AnApplicationWithIsoNames_IsTriedWithoutAuthentication_WhenThePiccRefusedTheKey_LikeAnotherOne()
+        {
+            await RunOnStaThreadAsync(async () =>
+            {
+                var provider = new FakeElatecNetProvider { CanCreateIsoNames = true, IsoApplicationAnswers = new[] { ERROR.AuthFailure, ERROR.NoError } };
+                var viewModel = IsoApplication(m => m.IsoAppFileId = "E110");
+
+                await WithProvider(provider, async () => await viewModel.CreateAppCommand.ExecuteAsync(null));
+
+                Assert.Equal(2, provider.IsoApplicationCalls);
+                Assert.False(provider.LastIsoApplicationAuthenticated);
+                Assert.Equal(ERROR.NoError, viewModel.CurrentTaskErrorLevel);
+            });
+        }
+
+        private static MifareDesfireSetupViewModel IsoFile(Action<MifareDesfireSetupViewModel>? configure = null)
+        {
+            var viewModel = new MifareDesfireSetupViewModel
+            {
+                AppNumberCurrent = "1",
+                FileNumberCurrent = "1",
+                FileSizeCurrent = "15",
+                SelectedDesfireAppKeyEncryptionTypeCurrent = DESFireKeyType.DF_KEY_AES,
+                DesfireAppKeyCurrent = "00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00",
+                SelectedDesfireFileType = FileType_MifareDesfireFileType.StdDataFile
+            };
+            configure?.Invoke(viewModel);
+
+            return viewModel;
+        }
+
+        [Fact]
+        public async Task AFileWithAnIsoFileId_IsCreatedWithIt_ByAReaderThatCan()
+        {
+            await RunOnStaThreadAsync(async () =>
+            {
+                var provider = new FakeElatecNetProvider { CanCreateIsoNames = true };
+                var viewModel = IsoFile(m => m.IsoNewFileId = "e103");
+
+                await WithProvider(provider, async () => await viewModel.CreateFileCommand.ExecuteAsync(null));
+
+                Assert.Equal(1, provider.IsoFileCalls);
+                Assert.Equal(0, provider.CreateFileCalls);
+                Assert.Equal((ushort)0xE103, provider.LastIsoFileId);
+                Assert.Equal(ERROR.NoError, viewModel.CurrentTaskErrorLevel);
+            });
+        }
+
+        [Fact]
+        public async Task AFileWithoutAnIsoFileId_IsCreatedAsBefore()
+        {
+            await RunOnStaThreadAsync(async () =>
+            {
+                var provider = new FakeElatecNetProvider { CanCreateIsoNames = true };
+                var viewModel = IsoFile();
+
+                await WithProvider(provider, async () => await viewModel.CreateFileCommand.ExecuteAsync(null));
+
+                Assert.Equal(1, provider.CreateFileCalls);
+                Assert.Equal(0, provider.IsoFileCalls);
+            });
+        }
+
+        [Theory]
+        [InlineData("0000", FileType_MifareDesfireFileType.StdDataFile, true, "textBoxStatusDesfireIsoFileIdInvalid")]    // ISO's own
+        [InlineData("E10", FileType_MifareDesfireFileType.StdDataFile, true, "textBoxStatusDesfireIsoFileIdInvalid")]     // not 4 digits
+        [InlineData("E103", FileType_MifareDesfireFileType.ValueFile, true, "textBoxStatusDesfireIsoFileIdInvalid")]      // a value file has none
+        [InlineData("E103", FileType_MifareDesfireFileType.StdDataFile, false, "textBoxStatusDesfireIsoNamesUnsupported")] // a reader that cannot
+        public async Task AnIsoFileIdThatCannotBeUsed_OrACreationThatCannotBeDone_EndsTheTaskAsAConstraint_AndNothingIsSent(string fileId, FileType_MifareDesfireFileType type, bool readerCan, string statusResource)
+        {
+            await RunOnStaThreadAsync(async () =>
+            {
+                var provider = new FakeElatecNetProvider { CanCreateIsoNames = readerCan };
+                var viewModel = IsoFile(m => { m.SelectedDesfireFileType = type; m.IsoNewFileId = fileId; });
+
+                await WithProvider(provider, async () => await viewModel.CreateFileCommand.ExecuteAsync(null));
+
+                Assert.Equal(ERROR.ProtocolConstraint, viewModel.CurrentTaskErrorLevel);
+                Assert.Equal(0, provider.IsoFileCalls + provider.CreateFileCalls);
+                Assert.Null(provider.LastCreateFileKey);
+
+                // The task says why itself, before the reader is asked (the reader would refuse too, with another text).
+                Assert.Contains(ResourceLoader.GetResource(statusResource), viewModel.StatusText, StringComparison.Ordinal);
+            });
+        }
+
+        // The view model makes WPF controls in its constructor: a test that only looks at its properties needs the thread of a window too.
+        private static void OnSta(Action action) =>
+            RunOnStaThreadAsync(() =>
+            {
+                action();
+
+                return Task.CompletedTask;
+            }).GetAwaiter().GetResult();
+
+        [Fact]
+        public void ATypedText_IsSavedWithoutTheSpacesAroundIt()
+        {
+            OnSta(() =>
+            {
+                var viewModel = new MifareDesfireSetupViewModel { IsoAppFileId = " e110 ", IsoAppDfName = "\tD2760000850101\r\n", IsoNewFileId = "  E103" };
+
+                Assert.Equal("e110", viewModel.IsoAppFileId);
+                Assert.Equal("D2760000850101", viewModel.IsoAppDfName);
+                Assert.Equal("E103", viewModel.IsoNewFileId);
+            });
+        }
+
+        [Fact]
+        public void TheIsoBoxes_AreEmptyWhenNothingWasTyped_AndSavedAsNothing()
+        {
+            OnSta(() =>
+            {
+                var viewModel = new MifareDesfireSetupViewModel { IsoAppFileId = "  ", IsoAppDfName = string.Empty, IsoNewFileId = "\t" };
+
+                Assert.Null(viewModel.IsoAppFileId);
+                Assert.Null(viewModel.IsoAppDfName);
+                Assert.Null(viewModel.IsoNewFileId);
+                Assert.Null(viewModel.IsValidIsoAppFileId);
+                Assert.Null(viewModel.IsValidIsoAppDfName);
+                Assert.Null(viewModel.IsValidIsoNewFileId);
+                Assert.False(viewModel.HasApplicationIsoNames);
+            });
+        }
+
+        [Theory]
+        [InlineData("E110", true)]
+        [InlineData(" e110 ", true)]
+        [InlineData("0xE110", true)]
+        [InlineData("3F00", false)]
+        [InlineData("FFFF", false)]
+        [InlineData("E11", false)]
+        [InlineData("E110E", false)]
+        [InlineData("XYZ1", false)]
+        public void TheIsoIdOfTheDf_IsMarkedByWhatCanBeUsed(string typed, bool usable)
+        {
+            OnSta(() =>
+            {
+                Assert.Equal(usable, new MifareDesfireSetupViewModel { IsoAppFileId = typed }.IsValidIsoAppFileId);
+                Assert.Equal(usable, new MifareDesfireSetupViewModel { IsoNewFileId = typed }.IsValidIsoNewFileId);
+            });
+        }
+
+        [Theory]
+        [InlineData("D2760000850101", true)]
+        [InlineData("00", true)]
+        [InlineData("D27600008501010000000000000000", true)]    // 15 bytes
+        [InlineData("D2760000850101000000000000000000", true)]  // 16 bytes
+        [InlineData("D276000085010100000000000000000000", false)]  // 17 bytes
+        [InlineData("D2760", false)]
+        [InlineData("not hex", false)]
+        public void TheDfName_IsMarkedByWhatCanBeUsed(string typed, bool usable)
+        {
+            OnSta(() => Assert.Equal(usable, new MifareDesfireSetupViewModel { IsoAppDfName = typed }.IsValidIsoAppDfName));
+        }
+
+        [Fact]
+        public void TheNamesOfAnApplication_ComeOutAsTheTypedOnes_AndAProblemNamesOnlyItsKind()
+        {
+            OnSta(() =>
+            {
+                var good = new MifareDesfireSetupViewModel { IsoAppFileId = "E110", IsoAppDfName = "D2760000850101" };
+                var withoutId = new MifareDesfireSetupViewModel { IsoAppDfName = "D2760000850101" };
+                var reserved = new MifareDesfireSetupViewModel { IsoAppFileId = "3FFF" };
+
+                Assert.True(good.TryGetApplicationIsoNames(out var names, out var problem));
+                Assert.Equal(DesfireIsoNamesProblem.None, problem);
+                Assert.Equal((ushort?)0xE110, names!.FileId);
+
+                Assert.False(withoutId.TryGetApplicationIsoNames(out _, out var missing));
+                Assert.Equal(DesfireIsoNamesProblem.FileIdMissing, missing);
+
+                Assert.False(reserved.TryGetApplicationIsoNames(out _, out var kept));
+                Assert.Equal(DesfireIsoNamesProblem.FileIdReserved, kept);
+
+                Assert.False(new MifareDesfireSetupViewModel().TryGetApplicationIsoNames(out var none, out _));
+                Assert.Null(none);
+            });
+        }
+
+        private static string Serialize(MifareDesfireSetupViewModel viewModel)
+        {
+            using var writer = new StringWriter();
+            new XmlSerializer(typeof(MifareDesfireSetupViewModel)).Serialize(writer, viewModel);
+
+            return writer.ToString();
+        }
+
+        [Fact]
+        public void AProjectThatNeverUsedTheIsoBoxes_HasTheSameTextAsBefore_WhateverWasTypedAndRemoved()
+        {
+            OnSta(() =>
+            {
+                var untouched = Serialize(new MifareDesfireSetupViewModel { AppNumberNew = "1" });
+                var typedAndRemoved = new MifareDesfireSetupViewModel { AppNumberNew = "1" };
+                typedAndRemoved.IsoAppFileId = "E110";
+                typedAndRemoved.IsoAppFileId = " ";
+                typedAndRemoved.IsoNewFileId = "E103";
+                typedAndRemoved.IsoNewFileId = string.Empty;
+
+                Assert.Equal(untouched, Serialize(typedAndRemoved));
+                Assert.DoesNotContain("Iso", untouched, StringComparison.Ordinal);
+            });
+        }
+
+        [Fact]
+        public void TheIsoNames_AreSavedWhenTyped_AndComeBackAsTheyWere()
+        {
+            OnSta(() =>
+            {
+                var viewModel = new MifareDesfireSetupViewModel { AppNumberNew = "1", IsoAppFileId = "E110", IsoAppDfName = "D2760000850101", IsoNewFileId = "E103" };
+                var text = Serialize(viewModel);
+
+                Assert.Contains("<IsoAppFileId>E110</IsoAppFileId>", text, StringComparison.Ordinal);
+                Assert.Contains("<IsoAppDfName>D2760000850101</IsoAppDfName>", text, StringComparison.Ordinal);
+                Assert.Contains("<IsoNewFileId>E103</IsoNewFileId>", text, StringComparison.Ordinal);
+
+                using var reader = new StringReader(text);
+                var back = (MifareDesfireSetupViewModel)new XmlSerializer(typeof(MifareDesfireSetupViewModel)).Deserialize(reader)!;
+
+                Assert.Equal("E110", back.IsoAppFileId);
+                Assert.Equal("D2760000850101", back.IsoAppDfName);
+                Assert.Equal("E103", back.IsoNewFileId);
+                Assert.True(back.IsValidIsoAppFileId);
+                Assert.Contains("<IsoNewFileId>E103</IsoNewFileId>", Serialize(back), StringComparison.Ordinal);
+            });
+        }
         [Theory]
         [InlineData(0, 16, 3, 0x10, 0x32, true)]
         [InlineData(1, 16, 3, 0x10, 0x32, false)]
@@ -1231,6 +1566,54 @@ namespace RFiDGear.Tests
             public DESFireKeyType LastDeleteApplicationKeyType { get; private set; }
             public uint LastDeletedApplicationId { get; private set; }
             public int DeleteApplicationCalls { get; private set; }
+            public bool CanCreateIsoNames { get; set; }
+            public int IsoApplicationCalls { get; private set; }
+            public DesfireIsoNames? LastIsoNames { get; private set; }
+            public bool? LastIsoApplicationAuthenticated { get; private set; }
+            public ERROR[] IsoApplicationAnswers { get; set; } = Array.Empty<ERROR>();
+            public int IsoFileCalls { get; private set; }
+            public ushort LastIsoFileId { get; private set; }
+            public FileType_MifareDesfireFileType LastIsoFileType { get; private set; }
+
+            public override bool SupportsDesfireIsoNames => CanCreateIsoNames;
+
+            internal override Task<OperationResult> CreateDesfireApplicationWithIsoNamesAsync(
+                string _piccMasterKey, DESFireKeySettings _keySettingsTarget, DESFireKeyType _keyTypePiccMasterKey,
+                DESFireKeyType _keyTypeTargetApplication, int _maxNbKeys, int _appID, DesfireIsoNames _isoNames, bool authenticateToPICCFirst)
+            {
+                _ = _keySettingsTarget;
+                _ = _keyTypePiccMasterKey;
+                _ = _keyTypeTargetApplication;
+                _ = _maxNbKeys;
+                _ = _appID;
+                LastCreateApplicationKey = _piccMasterKey;
+                LastIsoNames = _isoNames;
+                LastIsoApplicationAuthenticated = authenticateToPICCFirst;
+                var answer = IsoApplicationCalls < IsoApplicationAnswers.Length ? IsoApplicationAnswers[IsoApplicationCalls] : ERROR.NoError;
+                IsoApplicationCalls++;
+
+                return Task.FromResult(answer == ERROR.NoError
+                    ? OperationResult.Success(operation: nameof(CreateMifareDesfireApplicationWithIsoNames), wasAuthenticated: authenticateToPICCFirst)
+                    : OperationResult.Failure(answer, "refused", operation: nameof(CreateMifareDesfireApplicationWithIsoNames)));
+            }
+
+            internal override Task<ERROR> CreateDesfireFileWithIsoIdAsync(
+                string _appMasterKey, DESFireKeyType _keyTypeAppMasterKey, FileType_MifareDesfireFileType _fileType, DESFireAccessRights _accessRights,
+                EncryptionMode _encMode, int _appID, int _fileNo, int _fileSize, ushort _isoFileId)
+            {
+                _ = _keyTypeAppMasterKey;
+                _ = _accessRights;
+                _ = _encMode;
+                _ = _appID;
+                _ = _fileNo;
+                _ = _fileSize;
+                LastCreateFileKey = _appMasterKey;
+                LastIsoFileType = _fileType;
+                LastIsoFileId = _isoFileId;
+                IsoFileCalls++;
+
+                return Task.FromResult(ERROR.NoError);
+            }
 
             public override Task<ERROR> AuthToMifareDesfireApplication(string _applicationMasterKey, DESFireKeyType _keyType, int _keyNumber, int _appID = 0)
             {

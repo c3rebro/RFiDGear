@@ -191,7 +191,21 @@ and `CreateMifareDesfireFile` are not changed in what they send. The PC/SC
 provider implements them through LibLogicalAccess (`createApplication(...,
 FIDS_ISO_FID, isoFID, isoDFName)`, `createStdDataFile(..., isoFID)`; a card of
 the first generation is refused before a frame is sent). The TWN4 does not
-yet. No task uses them yet.
+yet.
+
+The task "Create Application" has the boxes `IsoAppFileId` (the ISO ID of the
+DF) and `IsoAppDfName`, the task "Create File" the box `IsoNewFileId`
+(`MifareDesfireSetupViewModel.IsoNames.cs`; the dialog tabs and two resource
+strings each). They are hexadecimal texts, **saved only when something was
+typed** (an empty or blank box is `null`, which `XmlSerializer` leaves out), so
+a project that never used them has the same text and revision as before; a
+test serializes the task with them typed and removed. The commands check the
+names before they touch the reader or ask for a key: names that cannot be used
+(`DesfireIsoNames.Check`), a file type that has no ISO file ID, and a reader
+without `SupportsDesfireIsoNames` end the task `ProtocolConstraint` with
+nothing sent, and the status text names the kind of problem, never what was
+typed. A refused PICC key is retried without authentication as for an
+application without names.
 
 ### Task System
 

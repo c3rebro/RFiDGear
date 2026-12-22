@@ -46,7 +46,7 @@
                 IsEnabled="{Binding IsDesfireFileAuthoringTabEnabled}">
                 <Grid>
                     <Button
-                        Grid.Row="8"
+                        Grid.Row="9"
                         Grid.Column="0"
                         Grid.ColumnSpan="6"
                         Margin="8,0,8,8"
@@ -60,7 +60,7 @@
                         Visibility="{Binding ShowFileAuthoringCommands, Converter={StaticResource BoolToVisConv}}"
                         Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='buttonContentMifareDesfireFileMasteringDeleteFile'}" />
                     <Button
-                        Grid.Row="7"
+                        Grid.Row="8"
                         Grid.Column="0"
                         Grid.ColumnSpan="6"
                         Height="26"
@@ -74,7 +74,7 @@
                         Visibility="{Binding ShowChangeFileSettingsButton, Converter={StaticResource BoolToVisConv}}"
                         Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='buttonContentMifareDesfireFileMasteringChangeFileSettings'}" />
                     <Button
-                        Grid.Row="7"
+                        Grid.Row="8"
                         Grid.Column="0"
                         Grid.ColumnSpan="6"
                         Height="26"
@@ -88,7 +88,7 @@
                         Visibility="{Binding ShowCheckFileSettingsButton, Converter={StaticResource BoolToVisConv}}"
                         Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='buttonContentMifareDesfireFileMasteringCheckFileSettings'}" />
                     <Button
-                        Grid.Row="6"
+                        Grid.Row="7"
                         Grid.Column="0"
                         Grid.ColumnSpan="6"
                         Height="26"
@@ -410,7 +410,7 @@
                         ItemsSource="{dal:Enumerate {x:Type tasks:FileType_MifareDesfireFileType}}"
                         SelectedItem="{Binding SelectedDesfireFileType, Converter={StaticResource Localization}, ConverterParameter={x:Type tasks:FileType_MifareDesfireFileType}, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
                     <StackPanel
-                        Grid.Row="5"
+                        Grid.Row="6"
                         Grid.Column="0"
                         Grid.ColumnSpan="6"
                         Margin="8,0,8,8"
@@ -424,6 +424,44 @@
                             Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='labelFileSettingsCompareAny'}"
                             IsChecked="{Binding IsFileCompareModeAny, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
                     </StackPanel>
+                    <Label
+                        Grid.Row="5"
+                        Margin="8,0,8,8"
+                        VerticalAlignment="Stretch"
+                        HorizontalAlignment="Stretch"
+                        VerticalContentAlignment="Center"
+                        HorizontalContentAlignment="Left"
+                        Visibility="{Binding ShowFileAuthoringCommands, Converter={StaticResource BoolToVisConv}}"
+                        Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='labelContentMifareDesfireIsoFileId'}" />
+                    <TextBox
+                        Grid.Row="5"
+                        Grid.Column="1"
+                        Grid.ColumnSpan="2"
+                        Height="26"
+                        Margin="8,0,8,8"
+                        VerticalAlignment="Stretch"
+                        HorizontalAlignment="Stretch"
+                        VerticalContentAlignment="Center"
+                        HorizontalContentAlignment="Left"
+                        Visibility="{Binding ShowFileAuthoringCommands, Converter={StaticResource BoolToVisConv}}"
+                        Text="{Binding IsoNewFileId, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" Cursor="IBeam">
+                        <TextBox.Resources>
+                            <Style TargetType="TextBox">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsValidIsoNewFileId}" Value="True">
+                                        <Setter Property="Foreground" Value="Green" />
+                                        <Setter Property="Background" Value="White" />
+                                        <Setter Property="FontWeight" Value="Normal" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsValidIsoNewFileId}" Value="False">
+                                        <Setter Property="Foreground" Value="Black" />
+                                        <Setter Property="Background" Value="Red" />
+                                        <Setter Property="FontWeight" Value="Normal" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBox.Resources>
+                    </TextBox>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="auto" />
                         <ColumnDefinition Width=".3*" />
@@ -433,6 +471,7 @@
                         <ColumnDefinition Width="auto"  />
                     </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />

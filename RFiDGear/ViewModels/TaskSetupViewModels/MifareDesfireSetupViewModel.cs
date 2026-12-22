@@ -3138,6 +3138,29 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
             {
                 if (device != null)
                 {
+                    // The ISO names are checked before the reader is touched and before a key is asked for: names that cannot be used, and
+                    // a reader that cannot create them, end the task as a constraint of the protocol with nothing sent.
+                    DesfireIsoNames isoNames = null;
+
+                    if (HasApplicationIsoNames)
+                    {
+                        if (!TryGetApplicationIsoNames(out isoNames, out var isoProblem))
+                        {
+                            StatusText += string.Format("{0}: {1} ({2})\n", DateTime.Now, ResourceLoader.GetResource("textBoxStatusDesfireIsoNamesInvalid"), isoProblem);
+                            CurrentTaskErrorLevel = ERROR.ProtocolConstraint;
+
+                            return;
+                        }
+
+                        if (!device.SupportsDesfireIsoNames)
+                        {
+                            StatusText += string.Format("{0}: {1}\n", DateTime.Now, ResourceLoader.GetResource("textBoxStatusDesfireIsoNamesUnsupported"));
+                            CurrentTaskErrorLevel = ERROR.ProtocolConstraint;
+
+                            return;
+                        }
+                    }
+
                     await UpdateReaderStatusCommand.ExecuteAsync(true);
 
                     StatusText = string.Format("{0}: {1}\n", DateTime.Now, ResourceLoader.GetResource("textBoxStatusTextBoxDllLoaded"));
@@ -3162,26 +3185,45 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
                         if (IsValidAppNumberNew != false)
                         {
                             // The provider owns SearchTag -> Select PICC -> Authenticate -> CreateApplication.
-                            var createResult = await device.CreateMifareDesfireApplication(
-                                keys.Hex(SecureKeySlots.DesfirePiccCurrent),
-                                keySettings,
-                                SelectedDesfireMasterKeyEncryptionTypeCurrent,
-                                SelectedDesfireAppKeyEncryptionTypeCreateNewApp,
-                                selectedDesfireAppMaxNumberOfKeysAsInt,
-                                AppNumberNewAsInt);
-
-                            if (createResult.Code == ERROR.AuthFailure)
-                            {
-                                // PICC may allow Create/Delete without master-key authentication.
-                                StatusText += string.Format("{0}: PICC auth failed; retrying without authentication.\n", DateTime.Now);
-                                createResult = await device.CreateMifareDesfireApplication(
+                            var createResult = isoNames == null
+                                ? await device.CreateMifareDesfireApplication(
+                                    keys.Hex(SecureKeySlots.DesfirePiccCurrent),
+                                    keySettings,
+                                    SelectedDesfireMasterKeyEncryptionTypeCurrent,
+                                    SelectedDesfireAppKeyEncryptionTypeCreateNewApp,
+                                    selectedDesfireAppMaxNumberOfKeysAsInt,
+                                    AppNumberNewAsInt)
+                                : await device.CreateMifareDesfireApplicationWithIsoNames(
                                     keys.Hex(SecureKeySlots.DesfirePiccCurrent),
                                     keySettings,
                                     SelectedDesfireMasterKeyEncryptionTypeCurrent,
                                     SelectedDesfireAppKeyEncryptionTypeCreateNewApp,
                                     selectedDesfireAppMaxNumberOfKeysAsInt,
                                     AppNumberNewAsInt,
-                                    authenticateToPICCFirst: false);
+                                    isoNames);
+
+                            if (createResult.Code == ERROR.AuthFailure)
+                            {
+                                // PICC may allow Create/Delete without master-key authentication.
+                                StatusText += string.Format("{0}: PICC auth failed; retrying without authentication.\n", DateTime.Now);
+                                createResult = isoNames == null
+                                    ? await device.CreateMifareDesfireApplication(
+                                        keys.Hex(SecureKeySlots.DesfirePiccCurrent),
+                                        keySettings,
+                                        SelectedDesfireMasterKeyEncryptionTypeCurrent,
+                                        SelectedDesfireAppKeyEncryptionTypeCreateNewApp,
+                                        selectedDesfireAppMaxNumberOfKeysAsInt,
+                                        AppNumberNewAsInt,
+                                        authenticateToPICCFirst: false)
+                                    : await device.CreateMifareDesfireApplicationWithIsoNames(
+                                        keys.Hex(SecureKeySlots.DesfirePiccCurrent),
+                                        keySettings,
+                                        SelectedDesfireMasterKeyEncryptionTypeCurrent,
+                                        SelectedDesfireAppKeyEncryptionTypeCreateNewApp,
+                                        selectedDesfireAppMaxNumberOfKeysAsInt,
+                                        AppNumberNewAsInt,
+                                        isoNames,
+                                        authenticateToPICCFirst: false);
                             }
 
                             if (createResult.Code == ERROR.NoError)
@@ -3235,6 +3277,31 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
             {
                 if (device != null)
                 {
+                    // The ISO file ID is checked before the reader is touched and before a key is asked for (see the application).
+                    ushort isoFileId = 0;
+                    var hasIsoFileId = IsoNewFileId != null;
+
+                    if (hasIsoFileId)
+                    {
+                        var kindHasIsoId = SelectedDesfireFileType == FileType_MifareDesfireFileType.StdDataFile || SelectedDesfireFileType == FileType_MifareDesfireFileType.BackupFile;
+
+                        if (!TryGetFileIsoId(out isoFileId) || !kindHasIsoId)
+                        {
+                            StatusText += string.Format("{0}: {1}\n", DateTime.Now, ResourceLoader.GetResource("textBoxStatusDesfireIsoFileIdInvalid"));
+                            CurrentTaskErrorLevel = ERROR.ProtocolConstraint;
+
+                            return;
+                        }
+
+                        if (!device.SupportsDesfireIsoNames)
+                        {
+                            StatusText += string.Format("{0}: {1}\n", DateTime.Now, ResourceLoader.GetResource("textBoxStatusDesfireIsoNamesUnsupported"));
+                            CurrentTaskErrorLevel = ERROR.ProtocolConstraint;
+
+                            return;
+                        }
+                    }
+
                     await UpdateReaderStatusCommand.ExecuteAsync(true);
 
                     StatusText = string.Format("{0}: {1}\n", DateTime.Now, ResourceLoader.GetResource("textBoxStatusTextBoxDllLoaded"));
@@ -3252,15 +3319,26 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
                     {
                         // The provider owns the complete DESFire operation boundary:
                         // SearchTag (TWN4 LEGIC) -> Select -> Authenticate -> CreateFile.
-                        var result = await device.CreateMifareDesfireFile(
-                            keys.Hex(SecureKeySlots.DesfireAppCurrent),
-                            SelectedDesfireAppKeyEncryptionTypeCurrent,
-                            SelectedDesfireFileType,
-                            accessRights,
-                            SelectedDesfireFileCryptoMode,
-                            AppNumberCurrentAsInt,
-                            FileNumberCurrentAsInt,
-                            FileSizeCurrentAsInt);
+                        var result = hasIsoFileId
+                            ? await device.CreateMifareDesfireFileWithIsoId(
+                                keys.Hex(SecureKeySlots.DesfireAppCurrent),
+                                SelectedDesfireAppKeyEncryptionTypeCurrent,
+                                SelectedDesfireFileType,
+                                accessRights,
+                                SelectedDesfireFileCryptoMode,
+                                AppNumberCurrentAsInt,
+                                FileNumberCurrentAsInt,
+                                FileSizeCurrentAsInt,
+                                isoFileId)
+                            : await device.CreateMifareDesfireFile(
+                                keys.Hex(SecureKeySlots.DesfireAppCurrent),
+                                SelectedDesfireAppKeyEncryptionTypeCurrent,
+                                SelectedDesfireFileType,
+                                accessRights,
+                                SelectedDesfireFileCryptoMode,
+                                AppNumberCurrentAsInt,
+                                FileNumberCurrentAsInt,
+                                FileSizeCurrentAsInt);
 
                         if (result == ERROR.NoError)
                         {

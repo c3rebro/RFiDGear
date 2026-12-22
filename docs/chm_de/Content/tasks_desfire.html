@@ -56,6 +56,17 @@ halten die Einstellungen daf&uuml;r.</p>
 (mit einer Schl&uuml;sselnummer).</li>
 </ul>
 
+<h2>ISO-Namen: NFC-Forum-Type-4-Tags</h2>
+
+<p>Eine Karte ab der Generation EV1 antwortet auch auf ISO-Kommandos, und ein NFC-Leser findet darauf einen Type-4-Tag an Namen, die beim Anlegen der Applikation und ihrer Dateien festgelegt werden: Die Applikation hat eine <strong>ISO-ID der DF</strong> (<code>E110</code>) und einen <strong>DF-Namen</strong> (<code>D2760000850101</code>), die Datei mit dem Capability Container die ISO-Datei-ID <code>E103</code> und die NDEF-Datei <code>E104</code>. Die Aufgabe <strong>Applikation anlegen</strong> hat die Felder <strong>ISO-ID der DF</strong> und <strong>DF-Name</strong>, die Aufgabe <strong>Datei anlegen</strong> das Feld <strong>ISO-Datei-ID</strong>. Alle drei sind freiwillige Texte aus Hexadezimalziffern (4 Ziffern f&uuml;r eine ID, 1 bis 16 Bytes f&uuml;r den DF-Namen). Solange sie leer sind, tun die Aufgaben, was sie immer taten, und ein Projekt, das sie nie benutzt hat, wird genau wie vorher gespeichert.</p>
+
+<ul>
+<li>Ein DF-Name braucht die ISO-ID der DF. <code>0000</code>, <code>FFFF</code>, <code>3F00</code> und <code>3FFF</code> beh&auml;lt ISO f&uuml;r sich und sie werden abgelehnt, ebenso ein Text, der nicht hexadezimal ist. Das Feld wird dann rot, und die Aufgabe endet mit <strong>Protokolleinschr&auml;nkung</strong>, ohne die Karte zu ber&uuml;hren.</li>
+<li>Nur eine Standard-Datendatei und eine Backup-Datei kann eine ISO-Datei-ID haben.</li>
+<li>Die Namen lassen sich sp&auml;ter nicht &auml;ndern. Eine Karte der ersten Generation (DESFire EV0) kennt sie nicht.</li>
+<li>Vorerst legt nur ein PC/SC-Leser sie an. Der Elatec TWN4 endet mit <strong>Protokolleinschr&auml;nkung</strong> und sendet nichts (das ist geplant).</li>
+</ul>
+
 <h2>Pr&uuml;fungen mit Vergleich</h2>
 
 <p>Die Aufgaben <strong>Pr&uuml;fung: App Konfig</strong> und <strong>Pr&uuml;fung: Dateieinstellungen</strong> lesen etwas von der Karte und vergleichen es mit dem, was Sie erwarten. Die Aufgabe endet mit

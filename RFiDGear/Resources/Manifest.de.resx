@@ -696,6 +696,24 @@ Soll die Aktualisierung jetzt herunter geladen und installiert werden?</value>
   <data name="ENUM.TaskType_MifareUltralightTask.None" xml:space="preserve">
     <value>Kein</value>
   </data>
+  <data name="textBoxStatusDesfireIsoNamesInvalid" xml:space="preserve">
+    <value>Die ISO-Namen der Applikation sind nicht verwendbar</value>
+  </data>
+  <data name="textBoxStatusDesfireIsoNamesUnsupported" xml:space="preserve">
+    <value>Dieses Leseger&#228;t kann keine Applikationen oder Dateien mit ISO-Namen anlegen.</value>
+  </data>
+  <data name="textBoxStatusDesfireIsoFileIdInvalid" xml:space="preserve">
+    <value>Die ISO-Datei-ID ist nicht verwendbar: vier Hexadezimalziffern, nicht 0000, FFFF, 3F00 oder 3FFF, und nur eine Standarddatei oder eine Backup-Datei hat eine.</value>
+  </data>
+  <data name="labelContentMifareDesfireIsoDfId" xml:space="preserve">
+    <value>ISO-ID der DF (hex):</value>
+  </data>
+  <data name="labelContentMifareDesfireIsoDfName" xml:space="preserve">
+    <value>DF-Name (hex):</value>
+  </data>
+  <data name="labelContentMifareDesfireIsoFileId" xml:space="preserve">
+    <value>ISO-Datei-ID (hex):</value>
+  </data>
   <data name="textBoxStatusTextBoxDllLoaded" xml:space="preserve">
     <value>Treiber erfolgreich geladen</value>
   </data>

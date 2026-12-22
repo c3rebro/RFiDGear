@@ -189,7 +189,7 @@
                         </ToggleButton.ToolTip>
                     </CheckBox>
                     <Button
-                        Grid.Row="6"
+                        Grid.Row="8"
                         Grid.ColumnSpan="3"
                         Height="26"
                         Padding="5,2"
@@ -200,7 +200,7 @@
                         Command="{Binding CreateAppCommand}"
                         Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='buttonContentMifareDesfireAppCreationCreateApp'}" />
                     <Label
-                        Grid.Row="4"
+                        Grid.Row="6"
                         Margin="8,0,8,4"
                         VerticalAlignment="Center"
                         HorizontalAlignment="Stretch"
@@ -209,7 +209,7 @@
                         Visibility="{Binding ShowDeleteApplicationInputs, Converter={StaticResource BoolToVisConv}}"
                         Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='labelDesfireDeleteAuthMethod'}" />
                     <ComboBox
-                        Grid.Row="4"
+                        Grid.Row="6"
                         Grid.Column="1"
                         Grid.ColumnSpan="2"
                         Height="26"
@@ -221,7 +221,7 @@
                         ItemsSource="{dal:Enumerate {x:Type dal:DesfireDeleteAuthMethod}}"
                         SelectedItem="{Binding SelectedDesfireDeleteAuthMethod, Converter={StaticResource Localization}, ConverterParameter={x:Type dal:DesfireDeleteAuthMethod}, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
                     <Button
-                        Grid.Row="5"
+                        Grid.Row="7"
                         Grid.ColumnSpan="3"
                         Margin="10,3,10,8"
                         Height="26"
@@ -259,7 +259,85 @@
                             </Style>
                         </TextBox.Resources>
                     </TextBox>
+                    <Label
+                        Grid.Row="4"
+                        Margin="8,0,8,8"
+                        VerticalAlignment="Stretch"
+                        HorizontalAlignment="Stretch"
+                        VerticalContentAlignment="Center"
+                        HorizontalContentAlignment="Left"
+                        Visibility="{Binding ShowCreateApplicationInputs, Converter={StaticResource BoolToVisConv}}"
+                        Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='labelContentMifareDesfireIsoDfId'}" />
+                    <TextBox
+                        Grid.Row="4"
+                        Grid.Column="1"
+                        Grid.ColumnSpan="2"
+                        Height="26"
+                        Margin="8,0,8,8"
+                        VerticalAlignment="Stretch"
+                        HorizontalAlignment="Stretch"
+                        VerticalContentAlignment="Center"
+                        HorizontalContentAlignment="Left"
+                        Visibility="{Binding ShowCreateApplicationInputs, Converter={StaticResource BoolToVisConv}}"
+                        Text="{Binding IsoAppFileId, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" Cursor="IBeam">
+                        <TextBox.Resources>
+                            <Style TargetType="TextBox">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsValidIsoAppFileId}" Value="True">
+                                        <Setter Property="Foreground" Value="Green" />
+                                        <Setter Property="Background" Value="White" />
+                                        <Setter Property="FontWeight" Value="Normal" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsValidIsoAppFileId}" Value="False">
+                                        <Setter Property="Foreground" Value="Black" />
+                                        <Setter Property="Background" Value="Red" />
+                                        <Setter Property="FontWeight" Value="Normal" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBox.Resources>
+                    </TextBox>
+                    <Label
+                        Grid.Row="5"
+                        Margin="8,0,8,8"
+                        VerticalAlignment="Stretch"
+                        HorizontalAlignment="Stretch"
+                        VerticalContentAlignment="Center"
+                        HorizontalContentAlignment="Left"
+                        Visibility="{Binding ShowCreateApplicationInputs, Converter={StaticResource BoolToVisConv}}"
+                        Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='labelContentMifareDesfireIsoDfName'}" />
+                    <TextBox
+                        Grid.Row="5"
+                        Grid.Column="1"
+                        Grid.ColumnSpan="2"
+                        Height="26"
+                        Margin="8,0,8,8"
+                        VerticalAlignment="Stretch"
+                        HorizontalAlignment="Stretch"
+                        VerticalContentAlignment="Center"
+                        HorizontalContentAlignment="Left"
+                        Visibility="{Binding ShowCreateApplicationInputs, Converter={StaticResource BoolToVisConv}}"
+                        Text="{Binding IsoAppDfName, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" Cursor="IBeam">
+                        <TextBox.Resources>
+                            <Style TargetType="TextBox">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsValidIsoAppDfName}" Value="True">
+                                        <Setter Property="Foreground" Value="Green" />
+                                        <Setter Property="Background" Value="White" />
+                                        <Setter Property="FontWeight" Value="Normal" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsValidIsoAppDfName}" Value="False">
+                                        <Setter Property="Foreground" Value="Black" />
+                                        <Setter Property="Background" Value="Red" />
+                                        <Setter Property="FontWeight" Value="Normal" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBox.Resources>
+                    </TextBox>
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="auto" />
+                        <RowDefinition Height="auto" />
                         <RowDefinition Height="auto" />
                         <RowDefinition Height="auto" />
                         <RowDefinition Height="auto" />

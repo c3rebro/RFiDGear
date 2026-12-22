@@ -456,8 +456,24 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
 - The existing create commands were turned into one implementation each with
   the ISO names as the one optional difference (`CreateApplicationCoreAsync`,
   `CreateFileCoreAsync`), so the command without names sends what it always sent.
-- **Not run on a card:** the creation with ISO names through LibLogicalAccess
-  (the cases need a blank card or a free application number; see the NFC notes).
+- **The task boxes (M3b).** The dialog has no preview or sample for them: the
+  tabs are checked by `DesfireIsoDialogLayoutTests`, which lays the two tabs out
+  without a window and asserts that nothing lies on anything else (a box in a
+  wrong row would), and which writes pictures of the tabs when
+  `RFIDGEAR_RENDER_DIR` is set (that is how the first layout was looked at: the
+  captions were cut off at 172 pixels, and the box of the file tab belongs above
+  the empty space, not below it). The two tabs are grids with literal row
+  numbers: a new row means renumbering the rows below it (the script of the
+  change counted the matches), and the row of the new box is `Auto` while the
+  one that takes the free space stays the star row.
+- **The view model builds WPF controls in its constructor**, so even a test of
+  its properties must run on an STA thread (`OnSta` in the test class).
+- **`XmlSerializer` leaves a `null` string out, not an empty one**: the setters
+  store `null` for an empty or blank box, or a cleared box would write an empty
+  element and change the text of the project.
+- **Run on a card:** the creation with ISO names through the provider ran in
+  the hardware case of #459 (`DesfireIsoNamesHardwareTests`); the task itself
+  (the dialog, the loop) has run against a fake reader only.
 
 ## Placeholders `{{Group.Name}}`: facts that bite
 
