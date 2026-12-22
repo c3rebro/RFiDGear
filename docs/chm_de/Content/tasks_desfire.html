@@ -67,6 +67,17 @@ halten die Einstellungen daf&uuml;r.</p>
 <li>Ein PC/SC-Leser und der Elatec TWN4 legen sie an. Der TWN4 tut es <strong>ohne Authentifizierung</strong>: Die Karte muss das Anlegen ohne Schl&uuml;ssel erlauben, wie eine leere Karte, oder eine Applikation, deren Schl&uuml;sseleinstellungen das Anlegen von Dateien ohne den Master-Schl&uuml;ssel erlauben. Den Schl&uuml;ssel der Aufgabe benutzt der TWN4 nicht (die Aufgabe fragt noch einmal ohne PICC-Authentifizierung), und eine Karte, die einen Schl&uuml;ssel verlangt, beendet die Aufgabe mit <strong>Authentifizierung fehlgeschlagen</strong>. Mit einem PC/SC-Leser authentifiziert die Aufgabe wie bei jeder Applikation.</li>
 </ul>
 
+<h3>Eine leere Karte in einem Schritt als Type-4-Tag vorbereiten</h3>
+
+<p>Der Men&uuml;punkt <strong>Bearbeiten &gt; Aufgabe erstellen / bearbeiten &gt; Mifare Aufgabe &gt; NFC-Type-4-Tag-Aufgaben hinzuf&uuml;gen (Desfire)</strong> f&uuml;gt dem Projekt f&uuml;nf gew&ouml;hnliche Desfire-Aufgaben hinzu, nach den vorhandenen und mit den n&auml;chsten freien Indizes. Jede l&auml;uft nur, wenn die davor ohne Fehler endete: <strong>Applikation anlegen</strong> <code>0x000001</code> mit der ISO-ID <code>E110</code> und dem DF-Namen <code>D2760000850101</code> (AES, ein Schl&uuml;ssel, Schl&uuml;sseleinstellungen <code>0F</code>); <strong>Datei anlegen</strong> 1 mit der ISO-Datei-ID <code>E103</code> (15 Bytes, der Capability Container: Lesen frei, Schreiben mit Schl&uuml;ssel 0); <strong>Datei anlegen</strong> 2 mit <code>E104</code> (2048 Bytes, die NDEF-Nachricht: Lesen und Schreiben frei); <strong>Daten schreiben</strong> des Capability Containers in Datei 1; und <strong>Dateieinstellungen &auml;ndern</strong> von Datei 1 auf Lesen frei und kein Schreiben (Schl&uuml;ssel 0 kann das noch &auml;ndern).</p>
+
+<ul>
+<li>Die Aufgaben sind keine neue Art von Aufgabe: &Ouml;ffnen, &auml;ndern, l&ouml;schen oder starten Sie sie wie jede andere. Beim Hinzuf&uuml;gen wird nichts an eine Karte gesendet.</li>
+<li>Die Schl&uuml;ssel darin sind die Werkschl&uuml;ssel einer neuen Karte: ein PICC-Schl&uuml;ssel aus Nullen (2K3DES) und ein AES-Schl&uuml;ssel aus Nullen f&uuml;r die neue Applikation. &Auml;ndern Sie sie f&uuml;r eine Karte mit anderen Schl&uuml;sseln.</li>
+<li>F&uuml;hren Sie sie auf einer leeren Karte aus oder auf einer Karte ohne Applikation 1: Eine zweite Anlage lehnt die Karte ab und beendet die erste Aufgabe, so dass keine der anderen l&auml;uft.</li>
+<li>Beide Leser k&ouml;nnen es. Der Elatec TWN4 legt ohne Authentifizierung an, seine Karte muss das Anlegen ohne Schl&uuml;ssel also erlauben (eine leere Karte tut das).</li>
+</ul>
+
 <h2>Pr&uuml;fungen mit Vergleich</h2>
 
 <p>Die Aufgaben <strong>Pr&uuml;fung: App Konfig</strong> und <strong>Pr&uuml;fung: Dateieinstellungen</strong> lesen etwas von der Karte und vergleichen es mit dem, was Sie erwarten. Die Aufgabe endet mit
