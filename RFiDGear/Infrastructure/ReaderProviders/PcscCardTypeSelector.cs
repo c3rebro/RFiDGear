@@ -37,9 +37,9 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         /// <returns><see langword="true"/> for the generic ATR.</returns>
         internal static bool IsGenericIsoDepAtr(byte[]? atr)
         {
+            // The kind says that the ATR is made from an ATS (its length is 5 plus the historical bytes); one historical byte makes it 6.
             return PcscCardAtr.KindOf(atr) == PcscCardKind.Iso14443Part4
-                && atr!.Length == 6
-                && (atr[1] & 0x0F) == 1
+                && (atr![1] & 0x0F) == 1
                 && atr[4] == 0x80;
         }
 

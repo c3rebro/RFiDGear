@@ -1074,7 +1074,21 @@ allowlist is structural (`Infrastructure/ExtensionHost/CardTagSessions.cs`).
   every status word. The OMNIKEY 5422CL answers `6E00` to a command after a
   non-read command, **and the command may have been carried out**, so the link
   puts a one-byte READ BINARY between two such frames (the hardware cases show
-  it works). **It carries a tag of ISO 14443-A part 3 too** (M2d,
+  it works). **The operations of the provider itself connect a DESFire card
+  that has the generic ATR `3B 81 80 01 80 80` in EV1 mode**
+  (`PcscCardTypeSelector`, `MatchCardTypeToTheCard` before every connect of
+  `tryInitReader` and of the fresh connect of a page operation): the library
+  cannot name that ATR (a DESFire EV3 on the OMNIKEY 5422CL), its connect
+  throws "Wrong Class" and every DESFire task on that reader failed. Only that
+  one ATR is matched, so another ISO-DEP card keeps what the library makes of
+  it, and the type is put back for the next card (a tag or a Classic card after
+  a DESFire card is never connected as one). The provider also **notes native
+  traffic** (`NoteNativeCardTraffic`): a session of an extension that follows
+  the read of a chip or a DESFire task starts with the spacer (the reader
+  answers `6E00` to the first SELECT after native frames), and one that
+  follows ISO frames does not (the spacer in front of the first SELECT then
+  makes it answer `6E00`); a session clears the note when it ends.
+  **It carries a tag of ISO 14443-A part 3 too** (M2d,
   `PcscType2.cs`): a card that the card name in its ATR calls a Classic
   (`PcscCardAtr.IsMifareClassicFamily`) is never connected or read, because a
   refused read halts it (`CardNotSupported`); any other tag is connected with
