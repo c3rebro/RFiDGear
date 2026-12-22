@@ -5,7 +5,9 @@ using RFiDGear.Infrastructure;
 using RFiDGear.Infrastructure.Tasks;
 using RFiDGear.Infrastructure.Tasks.Interfaces;
 using RFiDGear.Models;
+using RFiDGear.Services.ExtensionTasks;
 
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -51,15 +53,26 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
 
         /// <summary>
         /// Gets or sets the settings of the task: a text that only the extension reads and writes. The project keeps it as it is, also
-        /// when the extension is not installed. It has to be storable in an XML text (<c>ExtensionTaskPayload</c>); the host checks
-        /// that where a payload comes from an extension.
+        /// when the extension is not installed. A text that cannot be saved in a project (a control character that XML forbids, a lone
+        /// surrogate, more than a million characters) is refused, because it would make every later save of the project fail; a
+        /// <see langword="null"/> is the empty text. <b>Line breaks are kept as a line feed</b>: an XML file does not keep a carriage
+        /// return in a text (a reader turns <c>CR LF</c> and <c>CR</c> into <c>LF</c>), so the text is changed when it is set, and
+        /// the text that was saved is the text that is loaded.
         /// </summary>
+        /// <exception cref="ArgumentException">The text cannot be saved in a project.</exception>
         public string Payload
         {
             get => payload;
             set
             {
-                payload = value ?? string.Empty;
+                var text = value ?? string.Empty;
+
+                if (!ExtensionTaskPayload.IsStorable(text))
+                {
+                    throw new ArgumentException("The settings of a task cannot be saved in a project.", nameof(value));
+                }
+
+                payload = text.Replace("\r\n", "\n", StringComparison.Ordinal).Replace('\r', '\n');
                 OnPropertyChanged(nameof(Payload));
             }
         }

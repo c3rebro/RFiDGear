@@ -1071,6 +1071,31 @@ such a slot. The key manager lists the SAM only for the slots in
 `SamKeySlots.Offered`: the keys of the authentication and of the key changes
 of the PICC and of an application, which four commands use.
 
+An extension can add a kind of task to the project (`IExtensionTask` in
+`RFiDGear.Contracts`, exported with `[ExtensionTask("id", "Display name")]` from
+the SDK; the rules are in the SDK's README). `ExtensionTaskRegistry`
+(`Services/ExtensionTasks`) is modelled on `SecureKeyRegistry`: it finds the
+kinds once (an invalid or shared id, unreadable metadata and a task that cannot
+be created are ignored with a log entry), runs every call on a worker thread
+under a time limit (5 s to check the settings or make default ones, 2 minutes
+to run) and turns anything a task does wrong into an answer (`Unknown`, with
+`ExtensionFailed`, `Timeout`, `NoResult` or `Cancelled` as the detail), logging
+only the type of an exception. `MefHelper` probes the task exports with the
+provider exports, so a task export that breaks costs the host nothing.
+`ExtensionTaskViewModel` is the **only** new kind of element in a project file,
+however many kinds extensions bring: `KindId`, `Payload` (a text that only the
+extension reads; line breaks are kept as line feeds because XML does not keep a
+carriage return, and a text XML cannot keep is refused by the setter),
+`SelectedTaskDescription` and the index and condition fields of every task. It
+reads no extension: a project from a PC with another extension loads, is
+written back unchanged and has the same revision. What a run writes
+(`CurrentTaskErrorLevel`, `ExecutionState`, `IsTaskCompletedSuccessfully`,
+`AttemptResults`, `Args`) is `XmlIgnore`d, so the revision of a project does not
+change with a run. `ExtensionTaskStatus` holds
+only names of `ERROR` (a test pins it), so `ERROR` did not change. This is the
+model; the loop that runs such a task and the dialog that edits it are the next
+two steps.
+
 An extension that needs more than the contract (services, a database driver,
 a PDF engine) keeps that code in a support library named
 `RFiDGear.ExtensionLibraries.<Name>`; the first is

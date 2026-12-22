@@ -568,3 +568,38 @@ Both test projects (`RFiDGear.Tests` and `RFiDGear.HIL.Tests`) run on xunit.v3. 
 - **A skip ends the test as a skip**: `Assert.Skip(reason)` and `SkipException.ForSkip(reason)` are reported as skipped, no longer as a failure with the message `$XunitDynamicSkip$`. `Assert.Throws` and `Record.Exception` do not catch a skip; a test of the skip itself catches the `SkipException` with `try`/`catch` (`HilSecureKeyFixtureTests`).
 - **Changed signatures**: `IAsyncLifetime` returns `ValueTask`; `ITestOutputHelper` is in `Xunit`; `[TestCaseOrderer]` takes a type, and `ITestCaseOrderer` takes and returns an `IReadOnlyCollection` (`HilCaseOrderer`); a class that extends `FactAttribute` or `TheoryAttribute` takes the caller's file and line (`HilFactAttributes`, rule xUnit3003); the assembly attribute for "no parallelism" is `[assembly: Parallelization(Mode = ParallelMode.None)]`.
 - **Analyzers**: the ones of xunit.v3 advise on tests that were written for xunit 2 (about 240 times `xUnit1051`, pass `TestContext.Current.CancellationToken`; also `xUnit2031`, `xUnit2029`, `xUnit1069`, `xUnit1073`). They are turned off for the unit tests in `RFiDGear.Tests.csproj` with a comment, and are a follow-up of their own.
+
+## Tasks of extensions (M4a): facts that bite
+
+- **A payload is a text, and an XML file does not keep a carriage return.**
+  `XmlSerializer` writes `CR LF` as it is and the reader gives `LF` back, so a
+  payload saved with `CR LF` came back different and the revision of a loaded
+  project differed from the one before the save.
+  `ExtensionTaskViewModel.Payload` turns `CR LF` and `CR` into `LF` **when it
+  is set**, which makes the saved text the loaded text; the contract says so.
+  The rest of the text (markup, `]]>`, leading and trailing spaces, tabs,
+  Unicode, a million characters) round-trips as it is. The setter refuses what
+  XML cannot keep (control characters, lone surrogates, more than 1,048,576
+  characters): one such payload would make every later save of the project
+  fail.
+- **`XmlConvert.IsXmlChar(char)` says yes to a lone low surrogate.**
+  `ExtensionTaskPayload.IsStorable` checks the pairs itself. A test that needs
+  a lone surrogate builds the string in code: a theory row is turned into
+  U+FFFD by the runner's serialization, and the test then passes or fails for
+  the wrong reason.
+- **A new type in `RFiDGear.Contracts` or the SDK changes an approved snapshot
+  that the test project copies to its output folder.** After
+  `RFIDGEAR_UPDATE_API_SNAPSHOT=1` the next run must **build** (`--no-build`
+  reads the old copy and fails with the lines of the new snapshot "only in the
+  current code"). The update also rewrites the snapshot of the bridge: check
+  `git diff` and restore the files that did not change.
+- **The registry runs a task on a worker thread and does not wait for a task
+  that ignores its token.** A test must not assert that the thread differs
+  from the caller's (a test method runs on a pool thread that is free again
+  once it awaits, and the task can get the same thread): it asserts that there
+  is no synchronization context and that the thread is a pool thread. A mutant
+  that never released a lock in a provider test hung a whole mutation run:
+  every call of such a test needs a time limit.
+- The task view model reads **no** extension and knows no registry; the loop
+  asks the registry (the next step). Key bindings for the tasks of extensions
+  are not part of this version: none of the kinds so far uses a card key.
