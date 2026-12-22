@@ -359,12 +359,27 @@ namespace RFiDGear.Tests
             }));
             var after = new List<MifareUltralightSetupViewModel>();
 
+            // The moment the answer of the task is written to the task is right after the watchdog was given back to the loop.
+            bool? runningWhenTheAnswerIsIn = null;
+
             await RunWithTimerAsync(
                 registry,
                 null,
                 null,
                 timer,
-                () => Ext("0"),
+                () =>
+                {
+                    var extension = Ext("0");
+                    extension.PropertyChanged += (_, e) =>
+                    {
+                        if (e.PropertyName == nameof(ExtensionTaskViewModel.IsTaskCompletedSuccessfully))
+                        {
+                            runningWhenTheAnswerIsIn = timer.Running;
+                        }
+                    };
+
+                    return extension;
+                },
                 () => Added(after, new MifareUltralightSetupViewModel { CurrentTaskIndex = "1", SelectedTaskType = TaskType_MifareUltralightTask.ReadData }));
 
             // The registry owns the deadline of the task: a watchdog of seconds would give up a task that is only slow.
@@ -375,6 +390,7 @@ namespace RFiDGear.Tests
             Assert.True(at > 0);
             Assert.Equal("stop", timer.Events[at - 1]);
             Assert.Equal(new[] { "stop", "start", "enabled=True" }, timer.Events.Skip(at + 1).Take(3));
+            Assert.True(runningWhenTheAnswerIsIn);
             Assert.Single(after[0].AttemptResults);   // the run went on to the next task
         }
 
