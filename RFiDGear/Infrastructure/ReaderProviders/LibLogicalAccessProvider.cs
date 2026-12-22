@@ -585,7 +585,10 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                         return false;
                     }
 
-                    MatchCardTypeToTheCard();
+                    if (MatchCardTypeToTheCard() && !readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION))
+                    {
+                        return false;
+                    }
 
                     if (!readerUnit.connect())
                     {
@@ -1317,13 +1320,13 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
                 // Keys to use for authentication
 
-                // Get the card storage service
-                StorageCardService storage = (StorageCardService)card.getService(CardServiceType.CST_STORAGE);
-
                 var readKey = MakeDesfireKey((LibLogicalAccess.Card.DESFireKeyType)_keyTypeAppReadKey, _appReadKey);
 
                 if (await tryInitReader())
                 {
+                    // The chip of this connection, not the one that an earlier call left (a new provider has none).
+                    card = readerUnit.getSingleChip();
+
                     if (card.getCardType() == "DESFire" ||
                         card.getCardType() == "DESFireEV1" ||
                         card.getCardType() == "DESFireEV2" ||
@@ -1339,13 +1342,13 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
                                 cmd.authenticate((byte)_readKeyNo, readKey);
 
-                                MifareDESFireData = cmd.readData((byte)_fileNo, 0, (uint)_fileSize, LibLogicalAccess.Card.EncryptionMode.CM_ENCRYPT).ToArray();
+                                MifareDESFireData = cmd.readData((byte)_fileNo, 0, (uint)_fileSize, (LibLogicalAccess.Card.EncryptionMode)_encMode).ToArray();
                             }
                             catch
                             {
                                 cmd.selectApplication((uint)_appID);
 
-                                MifareDESFireData = cmd.readData((byte)_fileNo, 0, (uint)_fileSize, LibLogicalAccess.Card.EncryptionMode.CM_ENCRYPT).ToArray();
+                                MifareDESFireData = cmd.readData((byte)_fileNo, 0, (uint)_fileSize, (LibLogicalAccess.Card.EncryptionMode)_encMode).ToArray();
                             }
 
                             return ERROR.NoError;
@@ -1401,13 +1404,13 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
                 // Keys to use for authentication
 
-                // Get the card storage service
-                StorageCardService storage = (StorageCardService)card.getService(CardServiceType.CST_STORAGE);
-
                 var writeKey = MakeDesfireKey((LibLogicalAccess.Card.DESFireKeyType)_keyTypeAppWriteKey, _appWriteKey);
 
                 if (await tryInitReader())
                 {
+                    // The chip of this connection, not the one that an earlier call left (a new provider has none).
+                    card = readerUnit.getSingleChip();
+
                     if (card.getCardType() == "DESFire" ||
                         card.getCardType() == "DESFireEV1" ||
                         card.getCardType() == "DESFireEV2" ||
@@ -1421,7 +1424,7 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
                             cmd.authenticate((byte)_writeKeyNo, writeKey);
 
-                            cmd.writeData((byte)_fileNo, 0, new ByteVector(_data), LibLogicalAccess.Card.EncryptionMode.CM_ENCRYPT);
+                            cmd.writeData((byte)_fileNo, 0, new ByteVector(_data), (LibLogicalAccess.Card.EncryptionMode)_encMode);
 
                             return ERROR.NoError;
                         }
@@ -2614,27 +2617,35 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
         // Step two of a connect, after the reader has seen the card and before connect(): the generic ATR of a DESFire card that the library
         // cannot name makes its connect fail, and EV1 mode makes it work. The ATR is read without connecting. A reader that cannot say
-        // leaves the unit as it was.
-        private void MatchCardTypeToTheCard()
+        // leaves the unit as it was. The library makes the chip of the card when it sees it, from the type of the unit at that moment (see
+        // PcscCardTypeSelector), so a type that is set now only counts for a chip that is made again: the caller waits for the card a
+        // second time when this says that it set a type (the card is there, so the wait ends at once).
+        private bool MatchCardTypeToTheCard()
         {
             if (readerUnit is not PCSCReaderUnit pcscUnit)
             {
-                return;
+                return false;
             }
 
             try
             {
                 var wanted = cardTypeSelector.Force(pcscUnit.getATR()?.ToArray(), readerUnit.getCardType());
 
-                if (wanted != null)
+                if (wanted == null)
                 {
-                    readerUnit.setCardType(wanted);
+                    return false;
                 }
+
+                readerUnit.setCardType(wanted);
+
+                return true;
             }
             catch (Exception e)
             {
                 // Only the type: the text of the library can hold the name of the reader.
                 Log.ForContext<LibLogicalAccessProvider>().Debug("PC/SC could not match the card type to the card ({ExceptionType}).", e.GetType().Name);
+
+                return false;
             }
         }
 
@@ -2655,10 +2666,9 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                     {
                         ReleaseForcedCardType();
 
-                        if (readerUnit?.connectToReader() == true && readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION))
+                        if (readerUnit?.connectToReader() == true && readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION)
+                            && (!MatchCardTypeToTheCard() || readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION)))
                         {
-                            MatchCardTypeToTheCard();
-
                             if (readerUnit?.connect() == true)
                             {
                                 ReaderUnitName = ReaderUnitName ?? readerUnit.getConnectedName();

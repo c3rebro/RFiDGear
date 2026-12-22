@@ -173,6 +173,10 @@ namespace RFiDGear.HIL.Tests
             var chip = Assert.IsType<MifareDesfireChipModel>(provider.GenericChip);
             Assert.False(string.IsNullOrEmpty(chip.UID));
 
+            // EV1 mode makes a chip of the generation EV1 (with its commands: the key types AES and the ISO calls need them), not the
+            // generic DESFire chip that the library makes of a card whose ATR it cannot name.
+            Assert.Equal(CARD_TYPE.DESFireEV1, chip.CardType);
+
             // For the person who runs it (never the UID): what the provider made of the card.
             TestContext.Current.TestOutputHelper?.WriteLine($"DESFire card read: type {chip.CardType}, UID of {chip.UID.Length / 2} bytes.");
 
