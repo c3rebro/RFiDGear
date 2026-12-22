@@ -317,7 +317,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
             _map = link.Map;
             Chip = _map == null
                 ? Type2ChipInfo.Unidentified
-                : new Type2ChipInfo(NameOf(_map.Variant), _map.PageCount, UltralightMemoryMap.FirstUserPage, _map.LastUserPage);
+                : new Type2ChipInfo(link.ChipName ?? NameOf(_map.Variant), _map.PageCount, UltralightMemoryMap.FirstUserPage, _map.LastUserPage);
         }
 
         /// <inheritdoc/>

@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -43,13 +44,38 @@ namespace RFiDGear.Tests.CardAccess
         {
             Assert.Equal(PcscCardKind.Unknown, PcscCardAtr.KindOf(null));
         }
+
+        [Theory]
+        [InlineData("3B8F8001804F0CA0000003060300 0100000000 6A", true)]    // Classic 1K
+        [InlineData("3B8F8001804F0CA0000003060300 0200000000 69", true)]    // Classic 4K
+        [InlineData("3B8F8001804F0CA0000003060300 2600000000 4B", true)]    // Classic Mini
+        [InlineData("3B8F8001804F0CA0000003060300 3600000000 5B", true)]    // Plus, security level 1, 2K
+        [InlineData("3B8F8001804F0CA0000003060300 3700000000 5A", true)]    // Plus, security level 1, 4K
+        [InlineData("3B8F8001804F0CA0000003060300 3D00000000 56", false)]   // Ultralight EV1 / NTAG on the OMNIKEY
+        [InlineData("3B8F8001804F0CA0000003060300 0300000000 68", false)]   // Ultralight / NTAG on the SCL3711
+        [InlineData("3B8F8001804F0CA0000003060300 3A00000000 5B", false)]   // Ultralight C
+        [InlineData("3B8F8001804F0CA0000003060B00 0100000000 6A", false)]   // the name 0001 of another standard (FeliCa) is no Classic
+        [InlineData("3B8180018080", false)]                                  // an ISO-DEP card has no name
+        [InlineData("3B8F8001804F0CA0000003060300", false)]                  // cut off in the name
+        [InlineData("", false)]
+        public void AClassicFamilyCard_IsRecognizedByTheNameInItsAtr(string atrHex, bool expected)
+        {
+            Assert.Equal(expected, PcscCardAtr.IsMifareClassicFamily(Convert.FromHexString(atrHex.Replace(" ", string.Empty))));
+        }
+
+        [Fact]
+        public void NoAtr_IsNoClassicCard()
+        {
+            Assert.False(PcscCardAtr.IsMifareClassicFamily(null));
+        }
     }
 
     /// <summary>
     /// A session of an extension on a PC/SC reader, through the real host, the real provider layer and a PC/SC reader that is a
     /// script: what is sent to the card, who holds the session gate, what the reader is left in, and what the ATR decides.
     /// </summary>
-    public class PcscCardLinkTests
+    [SuppressMessage("Minor Code Smell", "S2333:Partial is gratuitous in this context", Justification = "The other half is PcscType2Tests.cs; the analysis reads one file at a time and cannot see it.")]
+    public partial class PcscCardLinkTests
     {
         private const string Uid = "047D03B2D73884";
         private const string Ev3Atr = "3B8180018080";
@@ -95,10 +121,16 @@ namespace RFiDGear.Tests.CardAccess
                     return Task.FromResult(new PcscLinkSighting(Status, null, string.Empty, string.Empty, null));
                 }
 
-                // As the real connect: a card that does not talk ISO 14443-4 is not connected, and is judged by its ATR.
-                return Task.FromResult(PcscCardAtr.KindOf(Atr) == PcscCardKind.Iso14443Part4
-                    ? new PcscLinkSighting(Status, Atr, UidOfCard, ChipType, Card)
-                    : new PcscLinkSighting(Status, Atr, string.Empty, string.Empty, null));
+                // As the real connect: an ISO-DEP card and a tag of part 3 are connected (the tag without a type of its own and without
+                // a name); anything else, and a card that works like a Classic, is not, and is judged by its ATR.
+                var kind = PcscCardAtr.KindOf(Atr);
+
+                if (kind == PcscCardKind.Unknown || PcscCardAtr.IsMifareClassicFamily(Atr))
+                {
+                    return Task.FromResult(new PcscLinkSighting(Status, Atr, string.Empty, string.Empty, null));
+                }
+
+                return Task.FromResult(new PcscLinkSighting(Status, Atr, UidOfCard, kind == PcscCardKind.Iso14443Part4 ? ChipType : string.Empty, Card));
             }
 
             internal override void DisconnectAfterCardLink() => Disconnects++;
@@ -221,13 +253,16 @@ namespace RFiDGear.Tests.CardAccess
             Assert.False(gate.IsHeld);
         }
 
-        [Fact]
-        public async Task ATypeTwoTag_IsNotCarriedYet_TheReaderSaysSo_AndTheCardIsLetGo()
+        [Theory]
+        [InlineData("3B8F8001804F0CA0000003060300 0100000000 6A")]   // a MIFARE Classic 1K
+        [InlineData("3B8F8001804F0CA0000003060300 0200000000 69")]   // a MIFARE Classic 4K
+        public async Task AClassicCard_IsNotSupported_AndNothingIsSentToIt(string atr)
         {
-            var reader = new PcscLinkReader(NtagAtr) { ChipType = "__UNSUPPORTED__UNKNOWN" };
+            // A refused access halts a Classic card, so a session never probes one: the ATR is enough.
+            var reader = new PcscLinkReader(atr);
             var (host, _, _) = HostFor(reader);
 
-            Assert.Equal(CardSessionOpenStatus.ReaderNotSupported, (await host.OpenSessionAsync()).Status);
+            Assert.Equal(CardSessionOpenStatus.CardNotSupported, (await host.OpenSessionAsync()).Status);
 
             Assert.Empty(reader.Card.Sent);
             Assert.Equal(1, reader.Disconnects);

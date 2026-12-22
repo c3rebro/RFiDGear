@@ -88,6 +88,13 @@ namespace RFiDGear.Infrastructure.ExtensionHost
         /// </summary>
         UltralightMemoryMap? Map { get; }
 
+        /// <summary>
+        /// The name to show for the chip, or <c>null</c> to take the name of the variant of <see cref="Map"/>. A provider that finds the
+        /// layout by its structure only (the number of pages, as a PC/SC reader has to) cannot tell two chips apart that have the same
+        /// layout, and says so here instead of naming one of them.
+        /// </summary>
+        string? ChipName => null;
+
         /// <summary>Reads <paramref name="pageCount"/> pages from <paramref name="firstPage"/>. One attempt.</summary>
         /// <param name="firstPage">The first page.</param>
         /// <param name="pageCount">The number of pages.</param>

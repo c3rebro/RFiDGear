@@ -18,8 +18,7 @@ namespace RFiDGear.HIL.Tests
     /// The card access of an extension (<c>ICardAccessHost</c>) against a real reader and a real tag (see <c>NFC.md</c>): a session is
     /// opened on the card that is on the reader, the capability container of a Type 4 tag and the pages of a Type 2 tag are read, and
     /// the cases that write put everything back. They go through the same host, provider and reader layer that an extension
-    /// uses, on an Elatec TWN4 (Type 2 and Type 4 tags) or a PC/SC reader (Type 4 tags; a Type 2 tag on a PC/SC reader answers that
-    /// the reader cannot give a session until that link exists).
+    /// uses, on an Elatec TWN4 or a PC/SC reader (Type 2 and Type 4 tags on both).
     /// <para>
     /// They need the reader-scan tests (<c>readerScan</c> in <c>hil.settings.json</c>). The two that write also need
     /// <c>cardWrites</c>. No case sends a key or a password to a card, and none writes the capability container, page 3 or any
@@ -260,7 +259,7 @@ namespace RFiDGear.HIL.Tests
                     throw SkipException.ForSkip("There is no card on the reader. Put an NFC tag on it (a Type 2 tag or a DESFire card with the NDEF application).");
 
                 case CardSessionOpenStatus.ReaderNotSupported:
-                    throw SkipException.ForSkip("This reader cannot give a session on this card yet (a PC/SC reader carries ISO 14443-4 cards, a Type 2 tag on it comes with M2d; the Elatec TWN4 carries both). Put a DESFire card on it, or set \"readerKind\" to \"elatec\".");
+                    throw SkipException.ForSkip("The reader in use cannot give a session on cards at all (no card access for it). Set \"readerKind\" to \"elatec\" or \"pcsc\" and put an NFC tag on the reader.");
 
                 case CardSessionOpenStatus.CardNotSupported:
                     throw SkipException.ForSkip("The card on the reader is no NFC Forum tag that a session can carry (a Classic card, say).");

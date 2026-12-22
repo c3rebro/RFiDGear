@@ -23,11 +23,22 @@ is left.
 **Which reader:**
 
 The **Elatec TWN4** gives a session on a Type 2 and on a Type 4 tag. A **PC/SC
-reader** gives one on a Type 4 tag (an ISO 14443-4 card, told by its ATR); a
-Type 2 tag on it answers "not supported" until that link exists (milestone
-M2d), and the cases skip with that reason. With both kinds attached set
-`"readerKind"` to `"elatec"` or `"pcsc"` in `hil.settings.json`: without it the
-Elatec reader wins. A PC/SC reader needs the card on it before you start.
+reader** gives one on both: a Type 4 tag (an ISO 14443-4 card, told by its ATR)
+and a Type 2 tag (told by its ATR, then by reading: no PC/SC reader says which
+chip it is, so the layout is found by counting the pages). With both kinds
+attached set `"readerKind"` to `"elatec"` or `"pcsc"` in `hil.settings.json`:
+without it the Elatec reader wins. A PC/SC reader needs the card on it before
+you start. A MIFARE Classic card is never read on a PC/SC reader (its ATR says
+what it is), and the cases skip with "not supported".
+
+**A Type 2 tag on a PC/SC reader is named by its page count**, so the case
+`ATypeTwoTag_IsIdentified_AndItsFirstPagesAreRead` writes the name it found
+into the test output. An NTAG215 must be "NTAG215" with 135 pages and the user
+pages 4 to 129. A tag with 20 or 41 pages is named as two chips ("MIFARE
+Ultralight EV1 (MF0UL11) or NTAG210"): the reader cannot ask the tag for its
+version. Note what it says for every tag you try, the Ultralight C (48 pages)
+above all: its key pages are write-only, and the layout counts on a read of
+them going on at page 0.
 
 An **OMNIKEY 5422 or 5422CL** answers `6E00` to a command that follows a
 command that is no read (a SELECT after a SELECT, an UPDATE after an UPDATE),
