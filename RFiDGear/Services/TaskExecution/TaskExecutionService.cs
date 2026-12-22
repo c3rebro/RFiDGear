@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
@@ -1707,6 +1707,7 @@ namespace RFiDGear.Services.TaskExecution
             {
                 request.UpdateReaderBusy?.Invoke(true);
                 await check();
+                genericTask.ExecutionState = TaskExecutionState.Completed;
                 executed = true;
             }
             else if (TryResolveTaskIndex(descriptors, genericTask.SelectedExecuteConditionTaskIndex, out var targetTaskIndex))
@@ -1715,6 +1716,8 @@ namespace RFiDGear.Services.TaskExecution
                 {
                     request.UpdateReaderBusy?.Invoke(true);
                     await check();
+                    // The other handlers mark a task that has run; a placeholder {{Task.n.Result}} of a later task names only those.
+                    genericTask.ExecutionState = TaskExecutionState.Completed;
                     executed = true;
                 }
                 else

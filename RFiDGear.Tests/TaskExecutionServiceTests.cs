@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -21,6 +21,7 @@ namespace RFiDGear.Tests
     /// Uses TaskDescriptor-based requests (executor lambdas) to exercise RunTaskLoopAsync
     /// without requiring WPF ViewModels.
     /// </summary>
+    [Collection("CommonTaskStatics")]
     public class TaskExecutionServiceTests
     {
         private static TaskExecutionService BuildService(ITaskExecutionLogger logger = null)
@@ -1657,6 +1658,91 @@ namespace RFiDGear.Tests
 
             // The reader of this test cannot list the card (no hardware); what it holds is what the task is given.
             Assert.Same(held, tasks[0].DesfireChip);
+        }
+
+        // â”€â”€ Placeholders {{Group.Name}} in a run â”€â”€
+        // The card of these runs has the UID 0123456789 and the type EM4102.
+
+        private static CommonTaskViewModel ProgramTask(string index, string text) => new CommonTaskViewModel
+        {
+            CurrentTaskIndex = index,
+            SelectedTaskType = TaskType_CommonTask.ExecuteProgram,
+            ProgramToExecute = text
+        };
+
+        // Replaces the call that starts a program, so that a test starts nothing.
+        private sealed class ProgramStarts : IDisposable
+        {
+            private readonly Func<System.Diagnostics.ProcessStartInfo, bool> _previous = CommonTaskViewModel.ProgramStarter;
+
+            public ProgramStarts()
+            {
+                CommonTaskViewModel.ProgramStarter = info =>
+                {
+                    Started.Add(info);
+                    return true;
+                };
+            }
+
+            public List<System.Diagnostics.ProcessStartInfo> Started { get; } = new List<System.Diagnostics.ProcessStartInfo>();
+
+            public void Dispose() => CommonTaskViewModel.ProgramStarter = _previous;
+        }
+
+        [Fact]
+        public async Task ThePlaceholdersOfAProgramTask_NameTheCardTheVariablesAndTheResultsOfTheChecksThatHaveRun()
+        {
+            using var starts = new ProgramStarts();
+
+            var (result, _) = await RunProjectAsync(
+                new Dictionary<string, string> { ["$JOB"] = "J-7" },
+                () => CheckUid("0", "0123456789"),
+                () => ProgramTask("1", "\"a.exe\" -uid {{Card.UID}} -job {{Var.JOB}} -check {{Task.0.Result}} -before {{Task.Result}}"));
+
+            // A check of the generic chip task is a task that has run, like the others: its answer is the result that a later task names.
+            Assert.Equal("-uid 0123456789 -job J-7 -check NoError -before NoError", Assert.Single(starts.Started).Arguments);
+            Assert.Equal(TaskLoopTerminalStatus.Success, result.TerminalStatus);
+        }
+
+        [Fact]
+        public async Task TheResultOfACheckThatAnswersNo_IsNamedLikeAnyOther()
+        {
+            using var starts = new ProgramStarts();
+
+            await RunProjectAsync(
+                () => CheckUid("0", "ABCDEF0123"),
+                () => ProgramTask("1", "\"a.exe\" {{Task.0.Result}}"));
+
+            Assert.Equal("IsNotTrue", Assert.Single(starts.Started).Arguments);
+        }
+
+        [Fact]
+        public async Task TheResultOfACheckThatRanBecauseOfItsCondition_IsNamedToo()
+        {
+            using var starts = new ProgramStarts();
+
+            await RunProjectAsync(
+                () => CheckUid("0", "ABCDEF0123"),                    // answers no
+                () => TaskAfterTheCheck("1", ERROR.IsNotTrue),        // runs after a "no": the card is of the type it asks for
+                () => ProgramTask("2", "\"a.exe\" {{Task.1.Result}}"));
+
+            Assert.Equal("NoError", Assert.Single(starts.Started).Arguments);
+        }
+
+        [Fact]
+        public async Task TheResultOfATaskThatWasSkipped_IsNoResult_AndStopsTheProgramTask()
+        {
+            using var starts = new ProgramStarts();
+            var program = ProgramTask("2", "\"a.exe\" {{Task.1.Result}}");
+
+            await RunProjectAsync(
+                () => CheckUid("0", "0123456789"),                    // answers yes
+                () => TaskAfterTheCheck("1", ERROR.IsNotTrue),        // runs only after a "no": skipped
+                () => program);
+
+            Assert.Empty(starts.Started);
+            Assert.Equal(ERROR.IsNotTrue, program.CurrentTaskErrorLevel);
+            Assert.Equal(ERROR.Empty, Assert.IsType<GenericChipTaskViewModel>(program.AvailableTasks[1]).CurrentTaskErrorLevel);
         }
 
         private static object Added<T>(List<T> list, T task)

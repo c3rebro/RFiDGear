@@ -47,6 +47,8 @@ depending on the outcome of a check: two checkpoints for the same field, one for
 <tr><td><code>%CONCAT</code></td><td>appends the content to the field instead of replacing it</td></tr>
 </table>
 
+<p>The placeholders <code>{{Card.UID}}</code>, <code>{{Card.Type}}</code>, <code>{{Date.Today}}</code>, <code>{{Var.NAME}}</code> and <code>{{Task.3.Result}}</code> work here too; see <a href="tasks_common.html">Generic tasks: report, logic, program</a>. They are replaced first, then the placeholders above: a value that contains one of those (a variable with the text <code>%UID</code>, say) is replaced again. A placeholder that cannot be replaced ends the report task with <strong>Is Not True</strong>, and the field is not written.</p>
+
 <p>If the content contains <code>$NAME</code>, <code>%NEWLINE</code> or <code>%CONCAT</code>, it is appended to what the field held before; otherwise it replaces it. A text that is not a placeholder is written as it stands, so it shows in the report.</p>
 
 <h2>Where the report is written</h2>

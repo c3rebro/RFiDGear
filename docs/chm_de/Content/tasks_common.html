@@ -82,6 +82,18 @@ wurde; schl&auml;gt der Start fehl, endet sie mit <strong>Ist Nicht Wahr</strong
 
 <p>Ein Wert, den es nicht gibt (der Lauf hat keine Karte gelesen, oder die Karte ist keine DESFire-Karte), wird durch nichts ersetzt. Der Text der Aufgabe wird nicht ver&auml;ndert: jeder Lauf ersetzt die Platzhalter von neuem, mit den Werten seiner eigenen Karte. Was nach dem schlie&szlig;enden Anf&uuml;hrungszeichen des Pfads steht, kommt so beim Programm an, wie es eingetippt wurde, Anf&uuml;hrungszeichen eingeschlossen.</p>
 
+<p>Eine zweite Art von Platzhaltern hat die Form <code>{{Group.Name}}</code>. Sie ist f&uuml;r Programme gedacht und f&uuml;r Texte, mit denen eine Karte beschrieben wird, zum Beispiel <code>"C:\Tools\label.exe" -uid {{Card.UID}} -day {{Date.Today}}</code>. Sie gilt im Pfad, in den Argumenten und im Inhalt eines Checkpoints des Berichts und kann neben den obigen Platzhaltern stehen.</p>
+
+<table>
+<tr><th>Platzhalter</th><th>wird ersetzt durch</th></tr>
+<tr><td><code>{{Card.UID}}</code>, <code>{{Card.Type}}</code></td><td>die UID und den Typ der Karte, die der Lauf gelesen hat</td></tr>
+<tr><td><code>{{Date.Today}}</code></td><td>den Tag, immer als <code>JJJJ-MM-TT</code>, wie auch Ihr Windows das Datum schreibt</td></tr>
+<tr><td><code>{{Var.NAME}}</code></td><td>den Wert der Variablen <code>$NAME</code> des Laufs (die Schreibweise des Namens ist gleichg&uuml;ltig)</td></tr>
+<tr><td><code>{{Task.3.Result}}</code>, <code>{{Task.Result}}</code></td><td>das Ergebnis der Aufgabe 3 als Name des Ergebnisses (<code>NoError</code>, <code>IsNotTrue</code>, ...) und das Ergebnis der Aufgabe vor dieser; nur f&uuml;r eine Aufgabe, die in diesem Lauf gelaufen ist</td></tr>
+</table>
+
+<p>Gro&szlig;- und Kleinschreibung der Namen und Leerzeichen innerhalb der Klammern sind gleichg&uuml;ltig (<code>{{ card.uid }}</code>). Ein Platzhalter, der nicht ersetzt werden kann, <strong>h&auml;lt die Aufgabe an</strong>: die Gruppe oder der Name ist unbekannt (<code>{{Cart.UID}}</code>), der Lauf hat keine Karte gelesen, die Variable wurde nicht angegeben oder die Aufgabe ist nicht gelaufen. Die Aufgabe endet dann mit <strong>Ist Nicht Wahr</strong>, es wird kein Programm gestartet und kein Feld eines Berichts mit dem Text <code>{{...}}</code> beschrieben. Was ein Wert enth&auml;lt, wird so eingesetzt, wie es ist, und nicht noch einmal nach Platzhaltern durchsucht. Um die beiden &ouml;ffnenden Klammern als Text zu schreiben, tippen Sie vier: <code>{{{{</code>. Klammern, die kein Platzhalter sind (<code>{{"a":1}}</code>), bleiben, wie sie sind.</p>
+
 <p>Lautet der Programmpfad <code>%EXIT</code>, beendet die Aufgabe RFiDGear, wenn das Projekt im Fenster, mit <code>AUTORUN</code> oder im automatischen Modus des Men&uuml;s l&auml;uft. In einem Lauf, den ein anderes Programm anfordert (externe Steuerung, eine Erweiterung), beendet sie stattdessen den Lauf an dieser Aufgabe, und RFiDGear bleibt offen: die Aufgaben danach laufen nicht und z&auml;hlen nicht als Fehlschlag. Verwenden Sie sie als letzte Aufgabe eines Projekts, das mit <code>AUTORUN</code> gestartet wurde und danach nicht mehr offen bleiben soll.</p>
 
 <div class="warn">Ein Programm, das Sie hier eintragen, l&auml;uft mit den Rechten des Benutzers, der RFiDGear gestartet hat. &Ouml;ffnen Sie ein Projekt aus einer
