@@ -408,6 +408,26 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   that comes out of a link, also from the read-back of a write, ends as
   `TransportError` (the outcome is unknown), never as a cancelled call.
 
+## DESFire ISO names: facts that bite
+
+- **An ISO DF name needs the ISO ID of the DF.** The create-application
+  command of DESFire carries the ISO ID (2 bytes, when the second key setting
+  byte says ISO file IDs are supported, `0x20`) and then the DF name; there is
+  no DF name without the ID, so `DesfireIsoNames.Check` refuses it. The frame
+  that created the Type 4 application on the Elatec reader in the S3 spike was
+  `CA 01 00 00 0F 21 10 E1 D2 76 00 00 85 01 01` (key settings `0F`, `21` =
+  AES and ISO file IDs, ID `E110`, the DF name).
+- **A file with an ISO ID needs an application that supports them**; the PC/SC
+  call for it is `createStdDataFile(file, mode, rights, size, isoFID)` of the
+  EV1 commands (`getDESFireEV1Commands()`), which a card of the first generation
+  does not have: that answers `ProtocolConstraint`. Value and record files have
+  no ISO ID in this version.
+- The existing create commands were turned into one implementation each with
+  the ISO names as the one optional difference (`CreateApplicationCoreAsync`,
+  `CreateFileCoreAsync`), so the command without names sends what it always sent.
+- **Not run on a card:** the creation with ISO names through LibLogicalAccess
+  (the cases need a blank card or a free application number; see the NFC notes).
+
 ## Placeholders `{{Group.Name}}`: facts that bite
 
 - **The gate is `Contains("{{")`, not `ContainsPlaceholders`.** A text that has

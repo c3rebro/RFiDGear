@@ -1169,8 +1169,21 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         }
 
         /// <inheritdoc />
-        public override async Task<ERROR> CreateMifareDesfireFile(string _appMasterKey, DESFireKeyType _keyTypeAppMasterKey, FileType_MifareDesfireFileType _fileType, DESFireAccessRights _accessRights, EncryptionMode _encMode,
+        public override Task<ERROR> CreateMifareDesfireFile(string _appMasterKey, DESFireKeyType _keyTypeAppMasterKey, FileType_MifareDesfireFileType _fileType, DESFireAccessRights _accessRights, EncryptionMode _encMode,
                                              int _appID, int _fileNo, int _fileSize,
+                                             int _minValue = 0, int _maxValue = 1000, int _initValue = 0, bool _isValueLimited = false,
+                                             int _maxNbOfRecords = 100) =>
+            CreateFileCoreAsync(_appMasterKey, _keyTypeAppMasterKey, _fileType, _accessRights, _encMode, _appID, _fileNo, _fileSize, null, _minValue, _maxValue, _initValue, _isValueLimited, _maxNbOfRecords);
+
+        /// <inheritdoc />
+        internal override Task<ERROR> CreateDesfireFileWithIsoIdAsync(
+                string _appMasterKey, DESFireKeyType _keyTypeAppMasterKey, FileType_MifareDesfireFileType _fileType, DESFireAccessRights _accessRights,
+                EncryptionMode _encMode, int _appID, int _fileNo, int _fileSize, ushort _isoFileId) =>
+            CreateFileCoreAsync(_appMasterKey, _keyTypeAppMasterKey, _fileType, _accessRights, _encMode, _appID, _fileNo, _fileSize, _isoFileId);
+
+        // One implementation for both: the ISO file ID is the one thing that differs, and only for the two kinds of file that can have one here.
+        private async Task<ERROR> CreateFileCoreAsync(string _appMasterKey, DESFireKeyType _keyTypeAppMasterKey, FileType_MifareDesfireFileType _fileType, DESFireAccessRights _accessRights, EncryptionMode _encMode,
+                                             int _appID, int _fileNo, int _fileSize, ushort? _isoFileId,
                                              int _minValue = 0, int _maxValue = 1000, int _initValue = 0, bool _isValueLimited = false,
                                              int _maxNbOfRecords = 100)
         {
@@ -1212,11 +1225,27 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                         }
 
 
+                        // A file with an ISO ID is created with the commands of the second generation on (a first-generation card has none).
+                        var ev1Cmd = _isoFileId == null ? null : (card as DESFireEV1Chip)?.getDESFireEV1Commands();
+
+                        if (_isoFileId != null && ev1Cmd == null)
+                        {
+                            return ERROR.ProtocolConstraint;
+                        }
+
                         cmd.selectApplication((uint)_appID);
                         cmd.authenticate(0, masterKey);
 
                         switch (_fileType)
                         {
+                            case FileType_MifareDesfireFileType.StdDataFile when ev1Cmd != null:
+                                ev1Cmd.createStdDataFile((byte)_fileNo, (LibLogicalAccess.Card.EncryptionMode)_encMode, arToUse, (uint)_fileSize, _isoFileId!.Value);
+                                break;
+
+                            case FileType_MifareDesfireFileType.BackupFile when ev1Cmd != null:
+                                ev1Cmd.createBackupFile((byte)_fileNo, (LibLogicalAccess.Card.EncryptionMode)_encMode, arToUse, (uint)_fileSize, _isoFileId!.Value);
+                                break;
+
                             case FileType_MifareDesfireFileType.StdDataFile:
                                 cmd.createStdDataFile((byte)_fileNo, (LibLogicalAccess.Card.EncryptionMode)_encMode, arToUse, (uint)_fileSize);
                                 break;
@@ -1694,9 +1723,24 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         }
 
         /// <inheritdoc />
-        public override async Task<OperationResult> CreateMifareDesfireApplication(
+        public override Task<OperationResult> CreateMifareDesfireApplication(
                 string _piccMasterKey, AccessControl.DESFireKeySettings _keySettingsTarget, DESFireKeyType _keyTypePiccMasterKey,
-                DESFireKeyType _keyTypeTargetApplication, int _maxNbKeys, int _appID, bool authenticateToPICCFirst = true)
+                DESFireKeyType _keyTypeTargetApplication, int _maxNbKeys, int _appID, bool authenticateToPICCFirst = true) =>
+            CreateApplicationCoreAsync(_piccMasterKey, _keySettingsTarget, _keyTypePiccMasterKey, _keyTypeTargetApplication, _maxNbKeys, _appID, null, authenticateToPICCFirst);
+
+        /// <inheritdoc />
+        public override bool SupportsDesfireIsoNames => true;
+
+        /// <inheritdoc />
+        internal override Task<OperationResult> CreateDesfireApplicationWithIsoNamesAsync(
+                string _piccMasterKey, AccessControl.DESFireKeySettings _keySettingsTarget, DESFireKeyType _keyTypePiccMasterKey,
+                DESFireKeyType _keyTypeTargetApplication, int _maxNbKeys, int _appID, AccessControl.DesfireIsoNames _isoNames, bool authenticateToPICCFirst) =>
+            CreateApplicationCoreAsync(_piccMasterKey, _keySettingsTarget, _keyTypePiccMasterKey, _keyTypeTargetApplication, _maxNbKeys, _appID, _isoNames, authenticateToPICCFirst);
+
+        // One implementation for both: the ISO names are the one thing that differs, and only in the call that creates the application.
+        private async Task<OperationResult> CreateApplicationCoreAsync(
+                string _piccMasterKey, AccessControl.DESFireKeySettings _keySettingsTarget, DESFireKeyType _keyTypePiccMasterKey,
+                DESFireKeyType _keyTypeTargetApplication, int _maxNbKeys, int _appID, AccessControl.DesfireIsoNames _isoNames, bool authenticateToPICCFirst)
         {
             try
             {
@@ -1718,6 +1762,17 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
                 card = readerUnit.getSingleChip();
 
+                // A card of the first generation has no ISO names: nothing is sent to it.
+                if (_isoNames != null && card.getCardType() == "DESFire")
+                {
+                    return OperationResult.Failure(
+                        ERROR.ProtocolConstraint,
+                        "This card cannot create an application with ISO names",
+                        card.getCardType(),
+                        nameof(CreateMifareDesfireApplication),
+                        authenticateToPICCFirst);
+                }
+
                 var cmd = card.getCommands() as DESFireCommands;
                 var ev1Cmd = (card as DESFireEV1Chip).getDESFireEV1Commands();
 
@@ -1738,7 +1793,25 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                             card.getCardType() == "DESFireEV2" ||
                             card.getCardType() == "DESFireEV3")
                     {
-                        ev1Cmd.createApplication((uint)_appID, (LibLogicalAccess.Card.DESFireKeySettings)_keySettingsTarget, (byte)_maxNbKeys, (LibLogicalAccess.Card.DESFireKeyType)_keyTypeTargetApplication);
+                        if (_isoNames == null)
+                        {
+                            ev1Cmd.createApplication((uint)_appID, (LibLogicalAccess.Card.DESFireKeySettings)_keySettingsTarget, (byte)_maxNbKeys, (LibLogicalAccess.Card.DESFireKeyType)_keyTypeTargetApplication);
+                        }
+                        else
+                        {
+                            // The ISO ID of the DF is checked to be there (the DF name goes with it, never without).
+                            var dfName = _isoNames.DfName;
+
+                            if (dfName == null)
+                            {
+                                ev1Cmd.createApplication((uint)_appID, (LibLogicalAccess.Card.DESFireKeySettings)_keySettingsTarget, (byte)_maxNbKeys, (LibLogicalAccess.Card.DESFireKeyType)_keyTypeTargetApplication, FidSupport.FIDS_ISO_FID, _isoNames.FileId!.Value);
+                            }
+                            else
+                            {
+                                using var name = new ByteVector(dfName);
+                                ev1Cmd.createApplication((uint)_appID, (LibLogicalAccess.Card.DESFireKeySettings)_keySettingsTarget, (byte)_maxNbKeys, (LibLogicalAccess.Card.DESFireKeyType)_keyTypeTargetApplication, FidSupport.FIDS_ISO_FID, _isoNames.FileId!.Value, name);
+                            }
+                        }
                     }
                     else
                     {

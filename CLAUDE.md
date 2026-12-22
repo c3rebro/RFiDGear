@@ -169,6 +169,30 @@ SearchTag with "no tag" for a SmartMX that presents itself as DESFire (SAK
 card at all; never set `HFTagTypes.AllHFTags` in that provider. The facts are in
 `DEVELOPER_NOTES.md` (The TWN4 search mask).
 
+### DESFire ISO names (M3)
+
+An NFC Forum Type 4 tag is a DESFire card with ISO names: the application has
+an ISO ID of its DF (`E110`) and the DF name `D2760000850101`, the capability
+container is the file `E103` and the NDEF file `E104`. They are fixed when the
+application or file is created. `DesfireIsoNames` (`Infrastructure/
+AccessControl`) holds them and says whether they can be used (`Check`: an
+application with ISO names has the ISO ID of its DF, a DF name has 1 to 16
+bytes and goes with it, a file has an ISO ID and no DF name, `0000`, `FFFF`,
+`3F00` and `3FFF` are ISO's own). `ReaderDevice` has
+`SupportsDesfireIsoNames` (default false), and the internal
+`CreateMifareDesfireApplicationWithIsoNames` and
+`CreateMifareDesfireFileWithIsoId`, which check once for every reader and
+answer `ProtocolConstraint` without sending anything for names that cannot be
+used, a file of another kind than standard data or backup, and a reader that
+cannot; the part a reader
+implements is `CreateDesfireApplicationWithIsoNamesAsync` /
+`CreateDesfireFileWithIsoIdAsync`. The existing `CreateMifareDesfireApplication`
+and `CreateMifareDesfireFile` are not changed in what they send. The PC/SC
+provider implements them through LibLogicalAccess (`createApplication(...,
+FIDS_ISO_FID, isoFID, isoDFName)`, `createStdDataFile(..., isoFID)`; a card of
+the first generation is refused before a frame is sent). The TWN4 does not
+yet. No task uses them yet.
+
 ### Task System
 
 Tasks are modeled as sequential, indexed items with optional dependencies (prior
