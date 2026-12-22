@@ -48,6 +48,8 @@ um 1</td></tr>
 <tr><td><code>%CONCAT</code></td><td>h&auml;ngt den Inhalt an das Feld an, statt es zu ersetzen</td></tr>
 </table>
 
+<p>Die Platzhalter <code>{{Card.UID}}</code>, <code>{{Card.Type}}</code>, <code>{{Date.Today}}</code>, <code>{{Var.NAME}}</code> und <code>{{Task.3.Result}}</code> gelten hier auch; siehe <a href="tasks_common.html">Allgemeine Aufgaben: Bericht, Logik, Programm</a>. Sie werden zuerst ersetzt, danach die Platzhalter oben: Ein Wert, der einen davon enth&auml;lt (eine Variable mit dem Text <code>%UID</code>, zum Beispiel), wird noch einmal ersetzt. Ein Platzhalter, der nicht ersetzt werden kann, beendet die Berichtsaufgabe mit <strong>Ist Nicht Wahr</strong>, und das Feld wird nicht geschrieben.</p>
+
 <p>Enth&auml;lt der Inhalt <code>$NAME</code>, <code>%NEWLINE</code> oder <code>%CONCAT</code>, wird er an den bisherigen Feldinhalt angeh&auml;ngt; sonst ersetzt er ihn. Ein Text, der kein Platzhalter ist, wird so geschrieben, wie er dasteht, und ist im Bericht zu sehen.</p>
 
 <h2>Wohin der Bericht geschrieben wird</h2>

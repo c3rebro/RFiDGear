@@ -203,6 +203,34 @@ card. A Check UID task was saved by the dialog and never run by the loop for a
 long time (the loop stayed on its position); a generic chip task of the type
 `None` or `ChangeDefault`, which the dialog does not save, still is not run.
 
+### Placeholders `{{Group.Name}}`
+
+A text of a task may name values of the run with `{{Group.Name}}`
+(`PlaceholderResolver` in `RFiDGear.Contracts`, pure, so that an extension's
+editor can show the same grammar; `RunContext` in the host collects the
+values: the card of the run, the day, the variables of the caller, the results
+of the tasks that have run). The groups are `Card.UID`, `Card.Type`,
+`Date.Today` (`yyyy-MM-dd`, never the culture of the computer), `Var.NAME` (the
+variable `$NAME`, found without regard to case; a name without a dollar sign is
+no variable), `Task.Result` (the task before this one) and `Task.<n>.Result`
+(the task whose number the project shows, as the name of its `ERROR`, only for
+a task that has run in this pass). It is one pass over the text as it was
+typed: a value is put in as it is and never looked at again. A path of two or
+more parts in two braces is a placeholder, anything else with braces is text
+(`{{"a":1}}`), and `{{{{` is the two braces as text.
+**A placeholder that cannot be replaced stops the task before any card call or
+write** (`PlaceholderUnresolvedException`; the answer of the resolver has no
+`Text` then, so nothing with `{{...}}` can be written by mistake): the program
+task and the report end `IsNotTrue`, and the log holds the type and the counts,
+never a name or a value. The old `%UID` and `$NAME` expanders are untouched.
+The program task runs them over the typed text between the placeholders in the
+same pass (`transformLiteral`), so a value is replaced by neither; a report
+field resolves `{{}}` first and the old markers after, so a value in a report
+field that contains `%UID` is replaced again (the help says so). Wired so far:
+the program task and the content of a report checkpoint; nothing is saved, the
+text of the task is the same after the run. The other task kinds and the
+extension tasks of M4 come next.
+
 ### Ultralight / NTAG
 
 `MifareUltralightSetupViewModel` is the task kind for the chips of the Type 2

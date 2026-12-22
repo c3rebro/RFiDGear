@@ -164,6 +164,38 @@ public interface RFiDGear.Contracts.IType4TagSession
     public System.Threading.Tasks.Task<CardIoResult> SelectNdefApplicationAsync(Type4MappingVersion version = Type4MappingVersion.Version2, System.Threading.CancellationToken ct = default)
     public System.Threading.Tasks.Task<CardIoResult> UpdateBinaryAsync(int offset, System.ReadOnlyMemory<byte> data, System.Threading.CancellationToken ct = default)
 
+public sealed class RFiDGear.Contracts.PlaceholderIssue
+    public ctor(PlaceholderIssueKind kind, int start, int length)
+    public PlaceholderIssueKind Kind { get; }
+    public int Length { get; }
+    public int Start { get; }
+
+public enum RFiDGear.Contracts.PlaceholderIssueKind : int
+    UnknownGroup = 0
+    UnknownName = 1
+    NoValue = 2
+
+public sealed class RFiDGear.Contracts.PlaceholderResolution
+    public ctor(string? text, int placeholderCount, System.Collections.Generic.IReadOnlyList<PlaceholderIssue> issues)
+    public bool IsComplete { get; }
+    public System.Collections.Generic.IReadOnlyList<PlaceholderIssue> Issues { get; }
+    public int PlaceholderCount { get; }
+    public string? Text { get; }
+
+public static class RFiDGear.Contracts.PlaceholderResolver
+    public const int MaxPlaceholderLength = 128
+    public static bool ContainsPlaceholders(string? text)
+    public static PlaceholderResolution Resolve(string? text, PlaceholderValues? values, System.Func<string, string>? transformLiteral = null)
+
+public sealed class RFiDGear.Contracts.PlaceholderValues
+    public ctor()
+    public string? CardType { get; init; }
+    public string? CardUid { get; init; }
+    public string? PreviousTaskResult { get; init; }
+    public System.Collections.Generic.IReadOnlyDictionary<string, string>? TaskResults { get; init; }
+    public System.DateTime? Today { get; init; }
+    public System.Collections.Generic.IReadOnlyDictionary<string, string>? Variables { get; init; }
+
 public enum RFiDGear.Contracts.ProjectOpenError : int
     None = 0
     PathNotFound = 1

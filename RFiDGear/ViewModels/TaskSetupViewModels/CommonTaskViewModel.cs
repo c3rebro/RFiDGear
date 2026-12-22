@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Created by SharpDevelop.
  * Date: 10/11/2017
  * Time: 22:15
@@ -1049,6 +1049,20 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
 
                             var temporaryContent = checkpoint.Content;
 
+                            // {{Group.Name}} is replaced first, in the text as it was typed, and a placeholder that cannot be replaced stops the
+                            // report (nothing of it is written for this field, and the field never holds a literal {{...}}).
+                            if (temporaryContent.Contains("{{", StringComparison.Ordinal))
+                            {
+                                var resolvedContent = RunContext.ResolveOrThrow(temporaryContent, PlaceholderValuesOfTheRun());
+
+                                // A text that has braces and no placeholder ({{"a":1}}) is written as it was typed, as before.
+                                if (!string.Equals(resolvedContent, temporaryContent, StringComparison.Ordinal))
+                                {
+                                    temporaryContent = resolvedContent;
+                                    hasVariable = true;
+                                }
+                            }
+
                             if (temporaryContent.Contains("%UID"))
                             {
                                 temporaryContent = temporaryContent.Replace("%UID", GenericChip?.UID ?? "");
@@ -1174,6 +1188,19 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
                             }
                         }
                     }
+                }
+
+                catch (PlaceholderUnresolvedException e)
+                {
+                    // Not a fault of the reader or the template: the text of a field names something that this run does not have. Only the
+                    // type is logged (the message holds counts, never a name or a value).
+                    CurrentTaskErrorLevel = ERROR.IsNotTrue;
+                    IsTaskCompletedSuccessfully = false;
+                    OnPropertyChanged(nameof(TemplateFields));
+
+                    Logger.Error("A field of the report holds a placeholder that could not be replaced: {ExceptionType} ({Counts}).", e.GetType().Name, e.Message);
+
+                    return;
                 }
 
                 catch (Exception e)
@@ -1514,8 +1541,24 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
                 FreeMemory = DesfireChip == null ? string.Empty : DesfireChip.FreeMemory.ToString(CultureInfo.CurrentCulture),
                 ApplicationIds = applications == null ? string.Empty : string.Join(", ", applications.Select(x => x.appID)),
                 ApplicationCount = applications == null ? string.Empty : applications.Count.ToString(CultureInfo.CurrentCulture),
-                Variables = Args
+                Variables = Args,
+                Placeholders = PlaceholderValuesOfTheRun()
             };
+        }
+
+        // What {{Card.UID}}, {{Card.Type}}, {{Date.Today}}, {{Var.NAME}} and {{Task.Result}} stand for at this moment of the run (see RunContext).
+        // A model without a UID is the empty one of a read that found no card: it has no type either.
+        private RFiDGear.Contracts.PlaceholderValues PlaceholderValuesOfTheRun()
+        {
+            var hasCard = !string.IsNullOrEmpty(GenericChip?.UID);
+
+            return RunContext.ValuesFor(
+                hasCard ? GenericChip.UID : null,
+                hasCard ? ResourceLoader.GetResource(string.Format("ENUM.CARD_TYPE.{0}", Enum.GetName(typeof(CARD_TYPE), GenericChip.CardType))) : null,
+                Args,
+                AvailableTasks,
+                this,
+                DateTime.Now);
         }
 
         /// <summary>
