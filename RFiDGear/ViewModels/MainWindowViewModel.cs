@@ -362,6 +362,9 @@ namespace RFiDGear.ViewModel
                 isReaderBusy: () => IsReaderBusy,
                 setReaderBusy: busy => IsReaderBusy = busy);
 
+            // The card access of extensions goes through whichever reader the program uses at that moment.
+            extensionHost.UseCardLinkProvider(new ReaderDeviceCardLinkProvider(() => ReaderDevice.Instance));
+
             // The Extensions menu entries were built when MEF composed this view model, before the host existed, and
             // stay disabled until now.
             NotifyApplicationExtensionCommandsCanExecuteChanged();

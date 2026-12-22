@@ -1,7 +1,9 @@
 using Elatec.NET.Cards.Mifare;
 using LibLogicalAccess;
 using RFiDGear.Infrastructure.AccessControl;
+using RFiDGear.Contracts;
 using RFiDGear.Infrastructure.Classic;
+using RFiDGear.Infrastructure.ExtensionHost;
 using RFiDGear.Infrastructure.FileAccess;
 using RFiDGear.Infrastructure.Tasks;
 using RFiDGear.Infrastructure.Ultralight;
@@ -641,6 +643,26 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         /// </returns>
         public virtual Task<UltralightResult> AuthenticateMifareUltralightAsync(UltralightAccess access) =>
             Task.FromResult(UltralightResult.Failed(ERROR.ProtocolConstraint));
+
+        #endregion
+
+        #region Card access for extensions
+
+        /// <summary>
+        /// Opens a link to the card that is on the reader, for a session of an extension (<c>ICardAccessHost</c>): the host holds the
+        /// reader gate and the card-operation slot, this activates the card, finds out what kind of tag it is and gives the way to
+        /// carry frames to it. The link holds whatever this reader needs to be held for the whole session (the lock of the COM port of
+        /// a TWN4) and lets it go when it is disposed. It makes no limit of its own on what is sent: those are the host's
+        /// (<c>Type4TagSessionImpl</c>, <c>Type2TagSessionImpl</c>). It never retries, and it sends nothing to a card that is no tag
+        /// of the two kinds.
+        /// </summary>
+        /// <param name="ct">Cancels the call if the reader has not been asked yet.</param>
+        /// <returns>
+        /// <see cref="CardSessionOpenStatus.Opened"/> with the link, or why there is none. This default answers
+        /// <see cref="CardSessionOpenStatus.ReaderNotSupported"/>.
+        /// </returns>
+        internal virtual Task<CardLinkOpenResult> OpenCardLinkAsync(CancellationToken ct) =>
+            Task.FromResult(new CardLinkOpenResult(CardSessionOpenStatus.ReaderNotSupported));
 
         #endregion
 

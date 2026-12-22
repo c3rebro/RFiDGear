@@ -104,6 +104,29 @@ namespace RFiDGear.Tests.CardAccess
             });
         }
 
+        [Fact]
+        public async Task TheMainWindow_GivesTheHostTheReaderThatIsInUse_SoWithoutAReaderTheAnswerIsNoReader_NotReaderNotSupported()
+        {
+            await StaTestRunner.RunOnStaThreadAsync(async () =>
+            {
+                var readerBefore = RFiDGear.Infrastructure.ReaderProviders.ReaderDevice.Reader;
+                RFiDGear.Infrastructure.ReaderProviders.ReaderDevice.Reader = ReaderTypes.None;
+                try
+                {
+                    var window = await InitializedWindowAsync(new NullLicenseService());
+
+                    var result = await window.ExtensionHost.CardAccess.OpenSessionAsync();
+
+                    // "Not supported" is what a host without the wiring answers; with it, no reader says so.
+                    Assert.Equal(CardSessionOpenStatus.NoReader, result.Status);
+                }
+                finally
+                {
+                    RFiDGear.Infrastructure.ReaderProviders.ReaderDevice.Reader = readerBefore;
+                }
+            });
+        }
+
         // A main window that has started up with the given license service; its settings and project folders are the test's own.
         private async Task<MainWindowViewModel> InitializedWindowAsync(ILicenseService licenseService)
         {

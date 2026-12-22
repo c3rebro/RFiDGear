@@ -136,6 +136,32 @@ namespace RFiDGear.Tests.Reader
 
         public override bool IsConnected => Connected;
 
+        /// <summary>Whether the search that opens a session of an extension finds an ISO 14443-A tag (the TWN4 calls them MIFARE).</summary>
+        public bool LinkIsIso14443A { get; set; } = true;
+
+        /// <summary>The SAK that the search of a session reports: 00 for an NTAG or an Ultralight, 20 for a tag that talks ISO 14443-4. <c>null</c>: the reader gives none.</summary>
+        public byte? LinkSak { get; set; } = 0x00;
+
+        /// <summary>The search of a session fails with this exception.</summary>
+        public Exception LinkSearchThrows { get; set; }
+
+        /// <summary>The lock of the COM port, for a test that looks at who holds it.</summary>
+        public System.Threading.SemaphoreSlim PortLock => ClassicGate;
+
+        internal override Task<CardLinkSighting> SearchCardForLinkAsync()
+        {
+            Calls.Add("search");
+
+            if (LinkSearchThrows != null)
+            {
+                throw LinkSearchThrows;
+            }
+
+            return Task.FromResult(TagOnReader
+                ? new CardLinkSighting(true, LinkIsIso14443A, Convert.ToHexString(Uid), LinkSak)
+                : new CardLinkSighting(false, false, string.Empty, null));
+        }
+
         protected override TimeSpan UltralightSelectRetryDelay => TimeSpan.Zero;
 
         /// <summary>What a page holds when the chip is new: a pattern that differs per page.</summary>

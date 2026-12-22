@@ -93,7 +93,8 @@ namespace RFiDGear.Infrastructure.ExtensionHost
         /// <param name="pageCount">The number of pages.</param>
         /// <returns>
         /// The answer; <see cref="CardLinkAnswer.Data"/> holds exactly <c>4 * pageCount</c> bytes when it is successful. A tag that
-        /// refuses a page answers with the status word 0x6982 (protected) or 0x6A82 (no such page), whatever the reader said.
+        /// refuses a page answers with one of the <see cref="LinkStatusWords"/> (6982 protected, 6A82 no such page), whatever the
+        /// reader said.
         /// </returns>
         Task<CardLinkAnswer> ReadPagesAsync(int firstPage, int pageCount);
 
@@ -102,6 +103,25 @@ namespace RFiDGear.Infrastructure.ExtensionHost
         /// <param name="data">The 4 bytes.</param>
         /// <returns>The answer, with the same status words as <see cref="ReadPagesAsync"/> for a refusal.</returns>
         Task<CardLinkAnswer> WritePageAsync(int page, byte[] data);
+    }
+
+    /// <summary>
+    /// The status words that a <see cref="IType2Link"/> answers with when the tag or the reader refused a page command, whatever
+    /// the reader called it (the OMNIKEY answers 6A82 and the SCL3711 6982 for the end of the chip; a TWN4 only says "access denied").
+    /// </summary>
+    internal static class LinkStatusWords
+    {
+        /// <summary>The tag refused the page: it is protected (a password, a lock).</summary>
+        public const int SecurityStatusNotSatisfied = 0x6982;
+
+        /// <summary>The call cannot be made to this chip, or not at all (another chip than the one that was identified, a reader without the operation).</summary>
+        public const int ConditionsOfUseNotSatisfied = 0x6985;
+
+        /// <summary>The tag has no such page.</summary>
+        public const int NoSuchPage = 0x6A82;
+
+        /// <summary>The reader reports a failure for which it has no cause (for example a write that its own read-back found different).</summary>
+        public const int NoPreciseDiagnosis = 0x6F00;
     }
 
     /// <summary>What a page command of a <see cref="IType2Link"/> came back with.</summary>

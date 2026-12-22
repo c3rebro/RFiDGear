@@ -523,19 +523,30 @@ namespace RFiDGear.Tests.CardAccess
         }
 
         [Fact]
-        public async Task TheHeadlessHost_AnswersThatTheReaderCannot_UntilAProviderIsSet()
+        public async Task TheHeadlessHost_UsesTheReaderThatIsInUse_UntilAProviderIsSet()
         {
-            var host = new HeadlessExtensionHost("reader");
-            IRFiDGearExtensionHost contract = host;
+            var readerBefore = RFiDGear.Infrastructure.ReaderProviders.ReaderDevice.Reader;
+            RFiDGear.Infrastructure.ReaderProviders.ReaderDevice.Reader = RFiDGear.Infrastructure.ReaderTypes.None;
+            try
+            {
+                var host = new HeadlessExtensionHost("reader");
+                IRFiDGearExtensionHost contract = host;
 
-            Assert.Same(host.CardAccess, contract.CardAccess);
-            Assert.Equal(CardSessionOpenStatus.ReaderNotSupported, (await contract.CardAccess.OpenSessionAsync()).Status);
+                Assert.Same(host.CardAccess, contract.CardAccess);
 
-            host.UseCardLinkProvider(new ScriptedCardLinkProvider(new TestCardLink(Uid, CardSessionKind.Iso14443Part4, type4: ScriptedType4Link.Always9000())));
-            var opened = await contract.CardAccess.OpenSessionAsync(new CardSessionRequest { ExpectedUid = Uid });
+                // Like its reader scan: the reader that the program uses now, and with none the answer is "no reader".
+                Assert.Equal(CardSessionOpenStatus.NoReader, (await contract.CardAccess.OpenSessionAsync()).Status);
 
-            Assert.True(opened.IsOpened);
-            opened.Session!.Dispose();
+                host.UseCardLinkProvider(new ScriptedCardLinkProvider(new TestCardLink(Uid, CardSessionKind.Iso14443Part4, type4: ScriptedType4Link.Always9000())));
+                var opened = await contract.CardAccess.OpenSessionAsync(new CardSessionRequest { ExpectedUid = Uid });
+
+                Assert.True(opened.IsOpened);
+                opened.Session!.Dispose();
+            }
+            finally
+            {
+                RFiDGear.Infrastructure.ReaderProviders.ReaderDevice.Reader = readerBefore;
+            }
         }
 
         [Fact]

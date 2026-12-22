@@ -1057,9 +1057,17 @@ allowlist is structural (`Infrastructure/ExtensionHost/CardTagSessions.cs`).
   must be the one the run reads (another UID is `UidMismatch`).
 - The reader side is the internal `ICardLinkProvider` (`ICardLink`,
   `IType4Link`, `IType2Link`), set with `HeadlessExtensionHost.UseCardLinkProvider`.
-  No reader implements it yet (M2b to M2d of the NFC plan): a real host
-  answers `ReaderNotSupported` until they do. The tests use scripted and
-  simulated links (`RFiDGear.Tests/CardAccess`).
+  The application sets `ReaderDeviceCardLinkProvider`, which asks the reader in
+  use (`ReaderDevice.OpenCardLinkAsync`, `ReaderNotSupported` by default). **The
+  TWN4 implements it** (`ElatecNetProvider.CardLink.cs`): the link holds the
+  COM-port lock for the whole session (a reader that is in use answers `Busy`,
+  and nothing is waited for), searches once, and carries a tag that talks
+  ISO 14443-4 (SAK bit 5) through `ISO14443_4_Tdx` and a tag with 4-byte pages
+  through the page engine of the Ultralight task (`RunUltralightUnderLockAsync`,
+  which tells the chip again before each call and refuses another chip than the
+  one identified). The PC/SC provider does not implement it yet (M2c and M2d of
+  the NFC plan): with PC/SC a session answers `ReaderNotSupported`. The tests
+  use scripted and simulated links and readers (`RFiDGear.Tests/CardAccess`).
 
 ### UI Structure
 
