@@ -361,7 +361,12 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   cannot be bound with `ExpectedUid`. **Not verified on a card:** the
   Ultralight C (no card on the bench: its key pages 44 to 47 read as page 0
   on, and the layout of the chip counts on that), the MF0UL11/21 and the
-  NTAG213/216; the NTAG215 was tried on the OMNIKEY 5422CL and the SCL3711.
+  NTAG213/216. **Run through the link on a card:** an NTAG215 on the OMNIKEY
+  5422CL (Microsoft driver 10.0.26100.10248): the two read cases (7 of 7
+  runs) and the write case (page 10 inverted, read back, restored; page 3 and
+  the pages past the user memory refused by the host; a read of all pages
+  before and after, with plain WinSCard, was identical). The SCL3711 was
+  probed with raw reads only (M0), the link has not run on it.
 - **A link that is cancelled gave up.** The links get no token of the caller
   (it is looked at before anything is sent), so an `OperationCanceledException`
   that comes out of a link, also from the read-back of a write, ends as
