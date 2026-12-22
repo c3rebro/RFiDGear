@@ -15,6 +15,10 @@ using Xunit.Sdk;
 
 namespace RFiDGear.HIL.Tests
 {
+    /// <summary>The collection of the cases that use the provider of the application on a PC/SC reader: no fixture, so that no other provider holds the reader.</summary>
+    [CollectionDefinition("HILPcscProvider")]
+    public sealed class HilPcscProviderCollection { }
+
     /// <summary>
     /// A DESFire card that a PC/SC reader gives the generic ATR <c>3B 81 80 01 80 80</c> (a DESFire EV3 on an OMNIKEY 5422CL), read by
     /// the provider of the application. LibLogicalAccess cannot name that ATR: without the card type DESFire EV1 ("EV1 mode", see
@@ -25,7 +29,7 @@ namespace RFiDGear.HIL.Tests
     /// the application has selected is not used: the case finds the contactless reader by the ATR of the card on it.
     /// </para>
     /// </summary>
-    [Collection("HILNfc")]
+    [Collection("HILPcscProvider")]
     public sealed class PcscDesfireGenericAtrTests
     {
         /// <summary>Reads the chip of a DESFire card with the generic ATR twice, the second time on the session of the first.</summary>
@@ -65,11 +69,14 @@ namespace RFiDGear.HIL.Tests
                 using var session = opened.Session!;
                 var tag = session.Type4 ?? throw SkipException.ForSkip("The card is no ISO 14443-4 tag.");
 
+                // Only "not found" means that the card has no NDEF application. A 6E00 or a transport error here is the failure that this case is for.
                 var application = await tag.SelectNdefApplicationAsync();
-                if (!application.IsOk)
+                if (application.Status == CardIoStatus.CardStatus && application.StatusWord == 0x6A82)
                 {
-                    throw SkipException.ForSkip($"The card has no NDEF application (status {application.Status}, word {application.StatusWord:X4}).");
+                    throw SkipException.ForSkip("The card has no NDEF application (file or application not found).");
                 }
+
+                Assert.True(application.IsOk, $"SelectNdefApplication answered {application.Status} (status word {application.StatusWord:X4}).");
 
                 var file = await tag.SelectFileAsync(0xE103);
                 Assert.True(file.IsOk, $"SelectFile E103 answered {file.Status} (status word {file.StatusWord:X4}).");

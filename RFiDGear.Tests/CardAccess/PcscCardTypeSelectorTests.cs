@@ -8,15 +8,18 @@ using Xunit;
 namespace RFiDGear.Tests.CardAccess
 {
     /// <summary>
-    /// The card type that LibLogicalAccess is told before it connects on a PC/SC reader. The generic ATR of an ISO 14443-4 card makes
-    /// its connect throw "Wrong Class" (seen with a DESFire EV3 on an OMNIKEY 5422CL), and DESFire EV1 mode makes it work; every other
-    /// card keeps what the library makes of it, and the type is put back when the next card is another one.
+    /// The card type that LibLogicalAccess is told on a PC/SC reader. The generic ATR of an ISO 14443-4 card makes its connect throw
+    /// "Wrong Class" (seen with a DESFire EV3 on an OMNIKEY 5422CL), and DESFire EV1 mode makes it work. The library creates the chip of
+    /// a card when it sees the card (<c>waitInsertion</c>), from the type that the unit has at that moment, so a type that was forced for
+    /// an earlier card is given up <em>before</em> the next card is waited for, and the type for the generic ATR is set after, before the connect.
     /// </summary>
     public class PcscCardTypeSelectorTests
     {
         private static byte[] Atr(string hex) => Convert.FromHexString(hex.Replace(" ", string.Empty));
 
         private const string Generic = "3B8180018080";
+        private const string Ntag = "3B8F8001804F0CA0000003060300 3D00000000 56";
+        private const string Classic = "3B8F8001804F0CA0000003060300 0100000000 6A";
 
         [Theory]
         [InlineData(Generic, true)]                                                       // a DESFire EV3 on the OMNIKEY 5422CL, the 5x21-CL and the SCL3711
@@ -24,8 +27,8 @@ namespace RFiDGear.Tests.CardAccess
         [InlineData("3B8D80018073C021C057597562694B6579F9", false)]                       // an ISO 14443-4 card with 13 historical bytes (it keeps the library's choice)
         [InlineData("3B8280018080 80", false)]                                            // two historical bytes
         [InlineData("3B8180018180", false)]                                               // another single historical byte
-        [InlineData("3B8F8001804F0CA0000003060300 3D00000000 56", false)]                 // an NTAG215 (part 3, no ISO-DEP)
-        [InlineData("3B8F8001804F0CA0000003060300 0100000000 6A", false)]                 // a MIFARE Classic
+        [InlineData(Ntag, false)]                                                         // an NTAG215 (part 3, no ISO-DEP)
+        [InlineData(Classic, false)]                                                      // a MIFARE Classic
         [InlineData("3BDF18FF81F1FE43003F07834D494641524520 53414D204156333011", false)]  // a SAM
         [InlineData("3F8180018080", false)]                                               // the inverse convention is no contactless ATR
         [InlineData("3B81800180", false)]                                                 // cut off
@@ -46,45 +49,57 @@ namespace RFiDGear.Tests.CardAccess
         {
             var selector = new PcscCardTypeSelector();
 
-            Assert.Equal("DESFireEV1", selector.Decide(Atr(Generic), "UNKNOWN"));
+            Assert.Equal("DESFireEV1", selector.Force(Atr(Generic), "UNKNOWN"));
             Assert.True(selector.IsForcing);
 
             // The unit has the type now: the next connect to the same kind of card leaves it.
-            Assert.Null(selector.Decide(Atr(Generic), "DESFireEV1"));
+            Assert.Null(selector.Force(Atr(Generic), "DESFireEV1"));
             Assert.True(selector.IsForcing);
         }
 
-        [Fact]
-        public void TheTypeThatTheUnitHadBefore_IsPutBack_WhenTheNextCardIsAnotherOne_AndOnlyOnce()
+        [Theory]
+        [InlineData(Ntag)]
+        [InlineData(Classic)]
+        [InlineData("3B8D80018073C021C057597562694B6579F9")]
+        public void AnotherCard_IsNeverGivenAType(string atrHex)
         {
             var selector = new PcscCardTypeSelector();
-            selector.Decide(Atr(Generic), "UNKNOWN");
 
-            // A tag after the DESFire card must not be connected as a DESFire card.
-            Assert.Equal("UNKNOWN", selector.Decide(Atr("3B8F8001804F0CA0000003060300 3D00000000 56"), "DESFireEV1"));
+            Assert.Null(selector.Force(Atr(atrHex), "UNKNOWN"));
+            Assert.Null(selector.Force(null, "UNKNOWN"));
             Assert.False(selector.IsForcing);
-
-            Assert.Null(selector.Decide(Atr("3B8F8001804F0CA0000003060300 3D00000000 56"), "UNKNOWN"));
         }
 
         [Fact]
-        public void AnotherCardThanTheGenericOne_IsLeftAlone_WhenNothingWasSet()
+        public void TheTypeThatTheUnitHadBefore_IsPutBack_BeforeTheNextCardIsWaitedFor_AndOnlyOnce()
+        {
+            var selector = new PcscCardTypeSelector();
+            selector.Force(Atr(Generic), "UNKNOWN");
+
+            // The next card, whatever it is: the library makes its chip from the type of the unit, so a DESFire card's type must be gone.
+            Assert.Equal("UNKNOWN", selector.Release("DESFireEV1"));
+            Assert.False(selector.IsForcing);
+
+            Assert.Null(selector.Release("UNKNOWN"));
+        }
+
+        [Fact]
+        public void NothingIsPutBack_WhenNothingWasSet()
         {
             var selector = new PcscCardTypeSelector();
 
-            Assert.Null(selector.Decide(Atr("3B8D80018073C021C057597562694B6579F9"), "UNKNOWN"));
-            Assert.Null(selector.Decide(Atr("3B8F8001804F0CA0000003060300 0100000000 6A"), "SomeTypeOfSomeoneElse"));
-            Assert.Null(selector.Decide(null, "UNKNOWN"));
-            Assert.False(selector.IsForcing);
+            Assert.Null(selector.Release("UNKNOWN"));
+            Assert.Null(selector.Release("SomeTypeOfSomeoneElse"));
+            Assert.Null(selector.Release(null));
         }
 
         [Fact]
         public void AUnitThatHadNoType_IsGivenTheDefaultBack_NotAnEmptyText()
         {
             var selector = new PcscCardTypeSelector();
-            selector.Decide(Atr(Generic), null);
+            selector.Force(Atr(Generic), null);
 
-            Assert.Equal("UNKNOWN", selector.Decide(Atr("3B8F8001804F0CA0000003060300 0100000000 6A"), "DESFireEV1"));
+            Assert.Equal("UNKNOWN", selector.Release("DESFireEV1"));
         }
 
         [Fact]
@@ -93,19 +108,19 @@ namespace RFiDGear.Tests.CardAccess
             var selector = new PcscCardTypeSelector();
 
             // The type is the one that the selector would set: nothing is set, nothing is remembered, nothing is put back.
-            Assert.Null(selector.Decide(Atr(Generic), "DESFireEV1"));
+            Assert.Null(selector.Force(Atr(Generic), "DESFireEV1"));
             Assert.False(selector.IsForcing);
-            Assert.Null(selector.Decide(Atr("3B8F8001804F0CA0000003060300 0100000000 6A"), "DESFireEV1"));
+            Assert.Null(selector.Release("DESFireEV1"));
         }
 
         [Fact]
         public void ATypeThatWasAlreadyPutBackByWhoeverElse_IsNotSetAgain()
         {
             var selector = new PcscCardTypeSelector();
-            selector.Decide(Atr(Generic), "UNKNOWN");
+            selector.Force(Atr(Generic), "UNKNOWN");
 
             // The card session of an extension puts its own type back after it: the unit has the old type again already.
-            Assert.Null(selector.Decide(Atr("3B8F8001804F0CA0000003060300 0100000000 6A"), "UNKNOWN"));
+            Assert.Null(selector.Release("UNKNOWN"));
             Assert.False(selector.IsForcing);
         }
 
@@ -113,12 +128,24 @@ namespace RFiDGear.Tests.CardAccess
         public void AFirstTypeIsRemembered_NotTheOneThatTheSelectorSetItself()
         {
             var selector = new PcscCardTypeSelector();
-            selector.Decide(Atr(Generic), "SomeType");
+            selector.Force(Atr(Generic), "SomeType");
 
-            // The connect fails, the unit is asked again with a type it holds from the first time: the original type is still the one put back.
-            selector.Decide(Atr(Generic), "UNKNOWN");
+            // The connect fails, the card is asked for again without the type having been put back: the original type is still the one given back.
+            selector.Force(Atr(Generic), "UNKNOWN");
 
-            Assert.Equal("SomeType", selector.Decide(Atr("3B8F8001804F0CA0000003060300 0100000000 6A"), "DESFireEV1"));
+            Assert.Equal("SomeType", selector.Release("DESFireEV1"));
+        }
+
+        [Fact]
+        public void ADesfireCardAfterADesfireCard_IsConnectedInEv1ModeAgain_AfterTheTypeWasPutBackForTheWait()
+        {
+            var selector = new PcscCardTypeSelector();
+            selector.Force(Atr(Generic), "UNKNOWN");
+
+            // The order of two connects in a row: give up, wait for the card (the library sees the ATR), set again.
+            Assert.Equal("UNKNOWN", selector.Release("DESFireEV1"));
+            Assert.Equal("DESFireEV1", selector.Force(Atr(Generic), "UNKNOWN"));
+            Assert.True(selector.IsForcing);
         }
     }
 }

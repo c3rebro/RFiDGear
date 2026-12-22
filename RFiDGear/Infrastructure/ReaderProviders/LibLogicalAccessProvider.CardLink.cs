@@ -66,6 +66,10 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                     Log.ForContext<LibLogicalAccessProvider>().Debug("PC/SC disconnect before a card session failed ({ExceptionType}).", e.GetType().Name);
                 }
 
+                // A type that an operation of the provider set for a DESFire card is not the type of the card that comes now (the library
+                // makes the chip when it sees the card): it is given back before the wait.
+                ReleaseForcedCardType();
+
                 if (!readerUnit.connectToReader() || !readerUnit.waitInsertion(Constants.MAX_WAIT_INSERTION))
                 {
                     return new PcscLinkSighting(CardSessionOpenStatus.NoCard, null, string.Empty, string.Empty, null);
@@ -283,9 +287,17 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         internal void NoteNativeCardTraffic() => Volatile.Write(ref nativeCardTraffic, 1);
 
         /// <summary>Ends a session: lets go of the card and gives back the session gate. Called once by the link.</summary>
-        internal void ReleaseCardLink()
+        /// <param name="framesWereSent">
+        /// Whether the session sent a frame to the card. Only then was the card last spoken to in the frames of the session, and the note of
+        /// native traffic is cleared; a session that was refused before its first frame (another UID than the one expected) or never used
+        /// leaves the card as the native traffic left it, and the next session still needs the spacer.
+        /// </param>
+        internal void ReleaseCardLink(bool framesWereSent)
         {
-            Volatile.Write(ref nativeCardTraffic, 0);
+            if (framesWereSent)
+            {
+                Volatile.Write(ref nativeCardTraffic, 0);
+            }
 
             try
             {
@@ -333,7 +345,8 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 0)
             {
-                _reader.ReleaseCardLink();
+                // A session on a Type 2 tag has sent the reads that told the chip, so it counts as one that spoke to the card.
+                _reader.ReleaseCardLink((Type4 as PcscType4Link)?.FramesSent > 0 || Type2 != null);
             }
         }
     }
@@ -377,6 +390,12 @@ namespace RFiDGear.Infrastructure.ReaderProviders
             _previousWasNotARead = afterNativeFrames;
         }
 
+        // How many frames of the extension were sent (the spacer is none of them).
+        private int _framesSent;
+
+        /// <summary>Gets how many frames of the session were sent to the card.</summary>
+        internal int FramesSent => Volatile.Read(ref _framesSent);
+
         /// <inheritdoc/>
         public Task<byte[]?> TransceiveAsync(byte[] command)
         {
@@ -394,6 +413,7 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                 }
 
                 _previousWasNotARead = !isRead;
+                Interlocked.Increment(ref _framesSent);
 
                 return _transport.Exchange(command);
             });
