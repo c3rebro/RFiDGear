@@ -190,8 +190,19 @@ implements is `CreateDesfireApplicationWithIsoNamesAsync` /
 and `CreateMifareDesfireFile` are not changed in what they send. The PC/SC
 provider implements them through LibLogicalAccess (`createApplication(...,
 FIDS_ISO_FID, isoFID, isoDFName)`, `createStdDataFile(..., isoFID)`; a card of
-the first generation is refused before a frame is sent). The TWN4 does not
-yet. No task uses them yet.
+the first generation is refused before a frame is sent). The TWN4 has no call
+for them in its DESFire library and sends **plain native frames** through
+`ISO14443_4_Tdx` (`DesfireNativeFrames` builds them, `ElatecNetProvider.
+DesfireIsoNames.cs` sends them: select the PICC or the application, then
+`CA` or `CD`/`CB`), **without authentication**: the card has to allow
+creating without a key (a blank card, an application with the key settings bit
+`0x04`). A call that asks for the PICC authentication answers `AuthFailure` at
+once and sends nothing (the task asks again without), a card that wants a key
+answers `AuthFailure` too, and the key of a call is never used. Each frame is
+sent once, only to a tag that talks ISO 14443-4 (SAK bit 5), under the lock of
+the COM port; the status byte of the card is the answer (`DesfireNativeFrames.
+ErrorOf`). The frames were sent to a real EV3 by hand (S3 spike); the provider
+has run against a tag in memory only. No task uses them yet.
 
 ### Task System
 

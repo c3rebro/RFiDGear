@@ -36,12 +36,18 @@ namespace RFiDGear.Tests.Reader
 
         private static byte[] Status(byte status) => new[] { status };
 
+        // A call that keeps the lock of the port makes the next call wait for ever: every call is bounded, so that it fails the test instead
+        // (a mutant that never released the lock hung a whole run for an hour and a half).
+        private static readonly TimeSpan CallLimit = TimeSpan.FromSeconds(10);
+
         private static Task<OperationResult> CreateApplication(Type4TestReader reader, bool authenticate = false, int appId = 1, int keys = 1, DesfireIsoNames? names = null) =>
-            reader.CreateMifareDesfireApplicationWithIsoNames("00112233445566778899AABBCCDDEEFF", FreeCreate, DESFireKeyType.DF_KEY_DES, DESFireKeyType.DF_KEY_DES, keys, appId, names ?? NdefNames, authenticate);
+            reader.CreateMifareDesfireApplicationWithIsoNames("00112233445566778899AABBCCDDEEFF", FreeCreate, DESFireKeyType.DF_KEY_DES, DESFireKeyType.DF_KEY_DES, keys, appId, names ?? NdefNames, authenticate)
+                .WaitAsync(CallLimit);
 
         private static Task<ERROR> CreateFile(
             Type4TestReader reader, int appId = 1, int fileNo = 1, int size = 15, ushort isoId = 0xE103, FileType_MifareDesfireFileType type = FileType_MifareDesfireFileType.StdDataFile) =>
-            reader.CreateMifareDesfireFileWithIsoId("00112233445566778899AABBCCDDEEFF", DESFireKeyType.DF_KEY_DES, type, Free(), EncryptionMode.CM_PLAIN, appId, fileNo, size, isoId);
+            reader.CreateMifareDesfireFileWithIsoId("00112233445566778899AABBCCDDEEFF", DESFireKeyType.DF_KEY_DES, type, Free(), EncryptionMode.CM_PLAIN, appId, fileNo, size, isoId)
+                .WaitAsync(CallLimit);
 
         // ---- The application ----
 
@@ -293,7 +299,7 @@ namespace RFiDGear.Tests.Reader
         {
             var reader = new Type4TestReader(_ => Status(0x00));
 
-            await reader.PortLock.WaitAsync();
+            Assert.True(await reader.PortLock.WaitAsync(CallLimit));
 
             var application = CreateApplication(reader);
             var file = CreateFile(reader);

@@ -415,8 +415,30 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   byte says ISO file IDs are supported, `0x20`) and then the DF name; there is
   no DF name without the ID, so `DesfireIsoNames.Check` refuses it. The frame
   that created the Type 4 application on the Elatec reader in the S3 spike was
-  `CA 01 00 00 0F 21 10 E1 D2 76 00 00 85 01 01` (key settings `0F`, `21` =
-  AES and ISO file IDs, ID `E110`, the DF name).
+  `CA 01 00 00 0F 21 10 E1 D2 76 00 00 85 01 01` (key settings `0F`, `21` = the
+  second key settings byte: the top two bits are the method, `00` is DES/2K3DES
+  (`40` is 3K3DES, `80` is AES), bit 5 `20` says ISO file IDs, the low four bits
+  are the number of keys, here 1; then the ID `E110` and the DF name).
+  `DesfireNativeFrames` pins the three frames of the spike byte for byte, and
+  it ORs the method, `20` and the key count, so an AES application with 3 keys
+  is `A3`.
+- **The TWN4 creates ISO names with native frames and no authentication.** The
+  library of the reader has no call for them, so `ElatecNetProvider.
+  DesfireIsoNames.cs` sends `5A` (select), `CA` and `CD`/`CB` through
+  `ISO14443_4_Tdx`; the answer is the native status byte first (`00` ok, `AE`
+  wants a key, `9D` refused, `DE` exists, `A0` no such application, `0E`/`EE`
+  memory, `7E` length, `9E` parameter, `1C` illegal command; the table is
+  `DesfireNativeFrames.ErrorOf`, every other status is `Unknown`). **The
+  project builds with overflow checking**: `(byte)appId` of an application
+  above 255 threw `OverflowException` in the first version of the frames (found
+  by the first test), so every byte goes through `LowByte`. A raw frame inside
+  an authenticated session (an authentication through the library of the
+  reader, then a frame of ours) was not tried: the library keeps the secure
+  messaging state and a raw frame would bypass it, so the path is
+  unauthenticated on purpose. The call that asks for an authentication is
+  answered `AuthFailure` before anything is sent, so that the retry of the task
+  without authentication runs. The card is selected at the PICC level first
+  (`5A 000000`), so no authentication of an earlier call stays.
 - **A file with an ISO ID needs an application that supports them**; the PC/SC
   call for it is `createStdDataFile(file, mode, rights, size, isoFID)` of the
   EV1 commands (`getDESFireEV1Commands()`), which a card of the first generation
