@@ -365,6 +365,13 @@ namespace RFiDGear.ViewModel
             // The card access of extensions goes through whichever reader the program uses at that moment.
             extensionHost.UseCardLinkProvider(new ReaderDeviceCardLinkProvider(() => ReaderDevice.Instance));
 
+            // A task of an extension in a run opens a session on the card of that run through the same host (it takes no gate and no slot:
+            // the run holds them).
+            if (taskExecutionService is TaskExecutionService runService)
+            {
+                runService.RunCardSessions = (uid, token) => extensionHost.OpenCardSessionForRunAsync(uid, token);
+            }
+
             // The Extensions menu entries were built when MEF composed this view model, before the host existed, and
             // stay disabled until now.
             NotifyApplicationExtensionCommandsCanExecuteChanged();

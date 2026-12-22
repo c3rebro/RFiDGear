@@ -620,3 +620,18 @@ Both test projects (`RFiDGear.Tests` and `RFiDGear.HIL.Tests`) run on xunit.v3. 
 - The task view model reads **no** extension and knows no registry; the loop
   asks the registry (the next step). Key bindings for the tasks of extensions
   are not part of this version: none of the kinds so far uses a card key.
+- **The loop of M4b.** The three handlers of the kinds with a command (DESFire,
+  Classic, Ultralight) were identical but for the command; they are one
+  `RunConditionalTaskAsync` now, and the test of the loop that runs a task of
+  an extension against each of them (`TheTasksOfEveryKindWithACommand_...`)
+  pins the rules: a task that has not started runs its command when it has no
+  condition or when the task it names ended with the level it asks for, and is
+  stepped over when it did not; the visit of a task that is done steps over it.
+  A task whose condition names an index that no task has is not run, and its
+  next visit steps over it (the old behaviour, kept). The view models of
+  those tasks need the STA thread: **create them inside the factories that the
+  test hands to the run**, not before it (a DESFire view model made on a pool
+  thread throws). The test class of the loop is `partial` so that the tests of
+  the extension tasks can use its private doubles. The window tests run with a
+  fake task service, so the line that gives the real one its session opener
+  (`MainWindowViewModel`) is not under test; it is two lines.

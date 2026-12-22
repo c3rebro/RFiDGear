@@ -65,6 +65,13 @@ throws, answers nothing or takes longer than two minutes ends `Unknown`; the
 host logs the type of the exception and never its message. Whatever changes a
 card is tried once.
 
+A task of an extension runs in the order of the project and under its execute
+condition ("run only if task 3 ended without an error") like any task. The
+variables of the run, as `PlaceholderValues.Variables` has them, are named with
+the `$` of a start-up argument (`$BADGE`). A card session that the task opens
+with `OpenCardSessionAsync` is a session on the card of the run and no other;
+close it before the task ends (the host closes what is left).
+
 The editor of a task in the window and the entry in the create menu are not
 part of this version of the SDK.
 

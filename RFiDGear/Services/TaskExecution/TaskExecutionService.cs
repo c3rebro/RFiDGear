@@ -21,6 +21,7 @@ using RFiDGear.UI.MVVMDialogs.ViewModels.Interfaces;
 using Serilog;
 using RFiDGear.Infrastructure.Tasks.Interfaces;
 using RFiDGear.Services.AutoMode;
+using RFiDGear.Services.ExtensionTasks;
 using RFiDGear.Services.SecureKeys;
 using VerificationDetails = RFiDGear.Contracts.VerificationDetails;
 
@@ -369,6 +370,7 @@ namespace RFiDGear.Services.TaskExecution
         private readonly IDispatcherTimerAdapter taskTimeout;
         private readonly ITaskExecutionLogger logger;
         private readonly SecureKeyRegistry secureKeys;
+        private readonly ExtensionTaskRegistry extensionTasks;
         private TaskExecutionRequest activeRequest;
         private int endedByProjectAt = -1;
 
@@ -400,19 +402,29 @@ namespace RFiDGear.Services.TaskExecution
         /// <param name="taskTimeout">The watchdog of a task.</param>
         /// <param name="logger">The logger; may be <c>null</c>.</param>
         /// <param name="secureKeys">The secure key providers; may be <c>null</c> for none.</param>
+        /// <param name="extensionTasks">The kinds of task that extensions add; may be <c>null</c> for none (a task of such a kind then ends <c>ProtocolConstraint</c>, as when the extension is not installed).</param>
         internal TaskExecutionService(
             IReaderDeviceProvider readerDeviceProvider,
             IDispatcherTimerAdapter triggerReadChip,
             IDispatcherTimerAdapter taskTimeout,
             ITaskExecutionLogger logger,
-            SecureKeyRegistry secureKeys)
+            SecureKeyRegistry secureKeys,
+            ExtensionTaskRegistry extensionTasks = null)
         {
             this.readerDeviceProvider = readerDeviceProvider;
             this.triggerReadChip = triggerReadChip;
             this.taskTimeout = taskTimeout;
             this.logger = logger ?? new NullTaskExecutionLogger();
             this.secureKeys = secureKeys ?? SecureKeyRegistry.Empty;
+            this.extensionTasks = extensionTasks ?? ExtensionTaskRegistry.Empty;
         }
+
+        /// <summary>
+        /// Opens a session on the card of the run for a task of an extension (it takes the UID of that card and answers a session, or why
+        /// there is none). Set by the application once its extension host exists; <see langword="null"/> (the default) means that a task
+        /// of an extension that asks for a session is told that the reader cannot give one.
+        /// </summary>
+        internal Func<string, CancellationToken, Task<RFiDGear.Contracts.CardSessionOpenResult>> RunCardSessions { get; set; }
 
         public event EventHandler<TaskExecutionCompletedEventArgs> ExecutionCompleted;
 
@@ -888,6 +900,9 @@ namespace RFiDGear.Services.TaskExecution
                                     break;
                                 case MifareUltralightSetupViewModel ultralightTask:
                                     executedTask = await HandleUltralightTaskAsync(ultralightTask, request, descriptors);
+                                    break;
+                                case ExtensionTaskViewModel extensionTask:
+                                    executedTask = await HandleExtensionTaskAsync(extensionTask, request, descriptors, runId, cardUid == null ? new GenericChipModel() : genericChip, cardUid, cancellationToken);
                                     break;
                                 default:
                                     // A kind this loop does not know. An arm that does nothing would leave the loop on this position
@@ -1731,7 +1746,93 @@ namespace RFiDGear.Services.TaskExecution
             return executed;
         }
 
-        private async Task<bool> HandleClassicTaskAsync(MifareClassicSetupViewModel classicTask, TaskExecutionRequest request, IReadOnlyList<TaskDescriptor> descriptors)
+        private Task<bool> HandleClassicTaskAsync(MifareClassicSetupViewModel classicTask, TaskExecutionRequest request, IReadOnlyList<TaskDescriptor> descriptors) =>
+            RunConditionalTaskAsync(request, descriptors, () => (request.TaskHandler.TaskCollection[CurrentTaskIndex] as MifareClassicSetupViewModel).CommandDelegator.ExecuteAsync(classicTask.SelectedTaskType));
+
+        private Task<bool> HandleUltralightTaskAsync(MifareUltralightSetupViewModel ultralightTask, TaskExecutionRequest request, IReadOnlyList<TaskDescriptor> descriptors) =>
+            RunConditionalTaskAsync(request, descriptors, () => ultralightTask.CommandDelegator.ExecuteAsync(ultralightTask.SelectedTaskType));
+
+        /// <summary>
+        /// Runs a task of an extension: the settings and the card of the run go to the kind that the extension registered, under the
+        /// condition of the task like any other. A kind that is not installed ends <c>ProtocolConstraint</c> (the registry says so), and the
+        /// project is left as it is.
+        /// </summary>
+        private Task<bool> HandleExtensionTaskAsync(
+            ExtensionTaskViewModel extensionTask,
+            TaskExecutionRequest request,
+            IReadOnlyList<TaskDescriptor> descriptors,
+            string runId,
+            GenericChipModel chip,
+            string cardUid,
+            CancellationToken cancellationToken) =>
+            RunConditionalTaskAsync(request, descriptors, () => RunExtensionTaskAsync(extensionTask, request, runId, chip, cardUid, cancellationToken));
+
+        private async Task RunExtensionTaskAsync(
+            ExtensionTaskViewModel extensionTask,
+            TaskExecutionRequest request,
+            string runId,
+            GenericChipModel chip,
+            string cardUid,
+            CancellationToken cancellationToken)
+        {
+            extensionTask.CurrentTaskErrorLevel = ERROR.Empty;
+
+            var hasCard = !string.IsNullOrEmpty(cardUid);
+            var values = RunContext.ValuesFor(
+                hasCard ? cardUid : null,
+                hasCard && chip != null ? ResourceLoader.GetResource(string.Format(CultureInfo.InvariantCulture, "ENUM.CARD_TYPE.{0}", Enum.GetName(typeof(CARD_TYPE), chip.CardType))) : null,
+                request.VariablesFromArgs,
+                request.TaskHandler.TaskCollection,
+                extensionTask,
+                DateTime.Now);
+
+            using var context = new ExtensionTaskRunContext(
+                extensionTask.CurrentTaskIndex ?? string.Empty,
+                extensionTask.Payload,
+                hasCard ? cardUid : null,
+                values,
+                RunCardSessions);
+
+            // The registry owns the deadline of the task (two minutes). The watchdog of a task that talks to a card runs for seconds and
+            // would give up a task that is merely slow, so it stands still meanwhile, as it does while a key is asked for.
+            taskTimeout.Stop();
+
+            RFiDGear.Contracts.ExtensionTaskResult result;
+
+            try
+            {
+                result = await extensionTasks.ExecuteAsync(extensionTask.KindId, context, cancellationToken).ConfigureAwait(true);
+            }
+            finally
+            {
+                taskTimeout.Stop();
+                taskTimeout.Start();
+                taskTimeout.IsEnabled = true;
+            }
+
+            extensionTask.CurrentTaskErrorLevel = ExtensionTaskStatusMapper.ToError(result.Status);
+            extensionTask.IsTaskCompletedSuccessfully = result.IsSuccess;
+
+            // The kind and the answer; the detail is a short fixed token. No UID, no payload, no text of an exception.
+            Log.ForContext<TaskExecutionService>().Information(
+                "Extension task of kind {KindId} in run {RunId} ended {Status} {Detail}",
+                extensionTask.KindId,
+                runId,
+                result.Status,
+                result.Detail ?? string.Empty);
+        }
+
+        /// <summary>
+        /// The visit of a task that has an execute condition and runs a command: the first visit of a task that has not started runs
+        /// the command when it has no condition, or when the task that the condition names ended with the error level that it asks for,
+        /// and steps over it when it did not; the visit of a task that is done steps over it. The reader is marked busy for the command.
+        /// All the kinds of task that have a command share it.
+        /// </summary>
+        /// <param name="request">The request of the run.</param>
+        /// <param name="descriptors">The tasks of the run, to find the task that the condition names.</param>
+        /// <param name="run">The command of the task.</param>
+        /// <returns><see langword="true"/> when the command ran on this visit.</returns>
+        private async Task<bool> RunConditionalTaskAsync(TaskExecutionRequest request, IReadOnlyList<TaskDescriptor> descriptors, Func<Task> run)
         {
             var executed = false;
             var taskModel = request.TaskHandler.TaskCollection[CurrentTaskIndex] as IGenericTask;
@@ -1744,7 +1845,7 @@ namespace RFiDGear.Services.TaskExecution
                 if (taskModel.SelectedExecuteConditionErrorLevel == ERROR.Empty)
                 {
                     request.UpdateReaderBusy?.Invoke(true);
-                    await (request.TaskHandler.TaskCollection[CurrentTaskIndex] as MifareClassicSetupViewModel).CommandDelegator.ExecuteAsync(classicTask.SelectedTaskType);
+                    await run();
                     executed = true;
                 }
                 else
@@ -1754,7 +1855,7 @@ namespace RFiDGear.Services.TaskExecution
                         if ((request.TaskHandler.TaskCollection[targetTaskIndex] as IGenericTask).CurrentTaskErrorLevel == taskModel.SelectedExecuteConditionErrorLevel)
                         {
                             request.UpdateReaderBusy?.Invoke(true);
-                            await (request.TaskHandler.TaskCollection[CurrentTaskIndex] as MifareClassicSetupViewModel).CommandDelegator.ExecuteAsync(classicTask.SelectedTaskType);
+                            await run();
                             executed = true;
                         }
                         else
@@ -1777,96 +1878,7 @@ namespace RFiDGear.Services.TaskExecution
             return executed;
         }
 
-        private async Task<bool> HandleUltralightTaskAsync(MifareUltralightSetupViewModel ultralightTask, TaskExecutionRequest request, IReadOnlyList<TaskDescriptor> descriptors)
-        {
-            var executed = false;
-            var taskModel = request.TaskHandler.TaskCollection[CurrentTaskIndex] as IGenericTask;
-
-            if (taskModel.ExecutionState == TaskExecutionState.NotStarted)
-            {
-                taskModel.ExecutionState = TaskExecutionState.Running;
-                taskTimeout.Start();
-
-                if (taskModel.SelectedExecuteConditionErrorLevel == ERROR.Empty)
-                {
-                    request.UpdateReaderBusy?.Invoke(true);
-                    await ultralightTask.CommandDelegator.ExecuteAsync(ultralightTask.SelectedTaskType);
-                    executed = true;
-                }
-                else
-                {
-                    if (TryResolveTaskIndex(descriptors, taskModel.SelectedExecuteConditionTaskIndex, out var targetTaskIndex))
-                    {
-                        if ((request.TaskHandler.TaskCollection[targetTaskIndex] as IGenericTask).CurrentTaskErrorLevel == taskModel.SelectedExecuteConditionErrorLevel)
-                        {
-                            request.UpdateReaderBusy?.Invoke(true);
-                            await ultralightTask.CommandDelegator.ExecuteAsync(ultralightTask.SelectedTaskType);
-                            executed = true;
-                        }
-                        else
-                        {
-                            CurrentTaskIndex++;
-                        }
-                    }
-                }
-
-                request.UpdateReaderBusy?.Invoke(false);
-                taskModel.ExecutionState = TaskExecutionState.Completed;
-            }
-            else if (taskModel.ExecutionState == TaskExecutionState.Completed)
-            {
-                CurrentTaskIndex++;
-                taskTimeout.Stop();
-                taskTimeout.Start();
-            }
-
-            return executed;
-        }
-
-        private async Task<bool> HandleDesfireTaskAsync(MifareDesfireSetupViewModel desfireTask, TaskExecutionRequest request, IReadOnlyList<TaskDescriptor> descriptors)
-        {
-            var executed = false;
-            var taskModel = request.TaskHandler.TaskCollection[CurrentTaskIndex] as IGenericTask;
-
-            if (taskModel.ExecutionState == TaskExecutionState.NotStarted)
-            {
-                taskModel.ExecutionState = TaskExecutionState.Running;
-                taskTimeout.Start();
-
-                if (taskModel.SelectedExecuteConditionErrorLevel == ERROR.Empty)
-                {
-                    request.UpdateReaderBusy?.Invoke(true);
-                    await (request.TaskHandler.TaskCollection[CurrentTaskIndex] as MifareDesfireSetupViewModel).CommandDelegator.ExecuteAsync(desfireTask.SelectedTaskType);
-                    executed = true;
-                }
-                else
-                {
-                    if (TryResolveTaskIndex(descriptors, taskModel.SelectedExecuteConditionTaskIndex, out var targetTaskIndex))
-                    {
-                        if ((request.TaskHandler.TaskCollection[targetTaskIndex] as IGenericTask).CurrentTaskErrorLevel == taskModel.SelectedExecuteConditionErrorLevel)
-                        {
-                            request.UpdateReaderBusy?.Invoke(true);
-                            await (request.TaskHandler.TaskCollection[CurrentTaskIndex] as MifareDesfireSetupViewModel).CommandDelegator.ExecuteAsync(desfireTask.SelectedTaskType);
-                            executed = true;
-                        }
-                        else
-                        {
-                            CurrentTaskIndex++;
-                        }
-                    }
-                }
-
-                request.UpdateReaderBusy?.Invoke(false);
-                taskModel.ExecutionState = TaskExecutionState.Completed;
-            }
-            else if (taskModel.ExecutionState == TaskExecutionState.Completed)
-            {
-                CurrentTaskIndex++;
-                taskTimeout.Stop();
-                taskTimeout.Start();
-            }
-
-            return executed;
-        }
+        private Task<bool> HandleDesfireTaskAsync(MifareDesfireSetupViewModel desfireTask, TaskExecutionRequest request, IReadOnlyList<TaskDescriptor> descriptors) =>
+            RunConditionalTaskAsync(request, descriptors, () => (request.TaskHandler.TaskCollection[CurrentTaskIndex] as MifareDesfireSetupViewModel).CommandDelegator.ExecuteAsync(desfireTask.SelectedTaskType));
     }
 }
