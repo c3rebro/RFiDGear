@@ -65,6 +65,33 @@ namespace RFiDGear.Infrastructure.ReaderProviders
             return PcscCardKind.Unknown;
         }
 
+        /// <summary>
+        /// Whether the ATR of a tag of part 3 names a card that works like a MIFARE Classic (the names of PC/SC part 3: 0001 Classic 1K,
+        /// 0002 Classic 4K, 0026 Mini, 0036 and 0037 Plus in security level 1). Such a card is no Type 2 tag, and a read that is
+        /// refused halts it, so a session never sends it anything.
+        /// </summary>
+        /// <param name="atr">The ATR, or <see langword="null"/>.</param>
+        /// <returns><see langword="true"/> for a card of one of those names.</returns>
+        public static bool IsMifareClassicFamily(byte[]? atr)
+        {
+            if (atr == null)
+            {
+                return false;
+            }
+
+            var rid = IndexOf(atr, PcscRid);
+
+            // RID (5 bytes), the standard (1), the name (2).
+            if (rid < 0 || rid + PcscRid.Length + 3 > atr.Length || atr[rid + PcscRid.Length] != Iso14443APart3)
+            {
+                return false;
+            }
+
+            var name = (atr[rid + PcscRid.Length + 1] << 8) | atr[rid + PcscRid.Length + 2];
+
+            return name is 0x0001 or 0x0002 or 0x0026 or 0x0036 or 0x0037;
+        }
+
         private static int IndexOf(byte[] data, byte[] pattern) => data.AsSpan().IndexOf(pattern);
     }
 }

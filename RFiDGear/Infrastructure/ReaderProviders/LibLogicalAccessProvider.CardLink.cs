@@ -80,14 +80,22 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                     return new PcscLinkSighting(CardSessionOpenStatus.Failed, null, string.Empty, string.Empty, null);
                 }
 
-                if (PcscCardAtr.KindOf(atr) != PcscCardKind.Iso14443Part4)
+                var kind = PcscCardAtr.KindOf(atr);
+
+                if (kind == PcscCardKind.Unknown || PcscCardAtr.IsMifareClassicFamily(atr))
                 {
-                    // Not connected: a tag of part 3 or a card that is no tag is judged by its ATR, and nothing is sent to it.
+                    // Not connected: a card that is no tag, and a Classic card (which a refused access halts), is judged by its ATR, and
+                    // nothing is sent to it.
                     return new PcscLinkSighting(CardSessionOpenStatus.Opened, atr, string.Empty, string.Empty, null);
                 }
 
-                cardTypeBeforeLink = readerUnit.getCardType();
-                readerUnit.setCardType(IsoDepCardType);
+                if (kind == PcscCardKind.Iso14443Part4)
+                {
+                    // A tag of part 3 is connected with the type that the library finds itself (it names an NTAG, or calls it
+                    // "unsupported unknown", and connects either way); only the generic ATR of an ISO-DEP card needs a type.
+                    cardTypeBeforeLink = readerUnit.getCardType();
+                    readerUnit.setCardType(IsoDepCardType);
+                }
 
                 if (!readerUnit.connect())
                 {
@@ -105,8 +113,9 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                 var transport = new LlaApduTransport(dataTransport);
                 var uid = UidOf(chip, transport);
 
-                // The type that the session forced is the library's idea of the chip, not a fact about the card.
-                return new PcscLinkSighting(CardSessionOpenStatus.Opened, atr, uid, "ISO 14443-4", transport);
+                // The type that the session forced is the library's idea of the chip, not a fact about the card; a tag of part 3 has its
+                // name found by the caller, from what it reads.
+                return new PcscLinkSighting(CardSessionOpenStatus.Opened, atr, uid, kind == PcscCardKind.Iso14443Part4 ? "ISO 14443-4" : string.Empty, transport);
             }).ConfigureAwait(false);
         }
 
@@ -162,8 +171,9 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         /// relay wait for it, and a session is not opened while one of them runs (<c>Busy</c>, nothing is waited for). The reader is
         /// connected afresh, and the ATR says what the card is: a card that talks ISO 14443-4 is carried through the data transport of
         /// LibLogicalAccess (which keeps every status word, unlike the adapter, whose <c>sendCommand</c> throws for all but 9000). A tag
-        /// of ISO 14443-A part 3 (an Ultralight, an NTAG) is not carried yet: the PC/SC reader answers that it cannot give a session on
-        /// it until the link for such tags exists.
+        /// of ISO 14443-A part 3 (an Ultralight, an NTAG) is connected with the type the library finds, and its pages are carried with
+        /// the pseudo-APDUs of PC/SC (<see cref="PcscType2Link"/>); which chip it is, is found by reading (<see cref="PcscType2Probe"/>).
+        /// A Classic card is never connected and is no tag that a session carries.
         /// </remarks>
         internal override async Task<CardLinkOpenResult> OpenCardLinkAsync(CancellationToken ct)
         {
@@ -200,12 +210,35 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
                         return new CardLinkOpenResult(
                             CardSessionOpenStatus.Opened,
-                            new PcscCardLink(this, sighting.Uid, string.IsNullOrEmpty(sighting.ChipTypeName) ? "ISO 14443-4" : sighting.ChipTypeName, new PcscType4Link(sighting.Transport)));
+                            new PcscCardLink(this, sighting.Uid, string.IsNullOrEmpty(sighting.ChipTypeName) ? "ISO 14443-4" : sighting.ChipTypeName, new PcscType4Link(sighting.Transport), null));
 
                     case PcscCardKind.StorageTag:
-                        // A Type 2 tag (or a Classic card) on a PC/SC reader: the pages are reached with other commands (the PC/SC
-                        // pseudo-APDUs), and that link does not exist yet.
-                        return new CardLinkOpenResult(CardSessionOpenStatus.ReaderNotSupported);
+                        // A Classic card was not connected (no transport) and is no Type 2 tag.
+                        if (sighting.Transport == null)
+                        {
+                            return new CardLinkOpenResult(CardSessionOpenStatus.CardNotSupported);
+                        }
+
+                        // A card without an UID cannot be bound to the card that the person was shown.
+                        if (sighting.Uid.Length == 0)
+                        {
+                            return new CardLinkOpenResult(CardSessionOpenStatus.Failed);
+                        }
+
+                        // Which chip it is, by reading (see PcscType2Probe): the reads block, so they are off the caller's thread.
+                        var transport = sighting.Transport;
+                        var found = await Task.Run(() => PcscType2Probe.Identify(transport)).ConfigureAwait(false);
+
+                        if (found.Finding == PcscType2Finding.NotAType2Tag)
+                        {
+                            return new CardLinkOpenResult(CardSessionOpenStatus.CardNotSupported);
+                        }
+
+                        kept = true;
+
+                        return new CardLinkOpenResult(
+                            CardSessionOpenStatus.Opened,
+                            new PcscCardLink(this, sighting.Uid, found.Name ?? "NFC Forum Type 2 tag", null, new PcscType2Link(transport, found.Map, found.Name)));
 
                     default:
                         return new CardLinkOpenResult(CardSessionOpenStatus.CardNotSupported);
@@ -256,12 +289,13 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         private readonly LibLogicalAccessProvider _reader;
         private int _disposed;
 
-        public PcscCardLink(LibLogicalAccessProvider reader, string uid, string chipTypeName, IType4Link type4)
+        public PcscCardLink(LibLogicalAccessProvider reader, string uid, string chipTypeName, IType4Link? type4, IType2Link? type2)
         {
             _reader = reader;
             Uid = uid;
             ChipTypeName = chipTypeName;
             Type4 = type4;
+            Type2 = type2;
         }
 
         /// <inheritdoc/>
@@ -271,13 +305,13 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         public string ChipTypeName { get; }
 
         /// <inheritdoc/>
-        public CardSessionKind Kind => CardSessionKind.Iso14443Part4;
+        public CardSessionKind Kind => Type2 != null ? CardSessionKind.Type2 : CardSessionKind.Iso14443Part4;
 
         /// <inheritdoc/>
         public IType4Link? Type4 { get; }
 
         /// <inheritdoc/>
-        public IType2Link? Type2 => null;
+        public IType2Link? Type2 { get; }
 
         /// <inheritdoc/>
         public void Dispose()
