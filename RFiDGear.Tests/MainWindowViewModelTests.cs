@@ -284,9 +284,10 @@ namespace RFiDGear.Tests
         internal static async Task<MainWindowViewModel> CreateInitializedViewModelAsync(
             string tempRoot,
             CultureInfo? culture = null,
-            IApplicationExtensionLauncher? launcher = null)
+            IApplicationExtensionLauncher? launcher = null,
+            RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry? extensionTasks = null)
         {
-            var (viewModel, initialize) = CreateUninitializedViewModel(tempRoot, launcher);
+            var (viewModel, initialize) = CreateUninitializedViewModel(tempRoot, launcher, extensionTasks);
             await initialize(culture);
             return viewModel;
         }
@@ -297,7 +298,8 @@ namespace RFiDGear.Tests
         /// </summary>
         internal static (MainWindowViewModel ViewModel, Func<CultureInfo?, Task> Initialize) CreateUninitializedViewModel(
             string tempRoot,
-            IApplicationExtensionLauncher? launcher = null)
+            IApplicationExtensionLauncher? launcher = null,
+            RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry? extensionTasks = null)
         {
             var settingsDirectory = Path.Combine(tempRoot, "settings");
             Directory.CreateDirectory(settingsDirectory);
@@ -315,7 +317,7 @@ namespace RFiDGear.Tests
                 new FakeContextMenuBuilder(),
                 new FakeAppStartupInitializer(),
                 new FakeTimerFactory(),
-                new FakeTaskServiceInitializer(),
+                new FakeTaskServiceInitializer { ExtensionTasks = extensionTasks },
                 new FakeMenuInitializer(),
                 new FakeStartupArgumentProcessor(),
                 new NoopUpdateScheduler(),
@@ -785,6 +787,9 @@ namespace RFiDGear.Tests
 
     internal class FakeTaskServiceInitializer : ITaskServiceInitializer
     {
+        /// <summary>The kinds of task that extensions add, for a test of the window that needs some; none by default.</summary>
+        public RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry? ExtensionTasks { get; set; }
+
         public TaskServiceInitialization Initialize(
             Action notifyChipTasksChanged,
             Action activateMainWindow,
@@ -800,7 +805,7 @@ namespace RFiDGear.Tests
                 taskExecutionService.ExecutionCompleted += executionCompletedHandler;
             }
 
-            return new TaskServiceInitialization(new TaskDialogFactory(notifyChipTasksChanged, activateMainWindow, updateReaderBusy, taskListEdit), taskExecutionService);
+            return new TaskServiceInitialization(new TaskDialogFactory(notifyChipTasksChanged, activateMainWindow, updateReaderBusy, taskListEdit, ExtensionTasks), taskExecutionService, ExtensionTasks);
         }
     }
 

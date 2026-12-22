@@ -1129,8 +1129,25 @@ is the result of the task before) and `OpenCardSessionAsync`, which asks
 card with the UID of the run); a session that a task leaves open is closed when
 the task ends. In a result of a run, in the bridge as well, the kind of such a
 task is named `ext:<KindId>` (`TaskOutcomeMapper`). The registry is created once
-in `TaskServiceInitializer` and given to the service. The dialog that edits such
-a task and the entry in the create menu are the next step.
+in `TaskServiceInitializer` and given to the service.
+
+The user adds such a task from Edit > Create task > "Extension tasks" (one
+entry for each kind, `MainWindowViewModel.ExtensionTaskKinds` /
+`CreateExtensionTaskCommand`; the menu is hidden when no extension adds one)
+and changes one with Add / Edit (`OnNewGetAddEditCommand` has a case for
+`ExtensionTaskViewModel`). `ExtensionTaskDialogViewModel` (window
+`ExtensionTaskView`, template in `App.xaml`) edits a **copy** (`Draft`, whose
+`AvailableTasks` leave out the original so its own index is no duplicate):
+the settings come from the editor of the kind (`IExtensionTaskEditorSource`,
+SDK: made on the UI thread by `ExtensionTaskRegistry.CreateEditor`) or from a
+text box, `PrepareAsync` makes them a payload (something a project can keep,
+and what `Validate` of the kind accepts) and shows what is wrong in the
+dialog, and only then `TaskDialogFactory.CreateExtensionTaskDialog` checks the
+indexes as for every other task and replaces the original by the copy under
+the edit gate of the task list. A kind that is not installed is edited as text
+and kept. The list of tasks shows the id of the kind (`ResourceLoader`
+converts `ext:<id>`). The row context menu of "Create task" does not list the
+kinds.
 
 An extension that needs more than the contract (services, a database driver,
 a PDF engine) keeps that code in a support library named

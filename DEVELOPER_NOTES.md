@@ -635,3 +635,15 @@ Both test projects (`RFiDGear.Tests` and `RFiDGear.HIL.Tests`) run on xunit.v3. 
   the extension tasks can use its private doubles. The window tests run with a
   fake task service, so the line that gives the real one its session opener
   (`MainWindowViewModel`) is not under test; it is two lines.
+- **The dialog of M4c.** The dialog view model's copy of the task is named
+  `Draft`, not `Task`: a member called `Task` hides the type in every
+  expression of the class (`Task.FromResult`). An explicit `Style` on a text
+  box hides the implicit style of its `Resources` that holds the red and green
+  triggers (the two index boxes have none, the margin is set on the box). A
+  window that is measured but never shown has no presentation source, so
+  `IsVisible` is false for everything: the layout tests look at `Visibility`
+  and the size. `RFIDGEAR_RENDER_DIR` writes the pictures of the window
+  (`ExtensionTaskView-*.png`); they were looked at once (German, 860 x 640).
+  The editor of an extension is made on the UI thread without a time limit (a
+  control cannot be made anywhere else): it is the one call to a kind that
+  the registry does not isolate in time.

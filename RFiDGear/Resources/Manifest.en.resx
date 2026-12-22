@@ -495,6 +495,33 @@ The keys in them are the factory keys of a new card (a PICC key of zeros, 2K3DES
   <data name="messageBoxNfcType4TasksNoRoomMessage" xml:space="preserve">
     <value>The tasks were not added: a task of the project has an index so high that there is no room for five more. Give that task a lower index and try again.</value>
   </data>
+  <data name="textBoxStatusExtensionTaskOriginalGone" xml:space="preserve">
+    <value>The task that this window changes is not in the project any more (it was removed, or another project was opened). Close the window and open the task again.</value>
+  </data>
+  <data name="menuItemCreateExtensionTaskHeader" xml:space="preserve">
+    <value>E_xtension Tasks</value>
+  </data>
+  <data name="windowCaptionAddEditExtensionTask" xml:space="preserve">
+    <value>Add / Edit Extension Task</value>
+  </data>
+  <data name="labelContentExtensionTaskKind" xml:space="preserve">
+    <value>Kind of task:</value>
+  </data>
+  <data name="groupBoxHeaderExtensionTaskSettings" xml:space="preserve">
+    <value>Settings of the task</value>
+  </data>
+  <data name="labelContentExtensionTaskMissing" xml:space="preserve">
+    <value>The extension that adds this kind of task is not installed on this PC. The settings are shown and kept as they are, and the task does not run (it ends with Protocol Constraint).</value>
+  </data>
+  <data name="textBoxStatusExtensionTaskPayloadInvalid" xml:space="preserve">
+    <value>The settings cannot be saved in a project: they hold a character that XML does not allow, or are too long.</value>
+  </data>
+  <data name="textBoxStatusExtensionTaskEditorFailed" xml:space="preserve">
+    <value>The editor of the task failed; the settings were not changed.</value>
+  </data>
+  <data name="textBoxStatusExtensionTaskSettingsInvalid" xml:space="preserve">
+    <value>The settings of the task cannot be used.</value>
+  </data>
   <data name="menuItemAddEditMifareDesfireTaskHeader" xml:space="preserve">
     <value>Add/Edit Mifare _Desfire Task</value>
   </data>

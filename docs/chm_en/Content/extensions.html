@@ -38,6 +38,10 @@
 <li>A broken extension stops neither the others nor the application: <code>MefHelper</code> probes each DLL (parts, metadata, imports) before it goes into the container, logs a failure and skips that file.</li>
 </ul>
 
+<h2>A kind of task of its own</h2>
+
+<p>An extension can add a kind of task to the project: the class implements <code>IExtensionTask</code> (from <code>RFiDGear.Contracts</code>) and carries <code>[ExtensionTask("id", "Display name")]</code> (from the SDK). The project keeps the id of the kind and the <em>payload</em>, a text that only the extension reads (its settings), and runs the task in its order and under its execute condition like any other task; a task whose extension is not installed on that PC keeps its settings and ends with <strong>Protocol Constraint</strong> instead of running. The user adds such a task with <strong>Edit &gt; Create Task &gt; Extension Tasks</strong> and changes it with the usual Add / Edit entry. The dialog shows the settings as text, or with the editor of the extension when the class also implements <code>IExtensionTaskEditorSource</code>. The rules (threads, time limits, the answer of a task, what the payload may hold) are in the README of the SDK.</p>
+
 <h2>A support library</h2>
 
 <p>Code that an extension needs besides the contract (services, a database driver, a PDF engine) goes in a library named <code>RFiDGear.ExtensionLibraries.&lt;Name&gt;</code>. <strong>The name must never start with <code>RFiDGear.Extensions</code>, in any letter case:</strong> the host hands every

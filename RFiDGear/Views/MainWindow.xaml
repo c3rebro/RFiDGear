@@ -497,6 +497,18 @@
                             <MenuItem Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddEditMifareSAMTaskHeader'}" IsEnabled="False" />
                             <MenuItem Command="{Binding CreateUltralightTaskCommand}" Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddEditMifareUltralightTaskHeader'}" />
                         </MenuItem>
+                        <MenuItem
+                            Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemCreateExtensionTaskHeader'}"
+                            ItemsSource="{Binding ExtensionTaskKinds}"
+                            Visibility="{Binding HasExtensionTaskKinds, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <MenuItem.ItemContainerStyle>
+                                <Style TargetType="{x:Type MenuItem}">
+                                    <Setter Property="Header" Value="{Binding DisplayName}" />
+                                    <Setter Property="CommandParameter" Value="{Binding Id}" />
+                                    <Setter Property="Command" Value="{Binding DataContext.CreateExtensionTaskCommand, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" />
+                                </Style>
+                            </MenuItem.ItemContainerStyle>
+                        </MenuItem>
                         <MenuItem Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemTagItHeader'}" IsEnabled="False">
                             <MenuItem Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddEditTagitHFIPlusTaskHeader'}" IsEnabled="False" />
                         </MenuItem>
