@@ -1195,7 +1195,7 @@ namespace RFiDGear.ViewModel
                 return true;
             });
 
-            firstIndex = added ? first : -1;
+            firstIndex = first;   // still -1 when the gate refused: the edit did not run
 
             if (added)
             {
