@@ -22,6 +22,15 @@ namespace RFiDGear.Infrastructure.ExtensionHost
         private const string UnknownTypeName = "Unknown";
 
         /// <summary>
+        /// The kind of a task as a result names it: the short name of its view model, and for a task of an extension <c>ext:</c> and the
+        /// id of its kind (every task of an extension has the same view model, and the name has to tell them apart).
+        /// </summary>
+        private static string TypeNameOf(object? task) =>
+            task is RFiDGear.ViewModel.TaskSetupViewModels.ExtensionTaskViewModel extension
+                ? extension.SelectedTaskType
+                : task?.GetType().Name ?? UnknownTypeName;
+
+        /// <summary>
         /// Builds the outcome list: first every task the loop reached, in the order it reached them,
         /// then every other task of the project as <see cref="TaskSkipReasons.NotReached"/>, in project order.
         /// The result therefore always has at least one entry per project task.
@@ -51,7 +60,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
                 outcomes.Add(new TaskOutcome(
                     outcomes.Count,
                     observation.TaskId ?? observation.TaskPosition.ToString(),
-                    observation.Task?.GetType().Name ?? UnknownTypeName,
+                    TypeNameOf(observation.Task),
                     // An executed task whose success could not be determined stays (null, null).
                     skipped ? null : observation.WasSuccessful,
                     observation.ErrorLevel.ToString(),
@@ -72,7 +81,7 @@ namespace RFiDGear.Infrastructure.ExtensionHost
                 outcomes.Add(new TaskOutcome(
                     outcomes.Count,
                     (task as IGenericTask)?.CurrentTaskIndex ?? position.ToString(),
-                    task?.GetType().Name ?? UnknownTypeName,
+                    TypeNameOf(task),
                     null,
                     ERROR.Empty.ToString(),
                     TaskSkipReasons.NotReached));

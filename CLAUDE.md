@@ -1092,9 +1092,27 @@ written back unchanged and has the same revision. What a run writes
 (`CurrentTaskErrorLevel`, `ExecutionState`, `IsTaskCompletedSuccessfully`,
 `AttemptResults`, `Args`) is `XmlIgnore`d, so the revision of a project does not
 change with a run. `ExtensionTaskStatus` holds
-only names of `ERROR` (a test pins it), so `ERROR` did not change. This is the
-model; the loop that runs such a task and the dialog that edits it are the next
-two steps.
+only names of `ERROR` (a test pins it), so `ERROR` did not change.
+
+The loop runs such a task (`TaskExecutionService.HandleExtensionTaskAsync`,
+one more case of the type switch): the settings and the card of the run go to
+the kind through the registry, under the condition of the task like any other
+(`SelectedExecuteConditionTaskIndex` / `ErrorLevel`). The conditional visit is
+one helper, `RunConditionalTaskAsync`, which the DESFire, Classic and Ultralight
+handlers share with the new one (they were three copies). A kind that is not
+installed ends `ProtocolConstraint` (`ExtensionMissing`); the answer of a task
+is the `ERROR` of the same name, and `IsTaskCompletedSuccessfully` is true only
+for `NoError`. The context of a run (`ExtensionTaskRunContext`) has the payload,
+the index, the UID of the card of the run, `PlaceholderValues` (`RunContext.
+ValuesFor`: the variables of the run are named with their `$`, `{{Task.Result}}`
+is the result of the task before) and `OpenCardSessionAsync`, which asks
+`TaskExecutionService.RunCardSessions` (set by the main window from the host's
+`OpenCardSessionForRunAsync`: no gate, no slot, the run holds them, and only the
+card with the UID of the run); a session that a task leaves open is closed when
+the task ends. In a result of a run, in the bridge as well, the kind of such a
+task is named `ext:<KindId>` (`TaskOutcomeMapper`). The registry is created once
+in `TaskServiceInitializer` and given to the service. The dialog that edits such
+a task and the entry in the create menu are the next step.
 
 An extension that needs more than the contract (services, a database driver,
 a PDF engine) keeps that code in a support library named

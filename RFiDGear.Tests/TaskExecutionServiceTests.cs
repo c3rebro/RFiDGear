@@ -22,7 +22,7 @@ namespace RFiDGear.Tests
     /// without requiring WPF ViewModels.
     /// </summary>
     [Collection("CommonTaskStatics")]
-    public class TaskExecutionServiceTests
+    public partial class TaskExecutionServiceTests
     {
         private static TaskExecutionService BuildService(ITaskExecutionLogger logger = null)
         {

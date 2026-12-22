@@ -1,5 +1,6 @@
 using System;
 using System.Windows.Threading;
+using RFiDGear.Services.ExtensionTasks;
 using RFiDGear.Services.SecureKeys;
 using RFiDGear.Services.TaskExecution;
 using RFiDGear.ViewModel.DialogFactories;
@@ -21,14 +22,23 @@ namespace RFiDGear.Services
     public class TaskServiceInitialization
     {
         public TaskServiceInitialization(TaskDialogFactory taskDialogFactory, ITaskExecutionService taskExecutionService)
+            : this(taskDialogFactory, taskExecutionService, null)
+        {
+        }
+
+        internal TaskServiceInitialization(TaskDialogFactory taskDialogFactory, ITaskExecutionService taskExecutionService, ExtensionTaskRegistry extensionTasks)
         {
             TaskDialogFactory = taskDialogFactory ?? throw new ArgumentNullException(nameof(taskDialogFactory));
             TaskExecutionService = taskExecutionService ?? throw new ArgumentNullException(nameof(taskExecutionService));
+            ExtensionTasks = extensionTasks ?? ExtensionTaskRegistry.Empty;
         }
 
         public TaskDialogFactory TaskDialogFactory { get; }
 
         public ITaskExecutionService TaskExecutionService { get; }
+
+        /// <summary>Gets the kinds of task that extensions add, found once at start-up.</summary>
+        internal ExtensionTaskRegistry ExtensionTasks { get; }
     }
 
     public class TaskServiceInitializer : ITaskServiceInitializer
@@ -65,14 +75,17 @@ namespace RFiDGear.Services
             var secureKeys = SecureKeyRegistry.FromApplicationExtensions();
             KeyResolutionScope.SetDefault(new KeyResolutionContext(secureKeys, null, string.Empty, null, interactive: true));
 
-            var taskExecutionService = new TaskExecutionService(new ReaderDeviceProvider(), triggerReadChipAdapter, taskTimeoutAdapter, null, secureKeys);
+            // The kinds of task that extensions add are found once as well, on the same thread.
+            var extensionTasks = ExtensionTaskRegistry.FromApplicationExtensions();
+
+            var taskExecutionService = new TaskExecutionService(new ReaderDeviceProvider(), triggerReadChipAdapter, taskTimeoutAdapter, null, secureKeys, extensionTasks);
 
             if (executionCompletedHandler != null)
             {
                 taskExecutionService.ExecutionCompleted += executionCompletedHandler;
             }
 
-            return new TaskServiceInitialization(taskDialogFactory, taskExecutionService);
+            return new TaskServiceInitialization(taskDialogFactory, taskExecutionService, extensionTasks);
         }
     }
 }
