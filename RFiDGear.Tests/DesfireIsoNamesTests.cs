@@ -169,7 +169,7 @@ namespace RFiDGear.Tests
                 string _appMasterKey, DESFireKeyType _keyTypeAppMasterKey, FileType_MifareDesfireFileType _fileType, DESFireAccessRights _accessRights,
                 EncryptionMode _encMode, int _appID, int _fileNo, int _fileSize, ushort _isoFileId)
             {
-                Asked.Add($"file {_appID}/{_fileNo} {_fileType} {_fileSize} {_isoFileId:X4} key={_appMasterKey}/{_keyTypeAppMasterKey} mode={_encMode} rights={_accessRights != null}");
+                Asked.Add($"file {_appID}/{_fileNo} {_fileType} {_fileSize} {_isoFileId:X4} key={_appMasterKey}/{_keyTypeAppMasterKey} mode={_encMode} rights={_accessRights.Equals(default(DESFireAccessRights))}");
 
                 return Task.FromResult(ERROR.NoError);
             }
