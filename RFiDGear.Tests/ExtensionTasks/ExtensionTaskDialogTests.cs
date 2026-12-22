@@ -228,17 +228,18 @@ namespace RFiDGear.Tests.ExtensionTasks
         }
 
         [Fact]
-        public async Task AnEditorWithoutAControl_IsNoEditor()
+        public async Task AnEditorWithoutAControl_IsNoEditor_AndTheSettingsAreTheText()
         {
-            await OnSta(() =>
+            await OnSta(async () =>
             {
                 var task = new EditorTask { Make = _ => new ViewlessEditor() };
 
                 var dialog = new ExtensionTaskDialogViewModel(RegistryOf(task), null, "a.task", string.Empty, Array.Empty<object>());
+                dialog.PayloadText = "<typed/>";
 
                 Assert.False(dialog.HasEditor);
-
-                return Task.CompletedTask;
+                Assert.True(await dialog.PrepareAsync());
+                Assert.Equal("<typed/>", dialog.Draft.Payload);   // not what the editor without a control would say (nothing)
             });
         }
 
