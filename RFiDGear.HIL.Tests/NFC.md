@@ -44,10 +44,14 @@ An **OMNIKEY 5422 or 5422CL** answers `6E00` to a command that follows a
 command that is no read (a SELECT after a SELECT, an UPDATE after an UPDATE),
 with the Windows driver as well as with the HID driver 2.3.4.121, and then
 answers nothing until the next connection. **The command may have been carried
-out.** The link puts a one-byte read between such commands, which works around
-it; the hardware cases still say "answered 6E00" when it shows, and a case that
-writes reads the file back before it trusts any answer. If a case fails with
-6E00, look at the card before you run it again.
+out.** This is a **known problem** of the reader and the link does not work
+around it (it sends the frames of the extension and none of its own). The
+hardware cases say "answered 6E00" when it shows, and a case that writes reads
+the file back before it trusts any answer. If a case fails with 6E00, look at
+the card before you run it again. With a DESFire card the reader is unreliable
+beyond that (`DEVELOPER_NOTES.md`): run the cases of the sessions on a TWN4 or
+an SCL3711, and write down what a 5422CL did in
+`TenRunsOfTheChipReadTheListingAndASession_AreAllCompleted`.
 
 **Before you start:**
 
@@ -124,8 +128,7 @@ dotnet test RFiDGear.HIL.Tests `
   back, and deletes that application again. It leaves an empty Type 4 tag with
   free access rights. **It needs `cardFormat` as well as `readerScan` and
   `cardWrites`**: `cardWrites` alone never erases a card. It skips when
-  `readerKind` says `"elatec"`. Plain WinSCard can read the result (the
-  spacer `00B0000001` goes between two SELECTs on an OMNIKEY 5422CL).
+  `readerKind` says `"elatec"`. Plain WinSCard can read the result.
 - **ADesfireCard_IsFormatted_AndBecomesAType4Tag_ThroughNativeFramesOfTheTwn4**
   (`DesfireIsoNamesElatecHardwareTests`, Elatec TWN4): the same tag, built
   with the plain native frames of the TWN4 and **no authentication**

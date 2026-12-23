@@ -173,10 +173,9 @@ namespace RFiDGear.Tests.CardAccess
 
             Assert.Equal("000F20003A00340406E10408000000", Hex.Text(cc.Data.Span));
             Assert.Equal("0012", Hex.Text(nlen.Data.Span));
-            // The spacer (00B0000001) stands between the first two SELECTs, as the OMNIKEY 5422CL needs it; the SELECT of E104 follows
-            // a READ BINARY and needs none.
+            // Exactly the frames of the extension: the link sends nothing of its own (see PcscType4Link).
             Assert.Equal(
-                new[] { "00A4040007D276000085010100", "00B0000001", "00A4000C02E103", "00B000000F", "00A4000C02E104", "00B0000002" },
+                new[] { "00A4040007D276000085010100", "00A4000C02E103", "00B000000F", "00A4000C02E104", "00B0000002" },
                 reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
             Assert.Equal(1, reader.Connects);
         }
@@ -354,10 +353,10 @@ namespace RFiDGear.Tests.CardAccess
         }
 
         [Fact]
-        public async Task TheSecondSelectOfTheHidDriverOfTheOmnikey_IsACardStatus_NotATransportError()
+        public async Task AnAnswerOf6E00_IsACardStatus_NotATransportError_AndNothingIsSentToCureItOrRepeatIt()
         {
-            // The HID driver 2.3.4.121 of the OMNIKEY 5422 answers 6E00 to a SELECT that follows a SELECT; the Microsoft driver does not.
-            // The session passes the status word on and the extension can say which driver to use.
+            // The OMNIKEY 5422 and 5422CL answer 6E00 to a SELECT that follows a SELECT (known problem, with either driver). The session
+            // passes the status word on, so the extension can say what happened, and sends nothing of its own: no cure, no second try.
             var selects = 0;
             var reader = new PcscLinkReader(card: frame => Convert.ToHexString(frame).StartsWith("00A4", StringComparison.Ordinal) && ++selects > 1
                 ? new byte[] { 0x6E, 0x00 }
@@ -370,138 +369,15 @@ namespace RFiDGear.Tests.CardAccess
 
             Assert.Equal(CardIoStatus.CardStatus, refused.Status);
             Assert.Equal(0x6E00, refused.StatusWord);
+            Assert.Equal(new[] { "00A4040007D276000085010100", "00A4000C02E103" }, reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
         }
 
         [Fact]
-        public async Task AFrameThatIsNoReadAndFollowsAFrameThatIsNoRead_IsPrecededByAOneByteReadThatTheExtensionNeverSees()
+        public async Task EveryFrameThatReachesTheCard_IsAFrameOfTheExtension_InTheOrderItAsked()
         {
-            // The OMNIKEY 5422CL answers 6E00 to a SELECT right after a SELECT and then nothing; a command in between cures it.
-            // The spacer (00B0000001) is refused by the card when no file is selected, and that is no matter.
-            var reader = new PcscLinkReader(card: frame => Convert.ToHexString(frame) == "00B0000001"
-                ? new byte[] { 0x69, 0x85 }
-                : new byte[] { 0x90, 0x00 });
-            var (host, _, _) = HostFor(reader);
-            using var session = (await host.OpenSessionAsync()).Session!;
-
-            var application = await session.Type4!.SelectNdefApplicationAsync();
-            var file = await session.Type4.SelectFileAsync(0xE103);
-            var again = await session.Type4.SelectFileAsync(0xE104);
-
-            // What the extension sees is the answer to its own frames, never the one of the spacer.
-            Assert.True(application.IsOk);
-            Assert.True(file.IsOk);
-            Assert.True(again.IsOk);
-            Assert.Equal(
-                new[] { "00A4040007D276000085010100", "00B0000001", "00A4000C02E103", "00B0000001", "00A4000C02E104" },
-                reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
-        }
-
-        [Fact]
-        public async Task TheFirstSelect_AndASelectAfterAReadOrAnUpdate_GetNoSpacer()
-        {
-            var reader = new PcscLinkReader();
-            var (host, _, _) = HostFor(reader);
-            using var session = (await host.OpenSessionAsync()).Session!;
-            var tag = session.Type4!;
-
-            Assert.True((await tag.SelectNdefApplicationAsync()).IsOk);      // the first frame after the connect: no spacer
-            Assert.True((await tag.SelectFileAsync(0xE104)).IsOk);            // after a SELECT: spacer
-            Assert.True((await tag.ReadBinaryAsync(0, 2)).IsOk);              // a read never needs one
-            Assert.True((await tag.UpdateBinaryAsync(0, new byte[] { 0, 0 })).IsOk);   // after a READ: none
-            Assert.True((await tag.SelectFileAsync(0xE105)).IsOk);            // after an UPDATE: spacer
-            Assert.True((await tag.SelectNdefApplicationAsync()).IsOk);       // after a SELECT: spacer
-
-            Assert.Equal(
-                new[]
-                {
-                    "00A4040007D276000085010100",
-                    "00B0000001", "00A4000C02E104",
-                    "00B0000002",
-                    "00D60000020000",
-                    "00B0000001", "00A4000C02E105",
-                    "00B0000001", "00A4040007D276000085010100",
-                },
-                reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
-        }
-
-        [Fact]
-        public async Task AfterNativeFramesOfTheProvider_TheFirstFrameGetsTheSpacerToo()
-        {
-            // A task of the application read or changed the card with native DESFire frames just before: the OMNIKEY answers 6E00 to the
-            // first SELECT of the session then (measured: 11 of 12), and answers it when a READ BINARY goes before.
-            var reader = new PcscLinkReader();
-            reader.NoteNativeCardTraffic();
-            var (host, _, _) = HostFor(reader);
-            using var session = (await host.OpenSessionAsync()).Session!;
-
-            Assert.True((await session.Type4!.SelectNdefApplicationAsync()).IsOk);
-            Assert.True((await session.Type4.SelectFileAsync(0xE103)).IsOk);
-
-            Assert.Equal(
-                new[] { "00B0000001", "00A4040007D276000085010100", "00B0000001", "00A4000C02E103" },
-                reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
-        }
-
-        [Fact]
-        public async Task TheNoteOfNativeFrames_IsClearedWhenASessionEnds_BecauseTheCardWasLastSpokenToInIsoFrames()
-        {
-            // The spacer in front of the first SELECT of a card that was last spoken to in ISO frames makes that SELECT answer 6E00 (20 of 20).
-            var reader = new PcscLinkReader();
-            reader.NoteNativeCardTraffic();
-            var (host, _, _) = HostFor(reader);
-
-            using (var first = (await host.OpenSessionAsync()).Session!)
-            {
-                Assert.True((await first.Type4!.SelectNdefApplicationAsync()).IsOk);
-            }
-
-            reader.Card.Sent.Clear();
-            using var second = (await host.OpenSessionAsync()).Session!;
-            Assert.True((await second.Type4!.SelectNdefApplicationAsync()).IsOk);
-
-            Assert.Equal(new[] { "00A4040007D276000085010100" }, reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
-        }
-
-        [Fact]
-        public async Task ASessionThatIsRefusedOrUnusedBeforeItsFirstFrame_DoesNotClearTheNoteOfNativeFrames()
-        {
-            var reader = new PcscLinkReader();
-            reader.NoteNativeCardTraffic();
-            var (host, _, _) = HostFor(reader);
-
-            // Another UID than the one expected: the host closes the link before a frame of the extension was sent.
-            Assert.Equal(CardSessionOpenStatus.UidMismatch, (await host.OpenSessionAsync(new CardSessionRequest { ExpectedUid = "04AABBCCDDEEFF" })).Status);
-
-            // A session that is opened and closed without a call.
-            (await host.OpenSessionAsync()).Session!.Dispose();
-            Assert.Empty(reader.Card.Sent);
-
-            using var session = (await host.OpenSessionAsync()).Session!;
-            Assert.True((await session.Type4!.SelectNdefApplicationAsync()).IsOk);
-
-            // The card was last spoken to in native frames all the time: the spacer is still the first frame.
-            Assert.Equal(new[] { "00B0000001", "00A4040007D276000085010100" }, reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
-        }
-
-        [Fact]
-        public async Task ASessionThatCouldNotBeOpened_DoesNotClearTheNoteOfNativeFrames()
-        {
-            var reader = new PcscLinkReader { Status = CardSessionOpenStatus.NoCard };
-            reader.NoteNativeCardTraffic();
-            var (host, _, _) = HostFor(reader);
-
-            Assert.Equal(CardSessionOpenStatus.NoCard, (await host.OpenSessionAsync()).Status);
-
-            reader.Status = CardSessionOpenStatus.Opened;
-            using var session = (await host.OpenSessionAsync()).Session!;
-            Assert.True((await session.Type4!.SelectNdefApplicationAsync()).IsOk);
-
-            Assert.Equal(new[] { "00B0000001", "00A4040007D276000085010100" }, reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
-        }
-
-        [Fact]
-        public async Task TheUpdatesOfTheUpdateProcedure_AreEachPrecededByARead_BecauseTheReaderAnswers6E00ToAnUpdateAfterAnUpdate()
-        {
+            // No reader gets a frame of its own: the OMNIKEY 5422CL answers 6E00 to a command that follows a command that is no read, and
+            // that is a known problem of that reader (DEVELOPER_NOTES.md), not something the link works around. The card sees SELECT,
+            // SELECT, UPDATE, UPDATE, UPDATE, SELECT, READ exactly as asked, and nothing between them.
             var reader = new PcscLinkReader();
             var (host, _, _) = HostFor(reader);
             using var session = (await host.OpenSessionAsync()).Session!;
@@ -512,37 +388,39 @@ namespace RFiDGear.Tests.CardAccess
             Assert.True((await tag.UpdateBinaryAsync(0, new byte[] { 0x00, 0x00 })).IsOk);       // the length 0
             Assert.True((await tag.UpdateBinaryAsync(2, new byte[] { 1, 2, 3 })).IsOk);          // the data
             Assert.True((await tag.UpdateBinaryAsync(0, new byte[] { 0x00, 0x03 })).IsOk);       // the new length
+            Assert.True((await tag.SelectFileAsync(0xE105)).IsOk);
             Assert.True((await tag.ReadBinaryAsync(0, 5)).IsOk);
 
             Assert.Equal(
                 new[]
                 {
                     "00A4040007D276000085010100",
-                    "00B0000001", "00A4000C02E104",
-                    "00B0000001", "00D60000020000",
-                    "00B0000001", "00D6000203010203",
-                    "00B0000001", "00D60000020003",
+                    "00A4000C02E104",
+                    "00D60000020000",
+                    "00D6000203010203",
+                    "00D60000020003",
+                    "00A4000C02E105",
                     "00B0000005",
                 },
                 reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
         }
 
         [Fact]
-        public async Task ASpacerThatThrows_EndsTheCallAsATransportError_AndTheSelectIsNotSent()
+        public async Task TheFirstFrameOfEverySession_IsTheFirstFrameOfTheExtension()
         {
-            var calls = 0;
-            var reader = new PcscLinkReader(card: frame => Convert.ToHexString(frame) == "00B0000001" && ++calls > 0
-                ? throw new TimeoutException("SCARD_W_REMOVED_CARD")
-                : new byte[] { 0x90, 0x00 });
+            // An earlier version put a one-byte READ BINARY in front of the first SELECT after the application had read the card with
+            // native frames. It made an SCL3711 fail every second session (the card answered 6F00 and was reported as removed).
+            var reader = new PcscLinkReader();
             var (host, _, _) = HostFor(reader);
-            using var session = (await host.OpenSessionAsync()).Session!;
-            Assert.True((await session.Type4!.SelectNdefApplicationAsync()).IsOk);
 
-            var refused = await session.Type4.SelectFileAsync(0xE103);
+            for (var run = 0; run < 3; run++)
+            {
+                reader.Card.Sent.Clear();
+                using var session = (await host.OpenSessionAsync()).Session!;
+                Assert.True((await session.Type4!.SelectNdefApplicationAsync()).IsOk);
 
-            Assert.Equal(CardIoStatus.TransportError, refused.Status);
-            Assert.Equal(1, calls);                                                  // the spacer was tried once, never repeated
-            Assert.DoesNotContain(reader.Card.Sent, frame => Convert.ToHexString(frame) == "00A4000C02E103"); // and the SELECT never went out
+                Assert.Equal(new[] { "00A4040007D276000085010100" }, reader.Card.Sent.Select(frame => Convert.ToHexString(frame)));
+            }
         }
 
         [Fact]

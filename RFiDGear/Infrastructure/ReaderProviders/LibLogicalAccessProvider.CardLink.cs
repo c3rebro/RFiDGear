@@ -218,7 +218,7 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                                 this,
                                 sighting.Uid,
                                 string.IsNullOrEmpty(sighting.ChipTypeName) ? "ISO 14443-4" : sighting.ChipTypeName,
-                                new PcscType4Link(sighting.Transport, Volatile.Read(ref nativeCardTraffic) != 0),
+                                new PcscType4Link(sighting.Transport),
                                 null));
 
                     case PcscCardKind.StorageTag:
@@ -278,27 +278,9 @@ namespace RFiDGear.Infrastructure.ReaderProviders
             }
         }
 
-        // Set whenever this provider has connected to a card for an operation of its own (a read of the chip, a DESFire or Classic
-        // command, a page operation), which talks to the card with native frames. A session of an extension starts with a spacer after
-        // such frames (see PcscType4Link) and clears it when it ends, because the last frames of the card were its own ISO frames then.
-        private int nativeCardTraffic;
-
-        /// <summary>Notes that this provider is about to talk to the card with native frames. Called by every connect of an operation of the provider.</summary>
-        internal void NoteNativeCardTraffic() => Volatile.Write(ref nativeCardTraffic, 1);
-
         /// <summary>Ends a session: lets go of the card and gives back the session gate. Called once by the link.</summary>
-        /// <param name="framesWereSent">
-        /// Whether the session sent a frame to the card. Only then was the card last spoken to in the frames of the session, and the note of
-        /// native traffic is cleared; a session that was refused before its first frame (another UID than the one expected) or never used
-        /// leaves the card as the native traffic left it, and the next session still needs the spacer.
-        /// </param>
-        internal void ReleaseCardLink(bool framesWereSent)
+        internal void ReleaseCardLink()
         {
-            if (framesWereSent)
-            {
-                Volatile.Write(ref nativeCardTraffic, 0);
-            }
-
             try
             {
                 DisconnectAfterCardLink();
@@ -345,8 +327,7 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         {
             if (Interlocked.Exchange(ref _disposed, 1) == 0)
             {
-                // A session on a Type 2 tag has sent the reads that told the chip, so it counts as one that spoke to the card.
-                _reader.ReleaseCardLink((Type4 as PcscType4Link)?.FramesSent > 0 || Type2 != null);
+                _reader.ReleaseCardLink();
             }
         }
     }
@@ -354,47 +335,27 @@ namespace RFiDGear.Infrastructure.ReaderProviders
     /// <summary>
     /// Carries the frames of an ISO 14443-4 card through the data transport of LibLogicalAccess; the session holds the session gate.
     /// <para>
-    /// <strong>The spacer.</strong> The OMNIKEY 5422CL answers <c>6E00</c> to a SELECT that comes right after another SELECT (and after a
-    /// native frame), and to an UPDATE BINARY right after another UPDATE BINARY, whatever the card, and answers nothing after that until
-    /// the card is taken away (seen with the HID driver 2.3.4.121 and, on 2026-12-22, with the Microsoft driver 10.0.26100.10248, with
-    /// plain WinSCard as well as with LibLogicalAccess). <strong>The command may have been carried out all the same:</strong> an UPDATE
-    /// that was answered 6E00 had written its data. A READ BINARY in between cures it, even one that the card refuses. So the link sends a
-    /// one-byte READ BINARY (the answer is thrown away: 6985 with no file selected, one byte of the file otherwise) before every frame
-    /// that is not itself a read when the frame before it was not a read either. It changes nothing on the card, the readers that do
-    /// not need it do not mind it, and it is no frame of the extension: the host builds those and allows only the ones it names.
+    /// <strong>Every frame that goes to the card is a frame of the extension, in the order it asked for, and nothing else.</strong> The
+    /// link adds no frame of its own and repeats none. <strong>Known problem:</strong> the OMNIKEY 5422 and 5422CL answer <c>6E00</c> to a
+    /// command that follows a command that is no read (a SELECT after a SELECT, an UPDATE BINARY after an UPDATE BINARY, a SELECT after the
+    /// native frames of a chip read), with the Windows driver as well as with the HID driver 2.3.4.121, and are unreliable with a DESFire
+    /// card beyond that (see <c>DEVELOPER_NOTES.md</c>, "The OMNIKEY 5422CL is a known problem"). <strong>The command may have been
+    /// carried out all the same.</strong> The status word passes on as a card status, the extension ends its task with it, and what a
+    /// write did is found out by reading the card, never by believing the answer. An earlier version put a one-byte READ BINARY between
+    /// such frames; it made an SCL3711 fail every second session after the application had read the card, and it did not make the
+    /// 5422CL reliable, so no reader gets special treatment.
     /// </para>
     /// </summary>
     internal sealed class PcscType4Link : IType4Link
     {
-        // INS of READ BINARY, and the spacer: READ BINARY of one byte at offset 0.
-        private const byte ReadBinaryInstruction = 0xB0;
-        private static readonly byte[] Spacer = { 0x00, 0xB0, 0x00, 0x00, 0x01 };
-
         private readonly ISamTransport _transport;
-
-        // Whether the frame before was one that is not a read (a SELECT or an UPDATE). The session sends one frame at a time, so no
-        // lock is needed. It starts as the caller says (see the constructor).
-        private bool _previousWasNotARead;
 
         /// <summary>Creates the link on the data transport of a connected card.</summary>
         /// <param name="transport">The data transport.</param>
-        /// <param name="afterNativeFrames">
-        /// Whether the card was spoken to with native DESFire frames since the last session (a task that read or changed it). The reader
-        /// answers <c>6E00</c> to the first SELECT after such frames (measured on the OMNIKEY 5422CL: 11 of 12 sessions) unless a
-        /// READ BINARY goes before it, so the first frame gets the spacer then. When the card was last spoken to in ISO frames it does
-        /// the opposite: the spacer before the first SELECT makes that SELECT answer <c>6E00</c> (20 of 20 sessions), so then there is none.
-        /// </param>
-        public PcscType4Link(ISamTransport transport, bool afterNativeFrames = false)
+        public PcscType4Link(ISamTransport transport)
         {
             _transport = transport;
-            _previousWasNotARead = afterNativeFrames;
         }
-
-        // How many frames of the extension were sent (the spacer is none of them).
-        private int _framesSent;
-
-        /// <summary>Gets how many frames of the session were sent to the card.</summary>
-        internal int FramesSent => Volatile.Read(ref _framesSent);
 
         /// <inheritdoc/>
         public Task<byte[]?> TransceiveAsync(byte[] command)
@@ -402,21 +363,7 @@ namespace RFiDGear.Infrastructure.ReaderProviders
             ArgumentNullException.ThrowIfNull(command);
 
             // The native call blocks (up to its time limit): it runs on a thread of the pool, as every call of this provider does.
-            return Task.Run<byte[]?>(() =>
-            {
-                var isRead = command.Length > 1 && command[1] == ReadBinaryInstruction;
-
-                if (!isRead && _previousWasNotARead)
-                {
-                    // Its answer says nothing that the extension needs; a fault of the reader here ends the call like any other.
-                    _transport.Exchange(Spacer);
-                }
-
-                _previousWasNotARead = !isRead;
-                Interlocked.Increment(ref _framesSent);
-
-                return _transport.Exchange(command);
-            });
+            return Task.Run<byte[]?>(() => _transport.Exchange(command));
         }
     }
 }
