@@ -40,7 +40,7 @@ namespace RFiDGear.Tests.Reader
             await task;
         }
 
-        private static async Task WithViewModel(Func<MainWindowViewModel, ScriptedReadProvider, ExtensionOperationCoordinator, Task> test, RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry? extensionTasks = null)
+        private static async Task WithViewModel(Func<MainWindowViewModel, ScriptedReadProvider, ExtensionOperationCoordinator, Task> test, RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry? extensionTasks = null, bool realMenus = false)
         {
             await StaTestRunner.RunOnStaThreadAsync(async () =>
             {
@@ -48,7 +48,7 @@ namespace RFiDGear.Tests.Reader
                 Directory.CreateDirectory(tempRoot);
                 try
                 {
-                    var viewModel = await MainWindowViewModelTests.CreateInitializedViewModelAsync(tempRoot, extensionTasks: extensionTasks);
+                    var viewModel = await MainWindowViewModelTests.CreateInitializedViewModelAsync(tempRoot, extensionTasks: extensionTasks, realMenus: realMenus);
                     var provider = new ScriptedReadProvider();
                     var coordinator = (ExtensionOperationCoordinator)typeof(MainWindowViewModel).GetField("_coordinator", Private)!.GetValue(viewModel)!;
                     using (ReaderDeviceScope.Use(provider))
@@ -879,35 +879,61 @@ namespace RFiDGear.Tests.Reader
         }
 
         // The buttons, the menu and the shortcuts: a run that starts while the reader is being set up meets the first look of the monitor.
-        // A start from code is not the button (the external control, automatic mode and AUTORUN have their own rules).
+        // A start from code (the external control, automatic mode and AUTORUN have their own rules) is not the button.
         [Fact]
         public async Task TheCommandsThatTouchTheCard_AreNotAvailableWhileTheReaderIsInitializing_AndAreAfterTheFirstLook()
         {
             await WithViewModel(async (viewModel, _, _) =>
             {
-                var announced = new System.Collections.Generic.List<string>();
-                viewModel.PropertyChanged += (_, e) => announced.Add(e.PropertyName);
+                var commands = new[] { viewModel.ReadChipCommand, viewModel.ExecuteQuickCheckCommand, viewModel.WriteToChipOnceCommand, viewModel.WriteSelectedTaskToChipOnceCommand };
+                var announced = new int[commands.Length];
+                for (var i = 0; i < commands.Length; i++)
+                {
+                    var index = i;
+                    commands[i].CanExecuteChanged += (_, _) => announced[index]++;
+                }
 
                 Assert.True(viewModel.IsReaderInitializing);
-                Assert.False(viewModel.ReadChipCommand.CanExecute(null));
-                Assert.False(viewModel.ExecuteQuickCheckCommand.CanExecute(null));
-                Assert.False(viewModel.WriteToChipOnceCommand.CanExecute(null));
-                Assert.False(viewModel.WriteSelectedTaskToChipOnceCommand.CanExecute(null));
+                Assert.All(commands, command => Assert.False(command.CanExecute(null)));
+
+                // One object each, not a new one on every read of the property: the menus built in the constructor and the buttons share it.
+                Assert.Same(commands[0], viewModel.ReadChipCommand);
+                Assert.Same(commands[1], viewModel.ExecuteQuickCheckCommand);
+                Assert.Same(commands[2], viewModel.WriteToChipOnceCommand);
+                Assert.Same(commands[3], viewModel.WriteSelectedTaskToChipOnceCommand);
 
                 await viewModel.CheckReaderAsync();
 
                 Assert.False(viewModel.IsReaderInitializing);
-                Assert.True(viewModel.ReadChipCommand.CanExecute(null));
-                Assert.True(viewModel.ExecuteQuickCheckCommand.CanExecute(null));
-                Assert.True(viewModel.WriteToChipOnceCommand.CanExecute(null));
-                Assert.True(viewModel.WriteSelectedTaskToChipOnceCommand.CanExecute(null));
-
-                // The commands are made again on every read of the property: the buttons are told to read them again.
-                Assert.Contains(nameof(viewModel.ReadChipCommand), announced);
-                Assert.Contains(nameof(viewModel.ExecuteQuickCheckCommand), announced);
-                Assert.Contains(nameof(viewModel.WriteToChipOnceCommand), announced);
-                Assert.Contains(nameof(viewModel.WriteSelectedTaskToChipOnceCommand), announced);
+                Assert.All(commands, command => Assert.True(command.CanExecute(null)));
+                Assert.All(announced, count => Assert.True(count > 0, "a command was not told that INIT has ended"));
             });
+        }
+
+        // The right-click menus are built once, in the constructor, which is during INIT: their items have to follow the commands.
+        [Fact]
+        public async Task TheItemsOfTheContextMenusThatStartCardWork_AreAvailableAfterTheFirstLook()
+        {
+            await WithViewModel(async (viewModel, _, _) =>
+            {
+                var cardWork = new System.Collections.Generic.HashSet<System.Windows.Input.ICommand>
+                {
+                    viewModel.ReadChipCommand,
+                    viewModel.WriteToChipOnceCommand,
+                    viewModel.WriteSelectedTaskToChipOnceCommand,
+                };
+                var items = viewModel.RowContextMenu.Concat(viewModel.EmptySpaceTreeViewContextMenu)
+                    .Where(item => item != null && cardWork.Contains(item.Command))
+                    .ToList();
+
+                // Run the selected task, run all tasks (the menu of a row) and read the chip (the menu of the empty tree).
+                Assert.Equal(3, items.Count);
+                Assert.All(items, item => Assert.False(item.IsEnabled));
+
+                await viewModel.CheckReaderAsync();
+
+                Assert.All(items, item => Assert.True(item.IsEnabled, "a menu item stayed disabled after INIT"));
+            }, realMenus: true);
         }
         [Fact]
         public async Task ALookThatEndsAfterTheReaderWasTaken_DoesNotSayThatTheReaderIsFree()

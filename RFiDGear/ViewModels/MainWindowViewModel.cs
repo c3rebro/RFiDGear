@@ -1344,7 +1344,7 @@ namespace RFiDGear.ViewModel
         /// <summary>
         /// 
         /// </summary>
-        public IAsyncRelayCommand ExecuteQuickCheckCommand => new AsyncRelayCommand(OnNewExecuteQuickCheckCommand, CanStartCardWorkByHand);
+        public IAsyncRelayCommand ExecuteQuickCheckCommand => _executeQuickCheckCommand ??= new AsyncRelayCommand(OnNewExecuteQuickCheckCommand, CanStartCardWorkByHand);
 
         /// <summary>
         /// Tells whether the quick check of the main window is the Classic quick check for a chip of the type: a MIFARE Classic chip (the
@@ -1400,7 +1400,7 @@ namespace RFiDGear.ViewModel
         /// <summary>
         /// 
         /// </summary>
-        public IAsyncRelayCommand ReadChipCommand => new AsyncRelayCommand(OnNewReadChipCommand, CanStartCardWorkByHand);
+        public IAsyncRelayCommand ReadChipCommand => _readChipCommand ??= new AsyncRelayCommand(OnNewReadChipCommand, CanStartCardWorkByHand);
         private async Task OnNewReadChipCommand()
         {
             // The tick of automatic mode holds back for as long as this read lasts. A scope, not a save and restore of
@@ -1754,7 +1754,7 @@ namespace RFiDGear.ViewModel
         /// <summary>
         /// 
         /// </summary>
-        public IAsyncRelayCommand WriteSelectedTaskToChipOnceCommand => new AsyncRelayCommand(OnNewWriteSelectedTaskToChipOnceCommand, CanStartCardWorkByHand);
+        public IAsyncRelayCommand WriteSelectedTaskToChipOnceCommand => _writeSelectedTaskToChipOnceCommand ??= new AsyncRelayCommand(OnNewWriteSelectedTaskToChipOnceCommand, CanStartCardWorkByHand);
         private async Task OnNewWriteSelectedTaskToChipOnceCommand()
         {
             _runSelectedOnly = true;
@@ -1764,7 +1764,7 @@ namespace RFiDGear.ViewModel
         /// <summary>
         /// 
         /// </summary>
-        public IAsyncRelayCommand WriteToChipOnceCommand => new AsyncRelayCommand(OnNewWriteToChipOnceCommand, CanStartCardWorkByHand);
+        public IAsyncRelayCommand WriteToChipOnceCommand => _writeToChipOnceCommand ??= new AsyncRelayCommand(OnNewWriteToChipOnceCommand, CanStartCardWorkByHand);
         private async Task OnNewWriteToChipOnceCommand()
         {
             var report = await RunAllOnceCoreAsync(keepApplicationOpen: false);
@@ -3084,14 +3084,39 @@ namespace RFiDGear.ViewModel
                 isReaderInitializing = value;
                 OnPropertyChanged(nameof(IsReaderInitializing));
 
-                // The commands are made again on every read of their property, so the buttons have to read them again to see the new state.
-                OnPropertyChanged(nameof(ReadChipCommand));
-                OnPropertyChanged(nameof(ExecuteQuickCheckCommand));
-                OnPropertyChanged(nameof(WriteToChipOnceCommand));
-                OnPropertyChanged(nameof(WriteSelectedTaskToChipOnceCommand));
+                RefreshCardWorkCommands();
             }
         }
         private bool isReaderInitializing = true;
+
+        // One object for each of these commands: the menus of the main window are built once, in the constructor, from the commands, so a
+        // command that is made anew on every read of its property would leave a menu item with the state it had during INIT for good.
+        private IAsyncRelayCommand _readChipCommand;
+        private IAsyncRelayCommand _executeQuickCheckCommand;
+        private IAsyncRelayCommand _writeToChipOnceCommand;
+        private IAsyncRelayCommand _writeSelectedTaskToChipOnceCommand;
+
+        // Tells the buttons and the menu items that INIT has ended (or begun). The monitor ends INIT on a thread of its own, and the
+        // buttons subscribe on the user-interface thread.
+        private void RefreshCardWorkCommands()
+        {
+            void Notify()
+            {
+                _readChipCommand?.NotifyCanExecuteChanged();
+                _executeQuickCheckCommand?.NotifyCanExecuteChanged();
+                _writeToChipOnceCommand?.NotifyCanExecuteChanged();
+                _writeSelectedTaskToChipOnceCommand?.NotifyCanExecuteChanged();
+            }
+
+            if (uiDispatcher == null || uiDispatcher.CheckAccess())
+            {
+                Notify();
+            }
+            else
+            {
+                uiDispatcher.InvokeAsync(Notify);
+            }
+        }
 
         /// <summary>
         /// Whether a button, a menu entry or a shortcut may start work on the card: not while the reader is being set up (INIT in the

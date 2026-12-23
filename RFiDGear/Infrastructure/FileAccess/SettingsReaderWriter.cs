@@ -267,7 +267,7 @@ namespace RFiDGear.Infrastructure.FileAccess
                     write(textWriter);
                 }
 
-                for (var attempt = 1; ; attempt++)
+                for (var attempt = 1; attempt <= MoveAttempts; attempt++)
                 {
                     try
                     {
@@ -286,12 +286,11 @@ namespace RFiDGear.Infrastructure.FileAccess
                             continue;
                         }
 
-                        // Something holds the file in a way that does not allow a replace (a program that opened it without sharing the
-                        // delete right): the content is written in place, as it always was. Only the type of the exception is logged.
+                        // The last try: something holds the file in a way that does not allow a replace (a program that opened it without
+                        // sharing the delete right). The content is written in place, as it always was. Only the type of the exception is
+                        // logged.
                         logger.Warning("Settings could not be replaced in one step ({ExceptionType}); written in place", e.GetType().Name);
                         File.Copy(temporary, path, true);
-
-                        break;
                     }
                 }
             }

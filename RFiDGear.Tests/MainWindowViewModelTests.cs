@@ -285,9 +285,10 @@ namespace RFiDGear.Tests
             string tempRoot,
             CultureInfo? culture = null,
             IApplicationExtensionLauncher? launcher = null,
-            RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry? extensionTasks = null)
+            RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry? extensionTasks = null,
+            bool realMenus = false)
         {
-            var (viewModel, initialize) = CreateUninitializedViewModel(tempRoot, launcher, extensionTasks);
+            var (viewModel, initialize) = CreateUninitializedViewModel(tempRoot, launcher, extensionTasks, realMenus);
             await initialize(culture);
             return viewModel;
         }
@@ -299,7 +300,8 @@ namespace RFiDGear.Tests
         internal static (MainWindowViewModel ViewModel, Func<CultureInfo?, Task> Initialize) CreateUninitializedViewModel(
             string tempRoot,
             IApplicationExtensionLauncher? launcher = null,
-            RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry? extensionTasks = null)
+            RFiDGear.Services.ExtensionTasks.ExtensionTaskRegistry? extensionTasks = null,
+            bool realMenus = false)
         {
             var settingsDirectory = Path.Combine(tempRoot, "settings");
             Directory.CreateDirectory(settingsDirectory);
@@ -311,14 +313,23 @@ namespace RFiDGear.Tests
             }
 
             var bootstrapper = new DeferredSettingsBootstrapper();
+
+            // The menus of the main window are built in the constructor from its commands; a test of that wants the real ones.
+            RFiDGear.Services.Interfaces.IContextMenuBuilder menuBuilder = realMenus
+                ? new RFiDGear.Services.ContextMenuBuilder(key => key)
+                : new FakeContextMenuBuilder();
+            RFiDGear.Services.IMenuInitializer menuInitializer = realMenus
+                ? new RFiDGear.Services.MenuInitializer()
+                : new FakeMenuInitializer();
+
             var viewModel = new MainWindowViewModel(
                 bootstrapper,
                 new NoopUpdateNotifier(),
-                new FakeContextMenuBuilder(),
+                menuBuilder,
                 new FakeAppStartupInitializer(),
                 new FakeTimerFactory(),
                 new FakeTaskServiceInitializer { ExtensionTasks = extensionTasks },
-                new FakeMenuInitializer(),
+                menuInitializer,
                 new FakeStartupArgumentProcessor(),
                 new NoopUpdateScheduler(),
                 new FakeReaderMonitor(),
