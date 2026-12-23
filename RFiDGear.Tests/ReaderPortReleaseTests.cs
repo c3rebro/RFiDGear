@@ -10,6 +10,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Xunit;
 
@@ -111,6 +112,36 @@ namespace RFiDGear.Tests
 
             Assert.DoesNotContain("NullReference", provider.LastConnectError ?? string.Empty, StringComparison.Ordinal);
             Assert.True(await WaitUntil(() => !ports.IsOpen(Port)), "the port was not closed after the connect ended");
+        }
+
+        // The release may come before the connect has made its device (the readers are still being looked for): there is nothing to close
+        // then, and the connect must not go on to open a port that nobody closes. A connect that is asked for later is not affected.
+        [Fact]
+        public async Task ReleasingBeforeTheConnectHasMadeItsDevice_ClosesWhatTheConnectOpens_ButNotALaterConnect()
+        {
+            var ports = new PortRegistry();
+            var provider = new PortHoldingProvider(ports);
+            using var enumerating = new ManualResetEventSlim();
+            using var proceed = new ManualResetEventSlim();
+            provider.OnEnumerate = () =>
+            {
+                enumerating.Set();
+                Assert.True(proceed.Wait(TimeSpan.FromSeconds(10)), "the test did not let the connect go on");
+            };
+
+            var connecting = Task.Run(() => provider.ConnectAsync());
+            Assert.True(enumerating.Wait(TimeSpan.FromSeconds(10)), "the connect never looked for the readers");
+
+            provider.ReleaseReader();
+            provider.OnEnumerate = null;
+            proceed.Set();
+            await connecting;
+
+            Assert.True(await WaitUntil(() => !ports.IsOpen(Port)), "the discarded provider kept the port");
+
+            await provider.ConnectAsync();
+
+            Assert.True(ports.IsOpen(Port), "a connect that was asked for afterwards was closed by the earlier release");
         }
 
         [Fact]
@@ -381,8 +412,15 @@ namespace RFiDGear.Tests
 
             public PortHoldingProvider(PortRegistry ports) => this.ports = ports;
 
-            protected override IEnumerable<TWN4ReaderDevice> EnumerateReaders() =>
-                new[] { new TWN4ReaderDevice(Port, name => new ExclusiveTransport(ports, name)) };
+            /// <summary>Gets or sets what runs when the readers are looked for, before a device is made: a test can stop a connect there.</summary>
+            public Action? OnEnumerate { get; set; }
+
+            protected override IEnumerable<TWN4ReaderDevice> EnumerateReaders()
+            {
+                OnEnumerate?.Invoke();
+
+                return new[] { new TWN4ReaderDevice(Port, name => new ExclusiveTransport(ports, name)) };
+            }
 
             /// <summary>Takes the lock that every operation on the reader takes: an operation is under way.</summary>
             public Task StartAnOperationAsync() => ClassicGate.WaitAsync();

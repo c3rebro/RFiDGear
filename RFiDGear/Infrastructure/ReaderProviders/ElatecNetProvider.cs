@@ -38,6 +38,9 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         // The monitor retries a connect every few seconds; the log gets one line per distinct failure, not one per retry.
         private string lastLoggedConnectFailure;
 
+        // How often ReleaseReader was asked for. A connect that is under way when it grows closes the device it opened when it is done.
+        private int releaseRequests;
+
         private bool IsMultiTechReader => ReaderUnitVersion?.Contains("CCF") == true;
 
         /// <summary>
@@ -292,6 +295,7 @@ namespace RFiDGear.Infrastructure.ReaderProviders
             // Serialized with every operation on the reader and with ReleaseReader: a release that is asked for while this connects waits
             // until it is done (it must not close the device that is being opened, nor leave this to find it gone when it resumes).
             await _comPortLock.WaitAsync();
+            var releaseRequestsAtStart = Volatile.Read(ref releaseRequests);
 
             try
             {
@@ -328,6 +332,14 @@ namespace RFiDGear.Infrastructure.ReaderProviders
             }
             finally
             {
+                // The provider was dropped while this connect was under way (a release found no device to close yet, or closes it only
+                // after this): what this connect opened is closed now, under the lock. A connect that is asked for later is not touched.
+                var opened = readerDevice;
+                if (opened != null && Volatile.Read(ref releaseRequests) != releaseRequestsAtStart)
+                {
+                    CloseReader(opened);
+                }
+
                 _comPortLock.Release();
             }
         }
@@ -346,6 +358,9 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         /// </summary>
         public override void ReleaseReader()
         {
+            // Noted first: a connect that is under way may not have made its device yet, and then there is nothing to close here.
+            Interlocked.Increment(ref releaseRequests);
+
             var device = readerDevice;
             if (device == null)
             {
