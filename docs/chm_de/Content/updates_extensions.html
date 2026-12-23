@@ -63,6 +63,24 @@ meldet RFiDGear <em>Die Erweiterung ... konnte nicht ge&ouml;ffnet werden. Einze
 
 <p>Sind eine Erweiterung im gemeinsamen Ordner und ein Paket von Ihnen beide vorhanden, verwendet RFiDGear die h&ouml;here Version, bei gleicher die des gemeinsamen Ordners.</p>
 
+<h3>Eine Erweiterung deinstallieren</h3>
+
+<p>Eine Erweiterung, die Sie aus einem Paket installiert haben, k&ouml;nnen Sie f&uuml;r Ihren eigenen Benutzer wieder entfernen:</p>
+
+<ol>
+<li>W&auml;hlen Sie <strong>Datei &gt; Erweiterung deinstallieren...</strong>. Das Fenster listet die Erweiterungen auf, die f&uuml;r Ihren Windows-Benutzer aus einem Paket installiert wurden, mit ihrer Version.</li>
+<li>Dr&uuml;cken Sie neben der Erweiterung <strong>Deinstallieren</strong> und best&auml;tigen Sie.</li>
+<li>Starten Sie RFiDGear neu (es fordert Sie dazu auf, wenn Sie das Fenster schlie&szlig;en, wie nach einem Wechsel der Sprache). Bis dahin arbeitet die Erweiterung weiter, weil eine laufende Erweiterung ihre Dateien ge&ouml;ffnet h&auml;lt; beim n&auml;chsten Start entfernt RFiDGear sie, bevor etwas geladen wird.</li>
+</ol>
+
+<ul>
+<li>Jede Version der Erweiterung, die Sie installiert haben, wird entfernt, nicht nur die neueste.</li>
+<li>Eine Erweiterung, die f&uuml;r alle Benutzer installiert wurde (im Ordner des Programms), wird hier weder aufgef&uuml;hrt noch entfernt: Sie wird mit dem Setup des Programms oder von einem Administrator entfernt. Sind ein Paket von Ihnen und eine solche Kopie beide vorhanden, wird nach dem Neustart wieder die Kopie f&uuml;r alle Benutzer verwendet; das Fenster sagt es.</li>
+<li>Einstellungen und Dateien, die eine Erweiterung selbst au&szlig;erhalb ihres Programmordners verwaltet, bleiben erhalten.</li>
+<li>Wird eine Datei der Erweiterung beim n&auml;chsten Start noch verwendet (zum Beispiel von einem zweiten RFiDGear), wird sie bei einem sp&auml;teren Start entfernt.</li>
+<li>Um dieselbe Version erneut zu installieren, starten Sie RFiDGear zuerst neu; bis dahin meldet RFiDGear, dass diese Version bereits installiert ist.</li>
+</ul>
+
 <h2>Die Microsoft-Store-Ausgabe</h2>
 
 <p>RFiDGear gibt es auch im Microsoft Store. Es ist dasselbe Programm mit denselben Aufgaben, aber der Store liefert und aktualisiert es, deshalb unterscheidet sich einiges. Das Fenster &Uuml;ber RFiDGear zeigt hinter der Versionsnummer <strong>(Store)</strong>.</p>
@@ -70,7 +88,7 @@ meldet RFiDGear <em>Die Erweiterung ... konnte nicht ge&ouml;ffnet werden. Einze
 <table>
 <tr><th>Thema</th><th>In der Store-Ausgabe</th></tr>
 <tr><td>Updates</td><td>Der Store aktualisiert RFiDGear. Die Eintr&auml;ge <strong>Hilfe &gt; Auf Updates pr&uuml;fen</strong> und <strong>Hilfe &gt; Changelog</strong> und die Einstellung <strong>Beim Start auf Updates pr&uuml;fen</strong> werden nicht angezeigt, und RFiDGear sucht nicht selbst nach einem Update.</td></tr>
-<tr><td>Erweiterungen</td><td>Der Card Check Assistant und jede weitere Erweiterung der Store-Ausgabe geh&ouml;ren zum Paket. RFiDGear l&auml;dt nur die Erweiterungen innerhalb seines Pakets: <strong>Datei &gt; Erweiterungs-Update installieren...</strong> wird nicht angezeigt, und der gemeinsame Ordner und der Ordner der installierten Pakete werden nicht verwendet.</td></tr>
+<tr><td>Erweiterungen</td><td>Der Card Check Assistant und jede weitere Erweiterung der Store-Ausgabe geh&ouml;ren zum Paket. RFiDGear l&auml;dt nur die Erweiterungen innerhalb seines Pakets: <strong>Datei &gt; Erweiterungs-Update installieren...</strong> und <strong>Datei &gt; Erweiterung deinstallieren...</strong> werden nicht angezeigt, und der gemeinsame Ordner und der Ordner der installierten Pakete werden nicht verwendet.</td></tr>
 <tr><td>Ihre Dateien</td><td>Die Einstellungen und das Protokoll liegen in <code>%LocalAppData%\RFiDGear</code>, wie in der anderen Ausgabe, auch f&uuml;r Dateien, die f&uuml;r das Programm neu sind (in Tests mit einem Paket auf einem PC gesehen). Haben Sie beide Ausgaben auf einem PC, teilen sie sich diese Dateien (siehe <a href="files_folders.html">Dateien und Ordner</a>).</td></tr>
 <tr><td>Testversion</td><td>Sie k&ouml;nnen die Store-Ausgabe eine begrenzte Zeit kostenlos testen (wie lange, steht in der Store-Beschreibung). W&auml;hrend die Testversion l&auml;uft, zeigt die Statusleiste, wie viele Tage &uuml;brig sind, und <strong>Hilfe &gt; RFiDGear kaufen...</strong> &ouml;ffnet den Kauf. Ohne Kauf startet der Store RFiDGear nach der Testzeit nicht mehr.</td></tr>
 <tr><td>Wenn die Testzeit endet, w&auml;hrend RFiDGear offen ist</td><td>Ein laufender Durchlauf wird beendet. Neue Durchl&auml;ufe werden nicht gestartet, der automatische Modus wird beendet, und RFiDGear fordert Sie auf, das Programm zu kaufen oder zu schlie&szlig;en. Kaufen Sie es, geht es ohne Neustart weiter.</td></tr>

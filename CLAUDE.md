@@ -1049,6 +1049,24 @@ enforced. See `DEVELOPER_NOTES.md` ("Shipping an extension update as
 a package"). An extension shows its own version in its UI (the Card Check
 Assistant reads it from its file version, set once in `CardCheckVersion.props`).
 
+File > "Uninstall extension..." (`ExtensionUninstallView`,
+`ExtensionUninstallViewModel`; hidden with the install entry in the Store
+edition) removes what a person installed from a package, for their own user.
+It deletes **nothing** while the program runs, because a loaded extension has
+its files open: `ExtensionPackageInstaller.Uninstall(id)` writes a `.removed`
+mark into every version folder of `InstalledExtensions\<id>`, the selector
+skips marked folders at once, and `Tidy` (before MEF loads anything) deletes
+the marked folders, the mark last, so a file that is still open keeps the mark
+and is tried again at the next start; a marked folder never counts as a version
+to keep. The id must be the plain name of a folder that starts with
+`RFiDGear.Extensions` (no path, nothing outside the user's root). The machine-
+wide folder is not ours to write in and is not listed; a copy there is used
+again after the restart (the row says so). An extension's own settings outside
+its version folder stay. The window asks first, never repeats, and the main
+window offers the restart notice (the one of the language change) when
+something was marked. A version that was uninstalled cannot be installed again
+before the restart (its folder is still there: `AlreadyInstalled`).
+
 An application extension (`HostPlacement.Application`) implements
 `IApplicationUIExtension` from the SDK. RFiDGear creates the exported class on
 the first click on its Extensions menu entry, never at start-up, and calls
