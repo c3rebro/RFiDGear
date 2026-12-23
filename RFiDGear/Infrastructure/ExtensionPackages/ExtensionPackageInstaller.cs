@@ -30,6 +30,25 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
     /// <param name="Signer">Who signed the extension's assembly; <c>null</c> when it is not signed.</param>
     internal sealed record StagedExtension(ExtensionPackageManifest Manifest, string StagingFolder, Version? InstalledVersion, SignerInfo? Signer);
 
+    /// <summary>An extension that was installed for the current user from a package, as the uninstall lists it.</summary>
+    /// <param name="Id">The id of the extension: the name of its assembly.</param>
+    /// <param name="Version">The newest version that is installed for the user; <c>null</c> when the name of its folder is no version.</param>
+    /// <param name="AlsoForAllUsers">Whether a copy of the extension is installed for all users (in the folder of the program) as well: that one stays when this one goes.</param>
+    internal sealed record InstalledExtension(string Id, Version? Version, bool AlsoForAllUsers);
+
+    /// <summary>What an uninstall came to.</summary>
+    internal enum ExtensionRemoval
+    {
+        /// <summary>Every version of the extension is marked: it is removed when RFiDGear starts the next time, and it works until then.</summary>
+        Marked = 0,
+
+        /// <summary>The user has no such extension installed (nothing was changed).</summary>
+        NotInstalled = 1,
+
+        /// <summary>A version folder could not be marked: the extension stays.</summary>
+        CannotWrite = 2,
+    }
+
     /// <summary>What preparing a package came to: the staged extension, or the one reason it cannot be installed.</summary>
     /// <param name="Staged">The staged extension; <c>null</c> when there is a problem.</param>
     /// <param name="Problem">Why not; <c>null</c> when there is a staged extension.</param>
@@ -191,6 +210,109 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
             TryDeleteFolder(staged.StagingFolder);
         }
 
+        /// <summary>
+        /// Lists the extensions that were installed for the current user from a package and are not marked for removal. The ones in the
+        /// folder of the program (for all users) are not listed: this user cannot remove them.
+        /// </summary>
+        /// <returns>The extensions, ordered by id; empty when none is installed.</returns>
+        public IReadOnlyList<InstalledExtension> ListInstalled()
+        {
+            var list = new List<InstalledExtension>();
+
+            if (!Directory.Exists(_userRoot))
+            {
+                return list;
+            }
+
+            try
+            {
+                foreach (var extensionFolder in Directory.EnumerateDirectories(_userRoot).OrderBy(folder => Path.GetFileName(folder), StringComparer.OrdinalIgnoreCase))
+                {
+                    var id = Path.GetFileName(extensionFolder);
+                    if (!id.StartsWith(ExtensionPackageLayout.ExtensionNamePrefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    var versions = Directory.EnumerateDirectories(extensionFolder)
+                        .Where(folder => File.Exists(Path.Combine(folder, id + ".dll")) && !File.Exists(Path.Combine(folder, ExtensionPackageLayout.RemovedMarkerFileName)))
+                        .Select(folder => Version.TryParse(Path.GetFileName(folder), out var version) ? version : null)
+                        .ToList();
+
+                    if (versions.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    var machineCopy = !string.IsNullOrWhiteSpace(_machineFolder) && File.Exists(Path.Combine(_machineFolder, id + ".dll"));
+                    list.Add(new InstalledExtension(id, versions.Where(version => version != null).OrderByDescending(version => version).FirstOrDefault(), machineCopy));
+                }
+            }
+            catch (Exception ex) when (IsFileProblem(ex))
+            {
+                // What cannot be listed is not offered.
+            }
+
+            return list;
+        }
+
+        /// <summary>
+        /// Uninstalls an extension that was installed for the current user: every version folder of it is marked
+        /// (<see cref="ExtensionPackageLayout.RemovedMarkerFileName"/>), so that no version is chosen from the next start on and the
+        /// start-up tidying removes the folders before anything is loaded. Nothing is deleted now: the extension that is loaded has its
+        /// files open, and a folder that was deleted half way must never look like an extension that works. The extension keeps
+        /// working until RFiDGear is restarted. The settings that the extension keeps in its own folder are not touched.
+        /// </summary>
+        /// <param name="id">The id of the extension, as <see cref="ListInstalled"/> gave it.</param>
+        /// <returns>What came of it.</returns>
+        public ExtensionRemoval Uninstall(string id)
+        {
+            // An id is a name of a folder in the user's root and nothing else: no path, no way out of the root.
+            if (string.IsNullOrWhiteSpace(id)
+                || !string.Equals(id, Path.GetFileName(id), StringComparison.Ordinal)
+                || !id.StartsWith(ExtensionPackageLayout.ExtensionNamePrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return ExtensionRemoval.NotInstalled;
+            }
+
+            var extensionFolder = Path.Combine(_userRoot, id);
+            if (!Directory.Exists(extensionFolder))
+            {
+                return ExtensionRemoval.NotInstalled;
+            }
+
+            var allMarked = true;
+            var found = false;
+
+            try
+            {
+                foreach (var versionFolder in Directory.EnumerateDirectories(extensionFolder).ToList())
+                {
+                    found = true;
+
+                    try
+                    {
+                        File.WriteAllBytes(Path.Combine(versionFolder, ExtensionPackageLayout.RemovedMarkerFileName), Array.Empty<byte>());
+                    }
+                    catch (Exception ex) when (IsFileProblem(ex))
+                    {
+                        allMarked = false;
+                    }
+                }
+            }
+            catch (Exception ex) when (IsFileProblem(ex))
+            {
+                return ExtensionRemoval.CannotWrite;
+            }
+
+            if (!found)
+            {
+                return ExtensionRemoval.NotInstalled;
+            }
+
+            return allMarked ? ExtensionRemoval.Marked : ExtensionRemoval.CannotWrite;
+        }
+
         /// <summary>Gets the version of an extension that is used now: the higher of the machine-wide and the user's copy.</summary>
         /// <param name="id">The id of the extension.</param>
         /// <returns>The version; <c>null</c> when it is not installed.</returns>
@@ -255,7 +377,23 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
 
         private static void TidyVersions(string extensionFolder, int keep)
         {
+            // The versions that an uninstall marked go first, and the folder of the extension with them when nothing else is in it. The
+            // marker is the last thing that is deleted: a folder whose files are open (another RFiDGear is running) keeps it and is tried
+            // again at the next start, and is never taken for an extension that works.
+            foreach (var marked in Directory.EnumerateDirectories(extensionFolder).Where(folder => File.Exists(Path.Combine(folder, ExtensionPackageLayout.RemovedMarkerFileName))).ToList())
+            {
+                DeleteMarkedFolder(marked);
+            }
+
+            if (!Directory.EnumerateFileSystemEntries(extensionFolder).Any())
+            {
+                TryDeleteFolder(extensionFolder);
+
+                return;
+            }
+
             var versions = Directory.EnumerateDirectories(extensionFolder)
+                .Where(folder => !File.Exists(Path.Combine(folder, ExtensionPackageLayout.RemovedMarkerFileName)))
                 .Select(folder => (Folder: folder, Version: Version.TryParse(Path.GetFileName(folder), out var version) ? version : null))
                 .Where(entry => entry.Version != null)
                 .OrderByDescending(entry => entry.Version)
@@ -290,6 +428,46 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
 
         private static bool IsFileProblem(Exception ex) =>
             ex is IOException or UnauthorizedAccessException or SecurityException or ArgumentException or NotSupportedException;
+
+        // Deletes the files of a version that an uninstall marked, the marker last, and the folder when nothing is left. What cannot be
+        // deleted (a file that is open) stays with its marker.
+        private static void DeleteMarkedFolder(string folder)
+        {
+            var marker = Path.Combine(folder, ExtensionPackageLayout.RemovedMarkerFileName);
+            var everythingElseGone = true;
+
+            try
+            {
+                foreach (var entry in Directory.EnumerateFileSystemEntries(folder).Where(path => !string.Equals(path, marker, StringComparison.OrdinalIgnoreCase)).ToList())
+                {
+                    try
+                    {
+                        if (Directory.Exists(entry))
+                        {
+                            Directory.Delete(entry, recursive: true);
+                        }
+                        else
+                        {
+                            File.Delete(entry);
+                        }
+                    }
+                    catch (Exception ex) when (IsFileProblem(ex))
+                    {
+                        everythingElseGone = false;
+                    }
+                }
+
+                if (everythingElseGone && !Directory.EnumerateFileSystemEntries(folder).Any(path => !string.Equals(path, marker, StringComparison.OrdinalIgnoreCase)))
+                {
+                    File.Delete(marker);
+                    Directory.Delete(folder);
+                }
+            }
+            catch (Exception ex) when (IsFileProblem(ex))
+            {
+                // The marker stays with what is left; the next start tries again.
+            }
+        }
 
         private static void TryDeleteFolder(string folder)
         {

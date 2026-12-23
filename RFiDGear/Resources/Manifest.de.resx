@@ -2287,6 +2287,50 @@ https://github.com/c3rebro/rfidgear</value>
   <data name="menuItemInstallExtension" xml:space="preserve">
     <value>Erweiterungs-Update installieren...</value>
   </data>
+  <data name="menuItemUninstallExtension" xml:space="preserve">
+    <value>Erweiterung deinstallieren...</value>
+  </data>
+  <data name="windowTitleUninstallExtension" xml:space="preserve">
+    <value>Erweiterung deinstallieren</value>
+  </data>
+  <data name="labelUninstallExtensionIntro" xml:space="preserve">
+    <value>Diese Erweiterungen wurden f&#252;r Ihren Windows-Benutzer aus einem Paket installiert (Datei > Erweiterungs-Update installieren...). Eine deinstallierte Erweiterung arbeitet weiter, bis RFiDGear neu gestartet wird, und wird dann entfernt. Die Einstellungen, die sie selbst verwaltet, bleiben erhalten.</value>
+  </data>
+  <data name="labelUninstallExtensionNone" xml:space="preserve">
+    <value>F&#252;r Ihren Windows-Benutzer ist keine Erweiterung installiert.</value>
+  </data>
+  <data name="labelUninstallExtensionAllUsers" xml:space="preserve">
+    <value>Erweiterungen, die f&#252;r alle Benutzer installiert wurden (im Ordner des Programms), werden hier nicht aufgef&#252;hrt: Sie werden mit dem Setup des Programms oder von einem Administrator entfernt.</value>
+  </data>
+  <data name="buttonContentUninstallExtension" xml:space="preserve">
+    <value>Deinstallieren</value>
+  </data>
+  <data name="buttonContentUninstallExtensionClose" xml:space="preserve">
+    <value>Schlie&#223;en</value>
+  </data>
+  <data name="toolTipUninstallExtension" xml:space="preserve">
+    <value>Markiert diese Erweiterung zum Entfernen. Bis RFiDGear neu gestartet wird, wird nichts gel&#246;scht; bis dahin arbeitet sie weiter.</value>
+  </data>
+  <data name="textUninstallExtensionAlsoAllUsers" xml:space="preserve">
+    <value>Eine Kopie f&#252;r alle Benutzer ist ebenfalls installiert. Sie bleibt und wird nach dem Neustart wieder verwendet.</value>
+  </data>
+  <data name="textUninstallExtensionPending" xml:space="preserve">
+    <value>Wird entfernt, wenn RFiDGear neu gestartet wird.</value>
+  </data>
+  <data name="messageUninstallExtensionConfirm" xml:space="preserve">
+    <value>{0} {1} deinstallieren?{2}
+
+Sie arbeitet weiter, bis RFiDGear neu gestartet wird, und wird dann entfernt. Die Einstellungen, die sie selbst verwaltet, bleiben erhalten.</value>
+  </data>
+  <data name="messageUninstallExtensionPending" xml:space="preserve">
+    <value>{0} wird entfernt, wenn RFiDGear neu gestartet wird.</value>
+  </data>
+  <data name="messageUninstallExtensionFailed" xml:space="preserve">
+    <value>{0} konnte nicht deinstalliert werden: Der Ordner ist nicht beschreibbar. Schlie&#223;en Sie die Programme, die sie verwenden, und versuchen Sie es erneut.</value>
+  </data>
+  <data name="messageUninstallExtensionGone" xml:space="preserve">
+    <value>{0} ist f&#252;r Ihren Windows-Benutzer nicht mehr installiert.</value>
+  </data>
   <data name="captionExtensionInstall" xml:space="preserve">
     <value>Erweiterungs-Update installieren</value>
   </data>

@@ -2451,25 +2451,70 @@ namespace RFiDGear.ViewModel
         public IAsyncRelayCommand InstallExtensionCommand => new AsyncRelayCommand(OnInstallExtension);
         private async Task OnInstallExtension()
         {
-            // The Store edition runs only what its package carries; the menu entry is hidden there, and this is the second lock.
-            if (!editionPolicy.AllowExternalExtensions)
+            var installer = CreateExtensionInstaller();
+            if (installer == null)
             {
                 return;
+            }
+
+            var flow = new ExtensionInstallFlow(installer, new MvvmExtensionInstallDialogs(Dialogs, mw), ResourceLoader.GetResource);
+
+            await flow.RunAsync();
+        }
+
+        /// <summary>
+        /// Makes the installer of the packages of this user, or gives <see langword="null"/> when this edition runs no extension that
+        /// was added later (the Store edition runs only what its package carries; the menu entries are hidden there, and this is the
+        /// second lock) or when the folder of the user cannot be found.
+        /// </summary>
+        private ExtensionPackageInstaller CreateExtensionInstaller()
+        {
+            if (!editionPolicy.AllowExternalExtensions)
+            {
+                return null;
+            }
+
+            if (ExtensionInstallerSource != null)
+            {
+                return ExtensionInstallerSource();
             }
 
             var userRoot = ExtensionPackageLayout.DefaultUserRoot();
             if (string.IsNullOrEmpty(userRoot))
             {
-                return;
+                return null;
             }
 
-            var installer = new ExtensionPackageInstaller(
+            return new ExtensionPackageInstaller(
                 userRoot,
                 MefHelper.Instance.ExtensionsPath,
                 typeof(MefHelper).Assembly.GetName().Version ?? new Version(0, 0, 0, 0));
-            var flow = new ExtensionInstallFlow(installer, new MvvmExtensionInstallDialogs(Dialogs, mw), ResourceLoader.GetResource);
+        }
 
-            await flow.RunAsync();
+        /// <summary>Gets or sets what makes the installer of the packages of this user; the tests replace it, so that they work on a folder of their own and never see the real extensions of the person.</summary>
+        internal Func<ExtensionPackageInstaller> ExtensionInstallerSource { get; set; }
+
+        /// <summary>Gets or sets how the window that uninstalls extensions is shown; the tests replace it.</summary>
+        internal IExtensionUninstallLauncher ExtensionUninstallLauncher { get; set; } = new RFiDGear.View.WpfExtensionUninstallLauncher();
+
+        /// <summary>
+        /// Opens the window that lists the extensions which were installed for this user from a package and uninstalls the one that
+        /// the person chooses. Nothing is deleted while RFiDGear runs (a loaded extension is locked): the extension is marked and goes
+        /// when RFiDGear is started again, which the person is told when they closed the window after an uninstall.
+        /// </summary>
+        public IRelayCommand UninstallExtensionCommand => new RelayCommand(OnUninstallExtension);
+        private void OnUninstallExtension()
+        {
+            var installer = CreateExtensionInstaller();
+            if (installer == null)
+            {
+                return;
+            }
+
+            if (ExtensionUninstallLauncher.Show(mw, installer))
+            {
+                OnNewLanguageChangedDialog();
+            }
         }
 
         /// <summary>Gets or sets how the key manager of the menu is shown; the tests replace it.</summary>
