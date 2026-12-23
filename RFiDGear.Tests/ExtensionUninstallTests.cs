@@ -319,6 +319,26 @@ namespace RFiDGear.Tests
         }
 
         [Fact]
+        public void AtTheNextStart_AMarkedVersionThatCannotBeRemoved_DoesNotPushAVersionThatWorksOut()
+        {
+            // 1.4 was marked and has a file that is open; 1.1 to 1.3 work. The two newest that are not marked stay: 1.2 and 1.3.
+            foreach (var version in new[] { Ver(1, 1), Ver(1, 2), Ver(1, 3) })
+            {
+                MakeInstalled(version);
+            }
+
+            var locked = MakeInstalled(Ver(1, 4));
+            File.WriteAllText(Path.Combine(locked, ExtensionPackageLayout.RemovedMarkerFileName), string.Empty);
+
+            using (new FileStream(Path.Combine(locked, "library.dll"), FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                ExtensionPackageInstaller.Tidy(UserRoot);
+            }
+
+            Assert.Equal(new[] { Ver(1, 2), Ver(1, 3), Ver(1, 4) }, Names(Path.Combine(UserRoot, Id)));
+            Assert.True(IsMarked(locked));
+        }
+        [Fact]
         public void AtTheNextStart_AFileThatIsOpen_StaysWithTheMark_AndTheNextStartTriesAgain()
         {
             var folder = MakeInstalled(Ver(1, 1));
