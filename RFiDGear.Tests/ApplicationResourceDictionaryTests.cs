@@ -48,6 +48,10 @@ namespace RFiDGear.Tests
         {
             await StaTestRunner.RunOnStaThreadAsync(() =>
             {
+                // WPF registers the pack: URI scheme when the first Application exists, and a dictionary cannot be loaded from a component URI
+                // before that. This test used to rely on the one above having run first (the order of the tests of a class follows a hash that
+                // differs from build to build, so it failed in some folders and not in others).
+                _ = Application.Current ?? new Application();
                 var resources = new ResourceDictionary();
                 var merged = App.TryMergeExtensionResourceDictionary(
                     resources,
