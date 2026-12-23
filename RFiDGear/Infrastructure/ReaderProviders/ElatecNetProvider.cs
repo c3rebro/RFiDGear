@@ -289,6 +289,10 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         {
             LastConnectError = null;
 
+            // Serialized with every operation on the reader and with ReleaseReader: a release that is asked for while this connects waits
+            // until it is done (it must not close the device that is being opened, nor leave this to find it gone when it resumes).
+            await _comPortLock.WaitAsync();
+
             try
             {
                 readerDevice = EnumerateReaders().FirstOrDefault();
@@ -321,6 +325,10 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                 }
 
                 return ERROR.TransportError;
+            }
+            finally
+            {
+                _comPortLock.Release();
             }
         }
 

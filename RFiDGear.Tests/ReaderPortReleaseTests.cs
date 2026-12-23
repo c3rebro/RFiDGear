@@ -90,6 +90,29 @@ namespace RFiDGear.Tests
             Assert.False(provider.IsConnected);
         }
 
+        // The same for the connect itself: it opens the port and then asks the reader for its version. A release in between must wait, or the
+        // connect finds its device gone when it resumes.
+        [Fact]
+        public async Task ReleasingWhileTheProviderConnects_WaitsForTheConnect_AndDoesNotTakeTheDeviceFromIt()
+        {
+            var gate = new TaskCompletionSource();
+            var ports = new PortRegistry { Gate = gate.Task };
+            var provider = new PortHoldingProvider(ports);
+
+            var connecting = provider.ConnectAsync();
+            Assert.True(await WaitUntil(() => ports.IsOpen(Port)), "the connect never opened the port");
+
+            provider.ReleaseReader();
+
+            Assert.True(ports.IsOpen(Port), "the connect was cut off");
+
+            gate.SetResult();
+            await connecting;
+
+            Assert.DoesNotContain("NullReference", provider.LastConnectError ?? string.Empty, StringComparison.Ordinal);
+            Assert.True(await WaitUntil(() => !ports.IsOpen(Port)), "the port was not closed after the connect ended");
+        }
+
         [Fact]
         public void ReleasingAProviderThatWasNeverConnected_DoesNothing()
         {
@@ -243,6 +266,9 @@ namespace RFiDGear.Tests
         {
             private readonly HashSet<string> open = new HashSet<string>();
 
+            /// <summary>Gets or sets a task that a connect waits for after it has opened the port: the connect is then under way.</summary>
+            public Task? Gate { get; set; }
+
             public bool IsOpen(string port)
             {
                 lock (open)
@@ -299,12 +325,15 @@ namespace RFiDGear.Tests
             /// <summary>Gets how often the buffers were discarded.</summary>
             public int Discards { get; private set; }
 
-            public Task ConnectAsync()
+            public async Task ConnectAsync()
             {
                 ports.Open(PortName);
                 opened = true;
 
-                return Task.CompletedTask;
+                if (ports.Gate != null)
+                {
+                    await ports.Gate;
+                }
             }
 
             public Task DisconnectAsync()
