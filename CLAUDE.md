@@ -969,6 +969,13 @@ failed.
 ### Settings & Persistence
 
 - **Settings**: XML-serialized `settings.xml` in `%LocalAppData%\RFiDGear\`.
+  A save writes a file of its own in the same folder and moves it over the old
+  one in one step (`File.Move(..., overwrite: true)`; `File.Replace` was tried
+  and rejected: it removes the file name for a moment, and a reader that finds
+  no file takes it for a first start and writes the default settings). The
+  reader opens with `FileShare.Delete` and looks again a few times, because the
+  file cannot be opened for the moment of the move; saves do not overlap in the
+  process (a static lock).
 - **Runtime defaults**: `runtime-defaults.json` — reader selection, language,
   COM ports, MIFARE default keys, auto-update behavior.
 - **Project files**: Task definitions stored as versioned XML. A project is

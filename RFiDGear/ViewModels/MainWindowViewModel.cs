@@ -1344,7 +1344,7 @@ namespace RFiDGear.ViewModel
         /// <summary>
         /// 
         /// </summary>
-        public IAsyncRelayCommand ExecuteQuickCheckCommand => new AsyncRelayCommand(OnNewExecuteQuickCheckCommand);
+        public IAsyncRelayCommand ExecuteQuickCheckCommand => new AsyncRelayCommand(OnNewExecuteQuickCheckCommand, CanStartCardWorkByHand);
 
         /// <summary>
         /// Tells whether the quick check of the main window is the Classic quick check for a chip of the type: a MIFARE Classic chip (the
@@ -1400,7 +1400,7 @@ namespace RFiDGear.ViewModel
         /// <summary>
         /// 
         /// </summary>
-        public IAsyncRelayCommand ReadChipCommand => new AsyncRelayCommand(OnNewReadChipCommand);
+        public IAsyncRelayCommand ReadChipCommand => new AsyncRelayCommand(OnNewReadChipCommand, CanStartCardWorkByHand);
         private async Task OnNewReadChipCommand()
         {
             // The tick of automatic mode holds back for as long as this read lasts. A scope, not a save and restore of
@@ -1754,7 +1754,7 @@ namespace RFiDGear.ViewModel
         /// <summary>
         /// 
         /// </summary>
-        public IAsyncRelayCommand WriteSelectedTaskToChipOnceCommand => new AsyncRelayCommand(OnNewWriteSelectedTaskToChipOnceCommand);
+        public IAsyncRelayCommand WriteSelectedTaskToChipOnceCommand => new AsyncRelayCommand(OnNewWriteSelectedTaskToChipOnceCommand, CanStartCardWorkByHand);
         private async Task OnNewWriteSelectedTaskToChipOnceCommand()
         {
             _runSelectedOnly = true;
@@ -1764,7 +1764,7 @@ namespace RFiDGear.ViewModel
         /// <summary>
         /// 
         /// </summary>
-        public IAsyncRelayCommand WriteToChipOnceCommand => new AsyncRelayCommand(OnNewWriteToChipOnceCommand);
+        public IAsyncRelayCommand WriteToChipOnceCommand => new AsyncRelayCommand(OnNewWriteToChipOnceCommand, CanStartCardWorkByHand);
         private async Task OnNewWriteToChipOnceCommand()
         {
             var report = await RunAllOnceCoreAsync(keepApplicationOpen: false);
@@ -3083,9 +3083,23 @@ namespace RFiDGear.ViewModel
 
                 isReaderInitializing = value;
                 OnPropertyChanged(nameof(IsReaderInitializing));
+
+                // The commands are made again on every read of their property, so the buttons have to read them again to see the new state.
+                OnPropertyChanged(nameof(ReadChipCommand));
+                OnPropertyChanged(nameof(ExecuteQuickCheckCommand));
+                OnPropertyChanged(nameof(WriteToChipOnceCommand));
+                OnPropertyChanged(nameof(WriteSelectedTaskToChipOnceCommand));
             }
         }
         private bool isReaderInitializing = true;
+
+        /// <summary>
+        /// Whether a button, a menu entry or a shortcut may start work on the card: not while the reader is being set up (INIT in the
+        /// status bar), because a run that starts then meets the first look of the reader monitor. Only the user interface asks:
+        /// a start from code (the external control, automatic mode, <c>AUTORUN</c>) has its own rules and is not stopped here.
+        /// </summary>
+        /// <returns><see langword="true"/> once the reader monitor has looked at the reader.</returns>
+        private bool CanStartCardWorkByHand() => !IsReaderInitializing;
 
         /// <summary>
         /// Gets a value indicating whether this edition updates itself. The menu entries for updates and the changelog are

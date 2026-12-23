@@ -878,6 +878,37 @@ namespace RFiDGear.Tests.Reader
             });
         }
 
+        // The buttons, the menu and the shortcuts: a run that starts while the reader is being set up meets the first look of the monitor.
+        // A start from code is not the button (the external control, automatic mode and AUTORUN have their own rules).
+        [Fact]
+        public async Task TheCommandsThatTouchTheCard_AreNotAvailableWhileTheReaderIsInitializing_AndAreAfterTheFirstLook()
+        {
+            await WithViewModel(async (viewModel, _, _) =>
+            {
+                var announced = new System.Collections.Generic.List<string>();
+                viewModel.PropertyChanged += (_, e) => announced.Add(e.PropertyName);
+
+                Assert.True(viewModel.IsReaderInitializing);
+                Assert.False(viewModel.ReadChipCommand.CanExecute(null));
+                Assert.False(viewModel.ExecuteQuickCheckCommand.CanExecute(null));
+                Assert.False(viewModel.WriteToChipOnceCommand.CanExecute(null));
+                Assert.False(viewModel.WriteSelectedTaskToChipOnceCommand.CanExecute(null));
+
+                await viewModel.CheckReaderAsync();
+
+                Assert.False(viewModel.IsReaderInitializing);
+                Assert.True(viewModel.ReadChipCommand.CanExecute(null));
+                Assert.True(viewModel.ExecuteQuickCheckCommand.CanExecute(null));
+                Assert.True(viewModel.WriteToChipOnceCommand.CanExecute(null));
+                Assert.True(viewModel.WriteSelectedTaskToChipOnceCommand.CanExecute(null));
+
+                // The commands are made again on every read of the property: the buttons are told to read them again.
+                Assert.Contains(nameof(viewModel.ReadChipCommand), announced);
+                Assert.Contains(nameof(viewModel.ExecuteQuickCheckCommand), announced);
+                Assert.Contains(nameof(viewModel.WriteToChipOnceCommand), announced);
+                Assert.Contains(nameof(viewModel.WriteSelectedTaskToChipOnceCommand), announced);
+            });
+        }
         [Fact]
         public async Task ALookThatEndsAfterTheReaderWasTaken_DoesNotSayThatTheReaderIsFree()
         {
