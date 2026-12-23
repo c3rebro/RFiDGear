@@ -258,7 +258,9 @@ namespace RFiDGear.Infrastructure.FileAccess
         /// <param name="write">Writes the content.</param>
         private void WriteInOneStep(string path, Action<TextWriter> write)
         {
-            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            // Not ".tmp": loading a project deletes every *.tmp file of this folder (ProjectManager.CleanTemporaryFiles), and that would
+            // take a file that is written and not yet moved.
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".saving";
 
             try
             {

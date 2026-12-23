@@ -91,6 +91,45 @@ namespace RFiDGear.Tests
             Assert.Equal(new[] { "settings.xml" }, Directory.GetFiles(folder).Select(Path.GetFileName).ToArray());
         }
 
+        // Loading a project cleans the folder of the settings (ProjectManager.ResetTemporaryArtifacts deletes every *.tmp file there).
+        // A save stages its content in a file of its own first; if that file matched, the clean-up could take it between the write and the
+        // move, and the save would fail.
+        [Fact]
+        public void ACleanUpOfTemporaryFiles_WhileTheSettingsAreSaved_DoesNotBreakASave()
+        {
+            using var writer = new SettingsReaderWriter(folder, loadSettings: false);
+            writer.SaveSettings(SpecificationWithLanguage("english"), SettingsPath);
+            var projects = new ProjectManager(folder);
+            var done = false;
+            var cleanUps = 0;
+
+            var cleaning = Task.Run(() =>
+            {
+                while (!Volatile.Read(ref done))
+                {
+                    projects.ResetTemporaryArtifacts();
+                    cleanUps++;
+                }
+            });
+
+            try
+            {
+                for (var save = 0; save < 600; save++)
+                {
+                    writer.SaveSettings(SpecificationWithLanguage(save % 2 == 0 ? "english" : "german"), SettingsPath);
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref done, true);
+                cleaning.GetAwaiter().GetResult();
+            }
+
+            using var reader = new SettingsReaderWriter(folder, loadSettings: false);
+            Assert.Contains(reader.ReadSettings(SettingsPath).DefaultLanguage, new[] { "english", "german" });
+            Assert.Equal(new[] { "settings.xml" }, Directory.GetFiles(folder).Select(Path.GetFileName).ToArray());
+            Assert.True(cleanUps > 0, "the clean-up never ran");
+        }
         [Fact]
         public void TwoWritersAtOnce_LeaveAValidFile_AndNoTemporaryFile()
         {

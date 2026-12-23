@@ -975,7 +975,9 @@ failed.
   no file takes it for a first start and writes the default settings). The
   reader opens with `FileShare.Delete` and looks again a few times, because the
   file cannot be opened for the moment of the move; saves do not overlap in the
-  process (a static lock).
+  process (a static lock). The file of its own ends in `.saving`, never `.tmp`:
+  loading a project deletes every `*.tmp` of that folder
+  (`ProjectManager.CleanTemporaryFiles`), also one that is not yet moved.
 - **Runtime defaults**: `runtime-defaults.json` — reader selection, language,
   COM ports, MIFARE default keys, auto-update behavior.
 - **Project files**: Task definitions stored as versioned XML. A project is
