@@ -70,6 +70,26 @@ namespace RFiDGear.Tests
             Assert.True(provider.IsConnected);
         }
 
+        // The settings window may be closed while "Connect" is still reading the chip. The release must neither wait for that operation on the
+        // thread of the user interface (the operation may need it) nor take the reader from under it.
+        [Fact]
+        public async Task ReleasingWhileAnOperationUsesTheReader_NeitherBlocksNorCutsItOff_AndClosesWhenItIsDone()
+        {
+            var ports = new PortRegistry();
+            var provider = new PortHoldingProvider(ports);
+            await provider.ConnectAsync();
+            await provider.StartAnOperationAsync();
+
+            provider.ReleaseReader();
+
+            Assert.True(ports.IsOpen(Port), "the operation was cut off");
+
+            provider.EndTheOperation();
+
+            Assert.True(await WaitUntil(() => !ports.IsOpen(Port)), "the port was not closed after the operation ended");
+            Assert.False(provider.IsConnected);
+        }
+
         [Fact]
         public void ReleasingAProviderThatWasNeverConnected_DoesNothing()
         {
@@ -182,6 +202,21 @@ namespace RFiDGear.Tests
             });
         }
 
+        private static async Task<bool> WaitUntil(Func<bool> condition)
+        {
+            for (var waited = 0; waited < 5000; waited += 10)
+            {
+                if (condition())
+                {
+                    return true;
+                }
+
+                await Task.Delay(10);
+            }
+
+            return condition();
+        }
+
         private static async Task InSettingsWindow(ReaderTypes provider, Func<SettingsReaderWriter, ElatecFactory, Task> scenario)
         {
             await StaTestRunner.RunOnStaThreadAsync(async () =>
@@ -256,11 +291,13 @@ namespace RFiDGear.Tests
 
             public bool IsOpen => opened;
 
-            public event EventHandler<Exception>? ErrorReceived
-            {
-                add { }
-                remove { }
-            }
+            public event EventHandler<Exception>? ErrorReceived;
+
+            /// <summary>Gets what was written to the reader.</summary>
+            public List<string> Written { get; } = new List<string>();
+
+            /// <summary>Gets how often the buffers were discarded.</summary>
+            public int Discards { get; private set; }
 
             public Task ConnectAsync()
             {
@@ -277,17 +314,24 @@ namespace RFiDGear.Tests
                 return Task.CompletedTask;
             }
 
-            public Task<string> ReadLineAsync() => throw new TimeoutException("The reader does not answer.");
-
-            public Task WriteLineAsync(string value) => Task.CompletedTask;
-
-            public void DiscardInBuffer()
+            public Task<string> ReadLineAsync()
             {
+                var failure = new TimeoutException("The reader does not answer.");
+                ErrorReceived?.Invoke(this, failure);
+
+                throw failure;
             }
 
-            public void DiscardOutBuffer()
+            public Task WriteLineAsync(string value)
             {
+                Written.Add(value);
+
+                return Task.CompletedTask;
             }
+
+            public void DiscardInBuffer() => Discards++;
+
+            public void DiscardOutBuffer() => Discards++;
 
             public void Dispose() => CloseIfOpen();
 
@@ -310,6 +354,12 @@ namespace RFiDGear.Tests
 
             protected override IEnumerable<TWN4ReaderDevice> EnumerateReaders() =>
                 new[] { new TWN4ReaderDevice(Port, name => new ExclusiveTransport(ports, name)) };
+
+            /// <summary>Takes the lock that every operation on the reader takes: an operation is under way.</summary>
+            public Task StartAnOperationAsync() => ClassicGate.WaitAsync();
+
+            /// <summary>Lets go of that lock: the operation is done.</summary>
+            public void EndTheOperation() => ClassicGate.Release();
         }
 
         /// <summary>An Elatec provider that counts how often its reader was let go of, and is "connected" when connect succeeded.</summary>
