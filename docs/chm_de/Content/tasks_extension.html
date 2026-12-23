@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>Aufgaben von Erweiterungen</title>
+<link rel="stylesheet" type="text/css" href="help.css">
+</head>
+<body>
+
+<h1>Aufgaben von Erweiterungen</h1>
+
+<p>Eine Erweiterung kann dem Projekt Arten von Aufgaben hinzuf&uuml;gen. Eine Aufgabe einer Erweiterung ist eine gew&ouml;hnliche Aufgabe in der Liste: Sie hat eine Aufgabennummer, eine Ausf&uuml;hrungsbedingung und ein Ergebnis und l&auml;uft mit den anderen Aufgaben von oben nach unten (siehe <a href="running_tasks.html">Aufgaben ausf&uuml;hren</a>). Was sie auf der Karte tut, bestimmt die Erweiterung, die diese Art hinzuf&uuml;gt.</p>
+
+<h2>Eine Aufgabe hinzuf&uuml;gen</h2>
+
+<p>Das Men&uuml; <strong>Bearbeiten &gt; Aufgabe erstellen / bearbeiten &gt; Erweiterungs-Aufgaben</strong> hat f&uuml;r jede Art von Aufgabe, die eine installierte Erweiterung hinzuf&uuml;gt, einen Eintrag. Es erscheint nicht, wenn keine installierte Erweiterung eine Art hinzuf&uuml;gt. W&auml;hlen Sie eine Art, richten Sie die Aufgabe im Dialog <strong>Erweiterungs-Aufgabe hinzuf&uuml;gen / bearbeiten</strong> ein und best&auml;tigen Sie ihn. Sp&auml;ter &auml;ndern Sie die Aufgabe wie jede andere: Zeile mit einem Doppelklick &ouml;ffnen oder im Kontextmen&uuml; <strong>Aufgabe bearbeiten...</strong> w&auml;hlen.</p>
+
+<h2>Der Dialog</h2>
+
+<table>
+<tr><th>Feld</th><th>Bedeutung</th></tr>
+<tr><td><strong>Aufgabennummer</strong>, <strong>Aufgabenbeschreibung</strong>, <strong>Ausf&uuml;hrungsbedingung f&uuml;r diese Aufgabe</strong></td><td>wie in jedem Aufgabendialog (siehe <a href="tasks_overview.html">Aufgaben im &Uuml;berblick</a>)</td></tr>
+<tr><td><strong>Art der Aufgabe</strong></td><td>die Art, die die Aufgabe hat; sie l&auml;sst sich nicht &auml;ndern</td></tr>
+<tr><td><strong>Einstellungen der Aufgabe</strong></td><td>der Editor, den die Erweiterung mitbringt. Eine Art ohne Editor zeigt die Einstellungen als Text, den nur die Erweiterung versteht. Bevor die Aufgabe gespeichert wird, l&auml;sst RFiDGear die Erweiterung die Einstellungen pr&uuml;fen und zeigt im Dialog, was nicht stimmt.</td></tr>
+</table>
+
+<p>Die Einstellungen d&uuml;rfen Werte des Laufs mit Platzhaltern wie <code>{{Card.UID}}</code> benennen (siehe <a href="tasks_common.html">Allgemeine Aufgaben</a>); welche Felder sie annehmen, bestimmt die Art.</p>
+
+<h2>Das Ergebnis</h2>
+
+<p>Eine Aufgabe einer Erweiterung endet mit einem der Ergebnisse, die jede Aufgabe hat (<strong>Kein Fehler</strong>, <strong>Ist Nicht Wahr</strong>, <strong>Protokolleinschr&auml;nkung</strong>, <strong>Zugriff verweigert</strong>, <strong>Transportfehler</strong> und weitere), und eine sp&auml;tere Aufgabe kann sich mit ihrer Ausf&uuml;hrungsbedingung darauf beziehen. Was die Ergebnisse bedeuten, steht auf der Seite der Erweiterung.</p>
+
+<h2>Wenn die Erweiterung nicht installiert ist</h2>
+
+<p>Ein Projekt, das eine Aufgabe einer Erweiterung enth&auml;lt, l&auml;sst sich auch auf einem PC ohne diese Erweiterung &ouml;ffnen. Die Aufgabe bleibt in der Liste. Ihre Einstellungen werden als Text angezeigt, so behalten und mit dem Projekt unver&auml;ndert gespeichert. Die Aufgabe l&auml;uft nicht: Sie endet mit <strong>Protokolleinschr&auml;nkung</strong>. Installieren Sie die Erweiterung (siehe <a href="updates_extensions.html">Updates und Erweiterungen</a>) und starten Sie RFiDGear neu, damit sie wieder l&auml;uft.</p>
+
+<div class="note">Die Aufgaben der NFC-Erweiterung der Microsoft-Store-Edition sind auf der Seite <a href="tasks_nfc.html">NFC-Aufgaben (Store-Edition)</a> beschrieben.</div>
+
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>Tasks of extensions</title>
+<link rel="stylesheet" type="text/css" href="help.css">
+</head>
+<body>
+
+<h1>Tasks of extensions</h1>
+
+<p>An extension can add kinds of tasks to the project. A task of an extension is an ordinary task in the list: it has a task number, an execute condition and a result, and it runs from top to bottom with the other tasks (see <a href="running_tasks.html">Running tasks</a>). What it does on the card is decided by the extension that adds the kind.</p>
+
+<h2>Adding a task</h2>
+
+<p>The menu <strong>Edit &gt; Add / Edit Task(s) &gt; Extension Tasks</strong> has one entry for each kind of task that an installed extension adds. It does not show when no installed extension adds a kind. Choose a kind, set up the task in the dialog <strong>Add / Edit Extension Task</strong> and confirm it. Change the task later like any other: open its row with a double click, or choose <strong>Edit Task...</strong> in the context menu.</p>
+
+<h2>The dialog</h2>
+
+<table>
+<tr><th>Field</th><th>Meaning</th></tr>
+<tr><td><strong>Task Index</strong>, <strong>Task Description</strong>, <strong>Execute Condition for this Task</strong></td><td>as in every task dialog (see <a href="tasks_overview.html">Tasks at a glance</a>)</td></tr>
+<tr><td><strong>Kind of task</strong></td><td>the kind that the task has; it cannot be changed</td></tr>
+<tr><td><strong>Settings of the task</strong></td><td>the editor that the extension brings. A kind without an editor shows the settings as a text that only the extension understands. Before the task is saved, RFiDGear has the extension check the settings and shows what is wrong in the dialog.</td></tr>
+</table>
+
+<p>The settings may name values of the run with placeholders such as <code>{{Card.UID}}</code> (see <a href="tasks_common.html">Generic tasks</a>); which fields take them is up to the kind.</p>
+
+<h2>The result</h2>
+
+<p>A task of an extension ends with one of the results that every task has (<strong>No Error</strong>, <strong>Is Not True</strong>, <strong>Protocol Constraint</strong>, <strong>Permission Denied</strong>, <strong>Transport Error</strong> and others), and a later task can refer to it with its execute condition. The page of an extension says what its results mean.</p>
+
+<h2>When the extension is not installed</h2>
+
+<p>A project that holds a task of an extension can be opened on a PC without that extension. The task stays in the list. Its settings are shown as a text, kept as they are and saved unchanged with the project. The task does not run: it ends with <strong>Protocol Constraint</strong>. Install the extension (see <a href="updates_extensions.html">Updates and extensions</a>) and restart RFiDGear to run it again.</p>
+
+<div class="note">The tasks of the NFC extension of the Microsoft Store edition are described on the page <a href="tasks_nfc.html">NFC tasks (Store edition)</a>.</div>
+
+</body>
+</html>

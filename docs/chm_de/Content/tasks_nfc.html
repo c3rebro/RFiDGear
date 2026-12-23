@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>NFC-Aufgaben (Store-Edition)</title>
+<link rel="stylesheet" type="text/css" href="help.css">
+</head>
+<body>
+
+<h1>NFC-Aufgaben (Store-Edition)</h1>
+
+<div class="note">Diese Aufgaben geh&ouml;ren zur NFC-Erweiterung der Microsoft-Store-Edition. Die Installer der freien Edition enthalten sie nicht.</div>
+
+<p>Die Erweiterung liest, schreibt, vergleicht, l&ouml;scht und exportiert die <strong>NDEF-Nachricht</strong> eines NFC-Tags: die Daten, die ein Smartphone liest, wenn man es an den Tag h&auml;lt, zum Beispiel eine Webadresse, einen Text, einen Kontakt oder ein WLAN-Netz. Sie arbeitet mit der Karte, die der Lauf liest. Ihre sechs Arten von Aufgaben stehen im Men&uuml; <strong>Bearbeiten &gt; Aufgabe erstellen / bearbeiten &gt; Erweiterungs-Aufgaben</strong> (siehe <a href="tasks_extension.html">Aufgaben von Erweiterungen</a>).</p>
+
+<h2>Die sechs Aufgaben</h2>
+
+<table>
+<tr><th>Aufgabe</th><th>Was sie tut</th><th>Optionen</th></tr>
+<tr><td><strong>NFC: Check compatibility</strong></td><td>pr&uuml;ft den Tag: seinen Typ, ob er eine NDEF-Nachricht enth&auml;lt, ob er beschrieben werden kann, wie viel er fasst. Schreibt nichts.</td><td><strong>Der Tag muss beschreibbar sein</strong>; <strong>Mindestkapazit&auml;t in Bytes</strong> (0: keine Forderung)</td></tr>
+<tr><td><strong>NFC: Read NDEF message</strong></td><td>liest die Nachricht und endet mit der Anzahl ihrer Datens&auml;tze</td><td><strong>Ein Tag ohne Nachricht ist eine g&uuml;ltige Antwort</strong></td></tr>
+<tr><td><strong>NFC: Write NDEF message</strong></td><td>schreibt die Nachricht, die Sie im Editor zusammenstellen. Eine Nachricht auf dem Tag wird ersetzt; ein Tag, der diese Nachricht schon enth&auml;lt, wird nicht beschrieben.</td><td><strong>Nur auf einen Tag ohne Nachricht schreiben</strong></td></tr>
+<tr><td><strong>NFC: Verify NDEF message</strong></td><td>vergleicht die Nachricht des Tags Byte f&uuml;r Byte mit der der Aufgabe. Eine Aufgabe ohne Datens&auml;tze verlangt einen Tag ohne Nachricht.</td><td>keine</td></tr>
+<tr><td><strong>NFC: Clear NDEF message</strong></td><td>entfernt die Nachricht und &uuml;berschreibt ihre Bytes mit Nullen. Der Capability Container und alles andere auf dem Tag bleiben.</td><td>keine</td></tr>
+<tr><td><strong>NFC: Export NDEF message</strong></td><td>speichert die Nachricht des Tags als Datei (<code>.ndef</code>). Der Ordner muss vorhanden sein: die Aufgabe legt ihn nicht an.</td><td><strong>Datei</strong> (Platzhalter wie <code>{{Card.UID}}</code> funktionieren); <strong>Eine vorhandene Datei ersetzen</strong></td></tr>
+</table>
+
+<h2>Der Editor</h2>
+
+<p>Die Dialoge der Aufgaben, die schreiben oder vergleichen, haben einen Editor f&uuml;r die Nachricht. Eine Nachricht ist eine Liste von <strong>Datens&auml;tzen</strong>; <strong>Hinzuf&uuml;gen</strong>, <strong>Duplizieren</strong>, <strong>Entfernen</strong>, <strong>Hoch</strong> und <strong>Runter</strong> &auml;ndern die Liste. Diese Arten von Datens&auml;tzen gibt es:</p>
+
+<ul>
+<li>Webadresse oder URI, Text (mit Sprache, auf Wunsch als UTF-16), Telefonnummer, E-Mail, SMS, Standort</li>
+<li>Kontakt (vCard), WLAN-Netz (mit Sicherheit und Passwort)</li>
+<li>Daten eines Medientyps, JSON-Dokument, Datensatz mit externem Typ, Android-App-Datensatz</li>
+<li>Leerer Datensatz und Unbekannter Typ (Bytes), f&uuml;r das, was keine andere Art beschreibt</li>
+</ul>
+
+<p>Der Editor zeigt die Nachricht als Bytes und wie viel vom Tag sie braucht (<em>passt</em>, <em>passt, fast voll</em>, <em>passt nicht</em> oder dass die Gr&ouml;&szlig;e des Tags nicht bekannt ist). <strong>Datei importieren...</strong> und <strong>Datei exportieren...</strong> lesen und schreiben eine <code>.ndef</code>-Datei; <strong>HEX kopieren</strong> und <strong>HEX einf&uuml;gen</strong> nutzen die Zwischenablage. Beim Import wird ein Datensatz, den keine Art beschreibt, weggelassen, und der Editor sagt, wie viele. Die Felder d&uuml;rfen Platzhalter wie <code>{{Card.UID}}</code> enthalten; die Vorschau zeigt daf&uuml;r Beispielwerte, und eine Nachricht mit Platzhaltern l&auml;sst sich exportieren, sobald sie keine mehr hat.</p>
+
+<h2>Wie ein Tag beschrieben wird</h2>
+
+<p>Bevor das erste Byte geschrieben wird, wird alles abgelehnt, was sich ablehnen l&auml;sst: ein schreibgesch&uuml;tzter Tag, eine Nachricht, die f&uuml;r den Tag zu gro&szlig; ist, ein Tag, der nicht f&uuml;r NDEF formatiert ist, ein Chip oder ein Aufbau, den die Erweiterung nicht kennt. Dann l&auml;uft das Aktualisierungsverfahren des NFC Forums. Bei einem Type-2-Tag (NTAG, Ultralight) wird die L&auml;nge auf null gesetzt, die Seiten werden der Reihe nach geschrieben und die L&auml;nge zuletzt. Bei einem Type-4-Tag wird die L&auml;nge (NLEN) auf null gesetzt, die Nachricht in St&uuml;cken geschrieben, die L&auml;nge geschrieben und die Nachricht einmal zur&uuml;ckgelesen. Nichts wird wiederholt. Eine Aufgabe, die vor dem ersten Schreiben abgebrochen wird, sendet nichts. Hat ein Schreiben begonnen, f&uuml;hrt die Erweiterung es weiter, aber RFiDGear kann es dennoch beenden: Wird der Lauf angehalten oder braucht die Aufgabe l&auml;nger als ihre Zeitgrenze (zwei Minuten), schlie&szlig;t RFiDGear die Verbindung zum Tag, und ein Schreiben, das gerade l&auml;uft, kann vor seinem letzten Schritt enden (die L&auml;nge wird zuletzt geschrieben). Ein Tag, der mittendrin weggezogen wird, oder ein auf diese Weise beendetes Schreiben hinterl&auml;sst die alte Nachricht, keine Nachricht oder die neue, nie eine Mischung; lesen Sie den Tag nach einer solchen Unterbrechung erneut.</p>
+
+<div class="warn">Ein Schreiben ersetzt die Nachricht des Tags. Probieren Sie ein Projekt an einem Tag aus, den Sie entbehren k&ouml;nnen, und lesen Sie den Tag nach dem Schreiben mit <strong>NFC: Verify NDEF message</strong> zur&uuml;ck.</div>
+
+<h2>Tags und Leser</h2>
+
+<table>
+<tr><th>Tag</th><th>Wie weit er erprobt ist</th></tr>
+<tr><td>NTAG213, NTAG215, NTAG216, MIFARE Ultralight, Ultralight C, Ultralight EV1</td><td>Die Erweiterung beherrscht sie und besteht ihre Tests gegen simulierte Tags. Bisher an einem echten Tag erprobt: NTAG215 (pr&uuml;fen, lesen, schreiben, vergleichen, exportieren).</td></tr>
+<tr><td>NFC-Forum-Type-4-Tag, zum Beispiel eine als solcher vorbereitete DESFire-Karte (siehe <a href="tasks_desfire.html">MIFARE DESFire</a>)</td><td>Die Erweiterung beherrscht ihn und besteht ihre Tests gegen simulierte Tags. Bisher an einer echten Karte erprobt: DESFire EV3 (pr&uuml;fen, lesen).</td></tr>
+<tr><td>Jeder andere Tag</td><td>Die Erweiterung beherrscht ihn nicht und r&auml;t nie einen Chip. Die Aufgabe endet, ohne den Tag ge&auml;ndert zu haben (siehe die Ergebnisse unten).</td></tr>
+</table>
+
+<p>Die Erweiterung wird mit dem Elatec TWN4 und dem SCL3711 erprobt. Die OMNIKEY 5422, 5422CL und 5x21-CL haben bekannte Probleme mit NFC-Tags (siehe die Hinweise unter <a href="settings.html">Einstellungen</a>).</p>
+
+<h2>Die Ergebnisse</h2>
+
+<table>
+<tr><th>Ergebnis</th><th>Bedeutung</th></tr>
+<tr><td><strong>Kein Fehler</strong></td><td>die Aufgabe hat getan, worum sie gebeten wurde. Ein Schreiben oder L&ouml;schen, das den Tag schon so vorfindet, wie er sein soll, schreibt nichts und endet ebenso.</td></tr>
+<tr><td><strong>Ist Nicht Wahr</strong></td><td>die Antwort auf die Frage der Aufgabe ist nein: der Tag ist keiner, den die Erweiterung beherrscht, nicht f&uuml;r NDEF formatiert, enth&auml;lt keine Nachricht, wo eine gebraucht wird, ist nicht beschreibbar oder zu klein f&uuml;r das, was die Pr&uuml;fung verlangt, oder die Nachricht weicht von der der Aufgabe ab</td></tr>
+<tr><td><strong>Protokolleinschr&auml;nkung</strong></td><td>die Aufgabe l&auml;sst sich nicht wie verlangt ausf&uuml;hren: der Tag kann die Nachricht nicht aufnehmen (nicht f&uuml;r NDEF formatiert, ein Aufbau oder Chip, den die Erweiterung nicht kennt, zu gro&szlig;), er enth&auml;lt schon eine Nachricht (<strong>Nur auf einen Tag ohne Nachricht schreiben</strong>), eine Einstellung ist unbrauchbar, oder die Datei eines Exports gibt es schon, sie l&auml;sst sich nicht schreiben oder ihr Ordner fehlt</td></tr>
+<tr><td><strong>Zugriff verweigert</strong></td><td>der Tag lehnt Lesen oder Schreiben ab (ein schreibgesch&uuml;tzter oder gesperrter Tag), oder Kartenarbeit ist nicht mehr erlaubt (die Testzeit der Store-Edition ist abgelaufen)</td></tr>
+<tr><td><strong>Transportfehler</strong></td><td>es lag kein Tag (mehr) auf dem Leser, ein anderer Tag wurde aufgelegt, der Leser ist ausgefallen, oder der Tag enthielt beim Zur&uuml;cklesen nicht, was geschrieben wurde. Hatte ein Schreiben begonnen, lesen Sie den Tag erneut: er enth&auml;lt die alte Nachricht, keine Nachricht oder die neue.</td></tr>
+<tr><td><strong>Unbekannter Fehler</strong></td><td>der Leser wird von etwas anderem benutzt (zum Beispiel vom SAM-Setup oder dem Scan einer anderen Erweiterung): am Tag wurde nichts gesendet, versuchen Sie es erneut. Dasselbe Ergebnis hat eine Aufgabe, die ihre Zeitgrenze von zwei Minuten &uuml;berschritten hat, ein angehaltener Lauf, eine fehlgeschlagene Aufgabe der Erweiterung und eine Verbindung, die mitten in der Aufgabe abbrach: ein Schreiben kann dann begonnen haben, lesen Sie den Tag, bevor Sie es erneut versuchen.</td></tr>
+</table>
+
+<h2>Ein Projekt, das einen Tag schreibt und pr&uuml;ft</h2>
+
+<ol>
+<li>F&uuml;gen Sie <strong>NFC: Check compatibility</strong> als Aufgabe 10 hinzu.</li>
+<li>F&uuml;gen Sie <strong>NFC: Write NDEF message</strong> als Aufgabe 20 hinzu, mit der Ausf&uuml;hrungsbedingung, dass Aufgabe 10 mit <strong>Kein Fehler</strong> endete, und stellen Sie die Nachricht im Editor zusammen.</li>
+<li>F&uuml;gen Sie <strong>NFC: Verify NDEF message</strong> als Aufgabe 30 hinzu, mit derselben Nachricht und der Ausf&uuml;hrungsbedingung, dass Aufgabe 20 mit <strong>Kein Fehler</strong> endete.</li>
+</ol>
+
+</body>
+</html>
