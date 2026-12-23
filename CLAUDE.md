@@ -1267,8 +1267,11 @@ allowlist is structural (`Infrastructure/ExtensionHost/CardTagSessions.cs`).
   unconfirmed there) and the name says so. A tag that hides pages (a read
   protection) shows fewer, never more. `PcscType2Link` reads with `FF B0`
   (four pages on the OMNIKEY, one on the SCL3711) and writes one page with
-  `FF D6`; the host reads every write back. The tests use scripted and
-  simulated links and readers (`RFiDGear.Tests/CardAccess`).
+  `FF D6`; the host reads every write back. **The OMNIKEY 5x21-CL is a known
+  problem with such a tag** (not worked around): it refuses the first read
+  after every connect with `6400`, so the probe ends `CardNotSupported`
+  (`DEVELOPER_NOTES.md`). The tests use scripted and simulated links and
+  readers (`RFiDGear.Tests/CardAccess`).
 
 ### UI Structure
 

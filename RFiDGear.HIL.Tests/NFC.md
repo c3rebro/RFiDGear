@@ -53,6 +53,15 @@ beyond that (`DEVELOPER_NOTES.md`): run the cases of the sessions on a TWN4 or
 an SCL3711, and write down what a 5422CL did in
 `TenRunsOfTheChipReadTheListingAndASession_AreAllCompleted`.
 
+An **OMNIKEY 5x21-CL** refuses the first READ BINARY after every connect with
+`6400` (whatever the page; a GET UID before it does not count), so a **Type 2
+tag** (an NTAG, an Ultralight) ends `CardNotSupported` on it and the cases skip
+with "not supported". A **Type 4 card** (a DESFire EV3) works. This is a
+**known problem** of the reader and the host does not work around it. Its state
+may also turn "empty" with the tag untouched on it, until the tag is lifted and
+put back (`DEVELOPER_NOTES.md`). Run the Type 2 cases on a TWN4, an SCL3711 or
+a 5422CL.
+
 **Before you start:**
 
 - Use a tag you can spare. The write cases put every byte back, also when a
