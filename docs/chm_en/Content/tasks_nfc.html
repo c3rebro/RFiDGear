@@ -65,7 +65,7 @@
 <tr><td><strong>Protocol Constraint</strong></td><td>the task cannot be done as asked: the tag cannot take the message (not formatted for NDEF, a layout or chip that the extension does not know, too large), it already holds a message (<strong>Write only to a tag that holds no message</strong>), a setting cannot be used, or the file of an export exists, cannot be written or has no folder</td></tr>
 <tr><td><strong>Permission Denied</strong></td><td>the tag refuses to be read or written (a read-only or locked tag), or card work is not allowed any more (the trial of the Store edition has ended)</td></tr>
 <tr><td><strong>Transport Error</strong></td><td>there was no tag on the reader (any more), another tag was put on it, the reader failed, or the tag did not hold what was written when it was read back. If a write had begun, read the tag again: it holds the old message, no message or the new one.</td></tr>
-<tr><td><strong>Unknown Error</strong></td><td>the reader is in use by something else (for example the SAM setup or the scan of another extension): try again</td></tr>
+<tr><td><strong>Unknown Error</strong></td><td>the reader is in use by something else (for example the SAM setup or the scan of another extension): nothing was sent to the tag, try again. The same result ends a task that ran over its time limit of two minutes, a run that was stopped, a task of the extension that failed, and a connection that broke in the middle of a task: a write may have begun then, so read the tag before you try again.</td></tr>
 </table>
 
 <h2>A project that writes and checks a tag</h2>
