@@ -324,6 +324,41 @@ namespace RFiDGear.Infrastructure.ReaderProviders
             }
         }
 
+        /// <summary>How long a release waits for an operation that still uses the reader before it lets go anyway.</summary>
+        private static readonly TimeSpan ReleaseWait = TimeSpan.FromSeconds(2);
+
+        /// <summary>
+        /// Closes the COM port of the reader and forgets the SDK device, so that another provider object can open the port: the SDK device
+        /// of every provider object is its own, and a port that one has open is refused to the others (<c>ReaderException: NotOpen</c>,
+        /// "port busy" in the status bar, for as long as the process lives). The provider can connect again afterwards.
+        /// </summary>
+        public override void ReleaseReader()
+        {
+            var gotLock = false;
+
+            try
+            {
+                // An operation that is under way keeps the port until it is done; the settings window releases a provider that nobody else
+                // uses, so this is only a guard against waiting for ever.
+                gotLock = _comPortLock.Wait(ReleaseWait);
+
+                var device = readerDevice;
+                readerDevice = null;
+                device?.Dispose();
+            }
+            catch (Exception e)
+            {
+                Log.ForContext<ElatecNetProvider>().Warning("Letting go of the Elatec reader failed: {ExceptionType}", e.GetType().Name);
+            }
+            finally
+            {
+                if (gotLock)
+                {
+                    _comPortLock.Release();
+                }
+            }
+        }
+
         /// <summary>
         /// Describes a failure to connect in a few words that carry no key, UID or port name.
         /// </summary>
