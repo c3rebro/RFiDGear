@@ -42,7 +42,11 @@ An extension can add a kind of task to the project. The class implements
 creates it once at start-up and calls it from worker threads (it has to be
 thread-safe and keep no state of a run). The id is stored in project files, so
 it is a promise: 1 to 64 of `a-z`, `0-9`, `.`, `_`, `-`; an id that is not
-valid, or that two extensions use, is ignored with a log entry.
+valid, or that two extensions use, is ignored with a log entry. A display name
+of the form `Group: Name` (a colon and a space) is listed in the menu of the
+host as `Name` below a submenu `Group`, so an extension with several kinds
+names them alike (the NFC extension: `NFC: Read NDEF message`); the list of
+tasks and the dialog show the whole name.
 
 A task of the project holds the id of the kind and the **payload**, a text that
 only the extension reads and writes (the settings of the task; XML or JSON,
