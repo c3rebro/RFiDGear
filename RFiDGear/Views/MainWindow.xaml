@@ -57,11 +57,10 @@
         <dal:BindingProxy x:Key="proxy" Data="{Binding}" />
         <dal:ResourceLoader x:Key="Localization" />
         <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
-        <!--  An entry of the menu of extension tasks: a group opens a list (it adds nothing), a kind of task adds a task.  -->
+        <!--  An entry of the menu of extension tasks: a group opens a list (it adds nothing), a kind of task adds a task. The entries below a group get this style from the menu item above them (WPF passes ItemContainerStyle on).  -->
         <Style x:Key="ExtensionTaskMenuItemStyle" TargetType="{x:Type MenuItem}">
             <Setter Property="Header" Value="{Binding Header}" />
             <Setter Property="ItemsSource" Value="{Binding Children}" />
-            <Setter Property="ItemContainerStyle" Value="{DynamicResource ExtensionTaskMenuItemStyle}" />
             <Setter Property="CommandParameter" Value="{Binding KindId}" />
             <Setter Property="Command" Value="{Binding DataContext.CreateExtensionTaskCommand, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" />
             <Style.Triggers>
