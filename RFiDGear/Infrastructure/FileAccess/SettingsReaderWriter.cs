@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Serialization;
@@ -137,31 +138,57 @@ namespace RFiDGear.Infrastructure.FileAccess
                 return DefaultSpecification;
             }
 
-            try
+            // A save replaces the file in one step, and for the moment of that step the file cannot be opened. That is the settings file and
+            // not the card (the rule that a card operation is tried once does not apply): a look again a moment later finds it.
+            for (var attempt = 1; attempt <= ReadAttempts; attempt++)
             {
-                var serializer = new XmlSerializer(typeof(DefaultSpecification));
+                try
+                {
+                    var serializer = new XmlSerializer(typeof(DefaultSpecification));
 
-                using var fs = new FileStream(filePath, FileMode.Open, System.IO.FileAccess.Read, FileShare.ReadWrite);
-                using var reader = new StreamReader(fs);
+                    // FileShare.Delete: a save replaces the file in one step (see WriteInOneStep), which a reader that holds it open must allow.
+                    using var fs = new FileStream(filePath, FileMode.Open, System.IO.FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                    using var reader = new StreamReader(fs);
 
-                DefaultSpecification = SafeXml.Deserialize<DefaultSpecification>(serializer, reader) ?? new DefaultSpecification();
-            }
-            catch (IOException e)
-            {
-                logger.Error(e, "Failed to read settings from {SettingsFilePath}", filePath);
-            }
-            catch (InvalidOperationException e)
-            {
-                // Not the exception itself: the text of a serializer exception can echo values from the file.
-                logger.Error(
-                    "Failed to read settings from {SettingsFilePath}: {Failure} {FailureStackTrace}",
-                    filePath,
-                    SafeXml.Describe(e),
-                    SafeXml.InnermostStackTrace(e));
+                    DefaultSpecification = SafeXml.Deserialize<DefaultSpecification>(serializer, reader) ?? new DefaultSpecification();
+
+                    break;
+                }
+                catch (IOException e)
+                {
+                    if (attempt < ReadAttempts)
+                    {
+                        Thread.Sleep(RetryDelayMilliseconds);
+
+                        continue;
+                    }
+
+                    logger.Error(e, "Failed to read settings from {SettingsFilePath}", filePath);
+                }
+                catch (InvalidOperationException e)
+                {
+                    if (attempt < ReadAttempts)
+                    {
+                        Thread.Sleep(RetryDelayMilliseconds);
+
+                        continue;
+                    }
+
+                    // Not the exception itself: the text of a serializer exception can echo values from the file.
+                    logger.Error(
+                        "Failed to read settings from {SettingsFilePath}: {Failure} {FailureStackTrace}",
+                        filePath,
+                        SafeXml.Describe(e),
+                        SafeXml.InnermostStackTrace(e));
+                }
             }
 
             return DefaultSpecification;
         }
+
+        private const int ReadAttempts = 6;
+        private const int MoveAttempts = 5;
+        private const int RetryDelayMilliseconds = 15;
 
         private static void EnsureSettingsDirectoryExists(string filePath)
         {
@@ -205,15 +232,83 @@ namespace RFiDGear.Infrastructure.FileAccess
             {
                 var serializer = new XmlSerializer(typeof(DefaultSpecification));
 
-                using var textWriter = new StreamWriter(path, false);
-
-                serializer.Serialize(textWriter, specification);
+                lock (SaveLock)
+                {
+                    WriteInOneStep(path, textWriter => serializer.Serialize(textWriter, specification));
+                }
 
                 DefaultSpecification = specification;
             }
             catch (XmlException e)
             {
                 logger.Error(e, "Failed to serialize settings to {SettingsFilePath}", path);
+            }
+        }
+
+        // Saves in this process do not overlap: two writers that replace the file at the same moment would only fight over it.
+        private static readonly object SaveLock = new object();
+
+        /// <summary>
+        /// Writes the file so that nobody ever reads half of it. The content goes to a file of its own in the same folder and then replaces
+        /// the real one in one step. Writing in place (truncate, then write) left a window in which a reader found an empty or cut-off file
+        /// and logged "Failed to read settings"; the monitor of the reader, the task dialogs and the main window all read and save the
+        /// settings, so that happened in daily use.
+        /// </summary>
+        /// <param name="path">The settings file.</param>
+        /// <param name="write">Writes the content.</param>
+        private void WriteInOneStep(string path, Action<TextWriter> write)
+        {
+            // Not ".tmp": loading a project deletes every *.tmp file of this folder (ProjectManager.CleanTemporaryFiles), and that would
+            // take a file that is written and not yet moved.
+            var temporary = path + "." + Guid.NewGuid().ToString("N") + ".saving";
+
+            try
+            {
+                using (var textWriter = new StreamWriter(temporary, false))
+                {
+                    write(textWriter);
+                }
+
+                for (var attempt = 1; attempt <= MoveAttempts; attempt++)
+                {
+                    try
+                    {
+                        // One rename that overwrites: the name of the file is never missing for a moment (File.Replace removes it for a
+                        // moment, and a reader that finds no file takes it for a first start and writes the default settings).
+                        File.Move(temporary, path, overwrite: true);
+
+                        break;
+                    }
+                    catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                    {
+                        if (attempt < MoveAttempts)
+                        {
+                            Thread.Sleep(RetryDelayMilliseconds);
+
+                            continue;
+                        }
+
+                        // The last try: something holds the file in a way that does not allow a replace (a program that opened it without
+                        // sharing the delete right). The content is written in place, as it always was. Only the type of the exception is
+                        // logged.
+                        logger.Warning("Settings could not be replaced in one step ({ExceptionType}); written in place", e.GetType().Name);
+                        File.Copy(temporary, path, true);
+                    }
+                }
+            }
+            finally
+            {
+                try
+                {
+                    if (File.Exists(temporary))
+                    {
+                        File.Delete(temporary);
+                    }
+                }
+                catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+                {
+                    logger.Debug("The temporary settings file could not be removed ({ExceptionType})", e.GetType().Name);
+                }
             }
         }
 
