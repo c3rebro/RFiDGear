@@ -95,6 +95,57 @@ namespace RFiDGear.HIL.Tests
             });
 
         /// <summary>
+        /// The sequence of a run of a project, repeated on one provider: the read of the chip and the listing of the applications (native
+        /// frames, the listing may log in with a default key and changes nothing), then a session of an extension, ten times with the
+        /// pause of the reader timer. It exists because a fault showed only when a run followed a run: with a READ BINARY in front of
+        /// the first SELECT every second run on an SCL3711 failed. Each run must complete; the failures are listed with the run number.
+        /// <para>
+        /// The OMNIKEY 5422CL is a known problem with a DESFire card (see <c>DEVELOPER_NOTES.md</c>) and is expected to fail this case on
+        /// some runs; it is no defect of the link. The result for a reader is worth writing down.
+        /// </para>
+        /// </summary>
+        /// <returns>The task of the test.</returns>
+        [HilReaderFact]
+        public Task TenRunsOfTheChipReadTheListingAndASession_AreAllCompleted() =>
+            StaTestRunner.RunOnStaThreadAsync(async () =>
+            {
+                if (HilSettings.Current.ReaderKind == HilReaderKind.Elatec)
+                {
+                    throw SkipException.ForSkip("This case uses a PC/SC reader, and readerKind says that only an Elatec reader is used.");
+                }
+
+                var source = new LlaSamReaderSource();
+                var name = source.GetReaderNames().FirstOrDefault(reader => PcscCardTypeSelector.IsGenericIsoDepAtr(source.ReadAtr(reader)))
+                    ?? throw SkipException.ForSkip("No PC/SC reader has a card with the generic ATR 3B 81 80 01 80 80 on it. Put a DESFire card with the NDEF application on the reader.");
+
+                using var provider = new LibLogicalAccessProvider(ReaderTypes.PCSC, name, string.Empty);
+                using var host = new HeadlessExtensionHost("hardware test");
+                host.UseCardLinkProvider(new ReaderDeviceCardLinkProvider(() => provider));
+
+                var failures = new System.Collections.Generic.List<string>();
+                for (var run = 1; run <= 10; run++)
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(2));
+                    var read = await provider.ReadChipPublic();
+                    var listing = await ((ReaderDevice)provider).GetMiFareDESFireChipAppIDs();
+                    var session = await OneSessionAsync(host.CardAccess);
+
+                    if (session == "no-ndef-application")
+                    {
+                        throw SkipException.ForSkip("The card has no NDEF application (file or application not found).");
+                    }
+
+                    if (read != ERROR.NoError || listing != ERROR.NoError || session != "ok")
+                    {
+                        failures.Add($"run {run}: read {read}, listing {listing}, session {session}");
+                    }
+                }
+
+                // Never a UID or a key in the text: only the numbers and the kinds of the answers.
+                Assert.True(failures.Count == 0, $"{failures.Count} of 10 runs were not complete: {string.Join("; ", failures)}.");
+            });
+
+        /// <summary>
         /// One provider reads a DESFire card (EV1 mode is set), the person puts a tag of the Ultralight family on the reader, and the
         /// same provider reads that: the chip is made from the type of the unit when the library sees the card, so a type that stayed
         /// from the DESFire card would make a DESFire chip of the tag. Then the DESFire card comes back and is read again.
@@ -158,6 +209,56 @@ namespace RFiDGear.HIL.Tests
                 Assert.True(again == ERROR.NoError, $"The read of the DESFire card after the tag answered {again}.");
                 Assert.Equal(desfireUid, Assert.IsType<MifareDesfireChipModel>(provider.GenericChip).UID);
             });
+
+        // One session as the NFC tasks make it: the application, the capability container, the NDEF file and its length. Read only.
+        private static async Task<string> OneSessionAsync(ICardAccessHost access)
+        {
+            var opened = await access.OpenSessionAsync();
+            if (!opened.IsOpened)
+            {
+                return "open:" + opened.Status;
+            }
+
+            using var session = opened.Session!;
+            var tag = session.Type4;
+            if (tag == null)
+            {
+                return "not-type4";
+            }
+
+            var application = await tag.SelectNdefApplicationAsync();
+            if (application.Status == CardIoStatus.CardStatus && application.StatusWord == 0x6A82)
+            {
+                return "no-ndef-application";
+            }
+
+            if (!application.IsOk)
+            {
+                return $"application:{application.Status}:{application.StatusWord:X4}";
+            }
+
+            var cc = await tag.SelectFileAsync(0xE103);
+            if (!cc.IsOk)
+            {
+                return $"select-cc:{cc.Status}:{cc.StatusWord:X4}";
+            }
+
+            var ccData = await tag.ReadBinaryAsync(0, 15);
+            if (!ccData.IsOk)
+            {
+                return $"read-cc:{ccData.Status}:{ccData.StatusWord:X4}";
+            }
+
+            var file = await tag.SelectFileAsync(0xE104);
+            if (!file.IsOk)
+            {
+                return $"select-ndef:{file.Status}:{file.StatusWord:X4}";
+            }
+
+            var length = await tag.ReadBinaryAsync(0, 2);
+
+            return length.IsOk ? "ok" : $"read-length:{length.Status}:{length.StatusWord:X4}";
+        }
 
         // The window asks twice a second; each look at the ATR connects to the reader (the LED of a reader flickers), so only every
         // two seconds is the reader asked, and in between the answer is no.

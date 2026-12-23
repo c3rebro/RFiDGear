@@ -559,8 +559,6 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         private Task<bool> ConnectToAFreshChipAsync(bool rethrowFaults = false) =>
             Task.Run(() =>
             {
-                NoteNativeCardTraffic();
-
                 if (readerUnit == null)
                 {
                     return false;
@@ -2651,8 +2649,6 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
         private async Task<bool> tryInitReader()
         {
-            NoteNativeCardTraffic();
-
             return await Task.Run(() =>
             {
                 try

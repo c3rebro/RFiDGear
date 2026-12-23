@@ -316,23 +316,44 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   when the session ends, and the card is disconnected, so the next call of the
   provider starts from a session it makes itself. With the type forced the
   library gives the 7-byte UID too.
-- **The 5422CL answers `6E00` to a command that follows a command that is no
-  read, and the command may have been carried out.** Seen with plain WinSCard
-  and with LibLogicalAccess, with the Microsoft driver (and earlier with the
-  HID driver 2.3.4.121; the "the Microsoft driver cures it" of 2026-12-21 does
-  not hold): a SELECT after a SELECT, a SELECT after a native frame, an UPDATE
-  BINARY after an UPDATE BINARY. The reader then answers nothing until the next
-  connection. **An UPDATE that was answered `6E00` had written its data**, and a
-  length write too (the file was corrupt after a case that stopped at that
+- **The OMNIKEY 5422CL is a known problem, and RFiDGear does not work around
+  it** (decision of 2026-12-23: no special treatment of single readers). It
+  answers `6E00` to a command that follows a command that is no read, and the
+  command may have been carried out. Seen with plain WinSCard and with
+  LibLogicalAccess, with the Microsoft driver (and earlier with the HID driver
+  2.3.4.121; the "the Microsoft driver cures it" of 2026-12-21 does not hold):
+  a SELECT after a SELECT, a SELECT after a native frame, an UPDATE BINARY
+  after an UPDATE BINARY. The reader then answers nothing until the next
+  connection. **An UPDATE that was answered `6E00` had written its data**, and
+  a length write too (the file was corrupt after a case that stopped at that
   answer): after any failure of a write the person must read the file back
-  before believing the answer. `PcscType4Link` sends a one-byte READ BINARY
-  (the spacer, answer thrown away) before every frame that is no read when the
-  frame before was no read either. With that, 20 of 20 read sessions and the
-  update procedure of the hardware case ran clean on the 5422CL. Reads in a row
-  need none. The spike that probed it with plain WinSCard (`SCARD_LEAVE_CARD`,
-  no fresh connect) failed more often than the link does: the fresh connect of
-  LibLogicalAccess matters. The other readers of the bench (the TWN4, the
-  5x21-CL, the SCL3711) never showed it.
+  before believing the answer. Reads in a row need none. The status word
+  passes on as a card status and the task ends with it (the one-attempt rule:
+  no cure, no second try); a write that stopped between "length zero" and
+  "length" leaves a tag that reads as empty. **With a DESFire EV3 the reader is
+  unreliable beyond that**, on the PC of the bench with only the pair attached
+  (Microsoft driver 10.0.26100.10248): sequences of the chip read, the
+  application listing and one session of an extension (the case
+  `TenRunsOfTheChipReadTheListingAndASession_AreAllCompleted`) completed 3 of
+  14 and 5 of 14 runs with a spacer and 0 of 14 without it, and the
+  application's own chip read failed in 9 of 42 runs and its application
+  listing in 14 of 42, in clusters, whatever the link did (`CardException`,
+  `NoCard`, "Wrong Class", `6E00`; the first command of a failing run takes
+  about 380 ms and ends as "card removed"). The LED of the reader flickers
+  during such runs, and sometimes does not stop until the reader is unplugged.
+  **Use another reader (a TWN4 or an SCL3711) for DESFire cards and for NFC
+  writes.** Not tried: plain WinSCard for the repeated runs (they ran through
+  LibLogicalAccess), the HID sample codes
+  (`hidglobal/HID-OMNIKEY-Sample-Codes`), another PC or USB port.
+  **There is no spacer.** `PcscType4Link` sent a one-byte READ BINARY before a
+  frame that is no read when the frame before was none either (it made 20 of 20
+  read sessions run clean on the 5422CL, 2026-12-22), and it broke the SCL3711
+  (2026-12-23): after a good session the chip read and the application listing
+  of the next run, then the spacer answered `6F00` and the next frame threw
+  `80100069` ("card removed"); the runs alternated ok and failed (7 of 14
+  failed), and 14 of 14 were ok without it. A reader that needs a frame of its
+  own is a reader to avoid, not one to build into the link. The other readers
+  of the bench (the TWN4, the 5x21-CL, the SCL3711) never showed the `6E00`.
 - **EV1 mode and the first frame (before M3).** RFiDGear's own DESFire path
   on PC/SC never told LibLogicalAccess what the card is: a DESFire EV3 with the
   generic ATR on the OMNIKEY 5422CL made `connect()` throw "Wrong Class", which
@@ -343,16 +364,10 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   (default `UNKNOWN`, never an empty text). It is narrow on purpose: the ATRs of
   other ISO-DEP cards (a Java card, a SmartMX with its own historical bytes) keep
   the library's choice. The hardware case is `PcscDesfireGenericAtrTests` (the
-  version is read twice, no key is sent). **The first frame of a session is the
-  other half:** after native frames of the provider (a chip read, a DESFire
-  task) the OMNIKEY answers `6E00` to the first SELECT of a session (11 of 12
-  runs, a spacer before it cures it: 20 of 20), but after ISO frames only
-  (sessions one after another) the same spacer makes the first SELECT answer
-  `6E00` (20 of 20 runs) and no spacer is right (18 of 18). So the provider
-  notes native traffic (`NoteNativeCardTraffic`, set by `tryInitReader` and by
-  the fresh connect of a page operation, cleared when a session ends) and
-  `PcscType4Link` starts with the spacer only then (a session that sent no
-  frame, refused for another UID or never used, does not clear the note). The
+  version is read twice, no key is sent). **The first frame of a session**
+  is the first frame of the extension: an earlier version noted the native
+  frames of the provider and put a spacer in front of the first SELECT after
+  them, which went with the spacer (the known problem above). The
   order of the type calls matters too: **the library makes the chip of a card
   in `waitInsertion` from the type of the unit at that moment**
   (`process_insertion`), and `connect()` only adjusts it, so the type for a
