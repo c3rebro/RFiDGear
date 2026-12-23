@@ -68,6 +68,14 @@
 						<param name="Name" value="MIFARE Ultralight and NTAG">
 						<param name="Local" value="Content\tasks_ultralight.html">
 						</OBJECT>
+					<LI> <OBJECT type="text/sitemap">
+						<param name="Name" value="Tasks of extensions">
+						<param name="Local" value="Content\tasks_extension.html">
+						</OBJECT>
+					<LI> <OBJECT type="text/sitemap">
+						<param name="Name" value="NFC tasks (Store edition)">
+						<param name="Local" value="Content\tasks_nfc.html">
+						</OBJECT>
 				</UL>
 			<LI> <OBJECT type="text/sitemap">
 				<param name="Name" value="Running tasks">

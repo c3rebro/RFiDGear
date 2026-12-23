@@ -54,6 +54,10 @@
 		<param name="Local" value="Content\tasks_desfire.html">
 		</OBJECT>
 	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Art der Aufgabe">
+		<param name="Local" value="Content\tasks_extension.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
 		<param name="Name" value="Auf Updates pr&uuml;fen">
 		<param name="Local" value="Content\updates_extensions.html">
 		</OBJECT>
@@ -252,6 +256,14 @@
 	<LI> <OBJECT type="text/sitemap">
 		<param name="Name" value="Erweiterung">
 		<param name="Local" value="Content\updates_extensions.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Erweiterungs-Aufgabe hinzuf&uuml;gen / bearbeiten">
+		<param name="Local" value="Content\tasks_extension.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="Erweiterungs-Aufgaben">
+		<param name="Local" value="Content\tasks_extension.html">
 		</OBJECT>
 	<LI> <OBJECT type="text/sitemap">
 		<param name="Name" value="Erweiterungs-Update installieren">
@@ -480,6 +492,46 @@
 	<LI> <OBJECT type="text/sitemap">
 		<param name="Name" value="Named Pipe">
 		<param name="Local" value="Content\bridge_start.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="NDEF">
+		<param name="Local" value="Content\tasks_nfc.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="NDEF-Nachricht">
+		<param name="Local" value="Content\tasks_nfc.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="NFC">
+		<param name="Local" value="Content\tasks_nfc.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="NFC-Aufgaben">
+		<param name="Local" value="Content\tasks_nfc.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="NFC: Check compatibility">
+		<param name="Local" value="Content\tasks_nfc.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="NFC: Clear NDEF message">
+		<param name="Local" value="Content\tasks_nfc.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="NFC: Export NDEF message">
+		<param name="Local" value="Content\tasks_nfc.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="NFC: Read NDEF message">
+		<param name="Local" value="Content\tasks_nfc.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="NFC: Verify NDEF message">
+		<param name="Local" value="Content\tasks_nfc.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="NFC: Write NDEF message">
+		<param name="Local" value="Content\tasks_nfc.html">
 		</OBJECT>
 	<LI> <OBJECT type="text/sitemap">
 		<param name="Name" value="nicht eingefroren">
@@ -796,6 +848,10 @@
 	<LI> <OBJECT type="text/sitemap">
 		<param name="Name" value="Variablen im Bericht">
 		<param name="Local" value="Content\reports.html">
+		</OBJECT>
+	<LI> <OBJECT type="text/sitemap">
+		<param name="Name" value="vCard">
+		<param name="Local" value="Content\tasks_nfc.html">
 		</OBJECT>
 	<LI> <OBJECT type="text/sitemap">
 		<param name="Name" value="Verbinden">

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<title>NFC tasks (Store edition)</title>
+<link rel="stylesheet" type="text/css" href="help.css">
+</head>
+<body>
+
+<h1>NFC tasks (Store edition)</h1>
+
+<div class="note">These tasks belong to the NFC extension of the Microsoft Store edition. The installers of the free edition do not carry it.</div>
+
+<p>The extension reads, writes, compares, clears and exports the <strong>NDEF message</strong> of an NFC tag: the data that a phone reads when it is held to the tag, for example a web address, a text, a contact or a Wi-Fi network. It works on the card that the run reads. Its six kinds of tasks are in the menu <strong>Edit &gt; Add / Edit Task(s) &gt; Extension Tasks</strong> (see <a href="tasks_extension.html">Tasks of extensions</a>).</p>
+
+<h2>The six tasks</h2>
+
+<table>
+<tr><th>Task</th><th>What it does</th><th>Options</th></tr>
+<tr><td><strong>NFC: Check compatibility</strong></td><td>looks at the tag: its type, whether it holds an NDEF message, whether it can be written, how much it holds. Writes nothing.</td><td><strong>The tag has to be writable</strong>; <strong>Least capacity in bytes</strong> (0: no demand)</td></tr>
+<tr><td><strong>NFC: Read NDEF message</strong></td><td>reads the message and ends with the number of its records</td><td><strong>A tag without a message is a good answer</strong></td></tr>
+<tr><td><strong>NFC: Write NDEF message</strong></td><td>writes the message that you put together in the editor. A message that is on the tag is replaced; a tag that holds this message already is not written to.</td><td><strong>Write only to a tag that holds no message</strong></td></tr>
+<tr><td><strong>NFC: Verify NDEF message</strong></td><td>compares the message of the tag byte by byte with the one of the task. A task without records asks for a tag that holds no message.</td><td>none</td></tr>
+<tr><td><strong>NFC: Clear NDEF message</strong></td><td>removes the message and overwrites its bytes with zeros. The capability container and everything else on the tag stay.</td><td>none</td></tr>
+<tr><td><strong>NFC: Export NDEF message</strong></td><td>saves the message of the tag as a file (<code>.ndef</code>). The folder has to exist: the task does not make it.</td><td><strong>File</strong> (placeholders such as <code>{{Card.UID}}</code> work); <strong>Replace a file that is there</strong></td></tr>
+</table>
+
+<h2>The editor</h2>
+
+<p>The dialogs of the tasks that write or compare have an editor for the message. A message is a list of <strong>records</strong>; <strong>Add</strong>, <strong>Duplicate</strong>, <strong>Remove</strong>, <strong>Up</strong> and <strong>Down</strong> change the list. These kinds of records exist:</p>
+
+<ul>
+<li>Web address or URI, Text (with its language, on request as UTF-16), Telephone number, E-mail, SMS, Location</li>
+<li>Contact (vCard), Wi-Fi network (with its security and password)</li>
+<li>Data of a media type, JSON document, External type record, Android app record</li>
+<li>Empty record and Unknown type (bytes), for what no other kind describes</li>
+</ul>
+
+<p>The editor shows the message as bytes and how much of the tag it takes (<em>fits</em>, <em>fits, nearly full</em>, <em>does not fit</em>, or that the size of the tag is not known). <strong>Import file...</strong> and <strong>Export file...</strong> read and write an <code>.ndef</code> file; <strong>Copy HEX</strong> and <strong>Paste HEX</strong> use the clipboard. On import, a record that no kind describes is left out, and the editor says how many. The fields may hold placeholders such as <code>{{Card.UID}}</code>; the preview shows sample values for them, and a message with placeholders can be exported once it has none.</p>
+
+<h2>How a tag is written</h2>
+
+<p>Before the first byte is written, everything that can be refused is refused: a tag that is read-only, a message that is too large for the tag, a tag that is not formatted for NDEF, a chip or a layout that the extension does not know. Then the update procedure of the NFC Forum runs. On a Type 2 tag (NTAG, Ultralight) the length is set to zero, the pages are written in order and the length is written last. On a Type 4 tag the length (NLEN) is set to zero, the message is written in chunks, the length is written and the message is read back once. Nothing is repeated. A task that is cancelled before the first write sends nothing; once a write has begun it is finished. A tag that is pulled away in the middle holds the old message, no message or the new one, never a mix.</p>
+
+<div class="warn">A write replaces the message of the tag. Try a project on a tag that you can spare, and read the tag back with <strong>NFC: Verify NDEF message</strong> after the write.</div>
+
+<h2>Tags and readers</h2>
+
+<table>
+<tr><th>Tag</th><th>How far it has been tried</th></tr>
+<tr><td>NTAG213, NTAG215, NTAG216, MIFARE Ultralight, Ultralight C, Ultralight EV1</td><td>The extension handles them and passes its tests against simulated tags. Tried on a real tag so far: NTAG215 (check, read, write, verify, export).</td></tr>
+<tr><td>NFC Forum Type 4 tag, for example a DESFire card prepared as one (see <a href="tasks_desfire.html">MIFARE DESFire</a>)</td><td>The extension handles it and passes its tests against simulated tags. Tried on a real card so far: DESFire EV3 (check, read).</td></tr>
+<tr><td>Any other tag</td><td>The extension does not handle it and never guesses at a chip. The task ends without having changed the tag (see the results below).</td></tr>
+</table>
+
+<p>The extension is tried with the Elatec TWN4 and the SCL3711. The OMNIKEY 5422, 5422CL and 5x21-CL have known problems with NFC tags (see the notes on <a href="settings.html">Settings</a>).</p>
+
+<h2>The results</h2>
+
+<table>
+<tr><th>Result</th><th>Meaning</th></tr>
+<tr><td><strong>No Error</strong></td><td>the task did what it was asked to. A write or a clear that finds the tag as it should be writes nothing and also ends so.</td></tr>
+<tr><td><strong>Is Not True</strong></td><td>the answer to the question of the task is no: the tag is not one that the extension handles, is not formatted for NDEF, holds no message where one is needed, is not writable or too small for what the check asks for, or the message differs from the one of the task</td></tr>
+<tr><td><strong>Protocol Constraint</strong></td><td>the task cannot be done as asked: the tag cannot take the message (not formatted for NDEF, a layout or chip that the extension does not know, too large), it already holds a message (<strong>Write only to a tag that holds no message</strong>), a setting cannot be used, or the file of an export exists, cannot be written or has no folder</td></tr>
+<tr><td><strong>Permission Denied</strong></td><td>the tag refuses to be read or written (a read-only or locked tag), or card work is not allowed any more (the trial of the Store edition has ended)</td></tr>
+<tr><td><strong>Transport Error</strong></td><td>there was no tag on the reader (any more), another tag was put on it, the reader failed, or the tag did not hold what was written when it was read back. If a write had begun, read the tag again: it holds the old message, no message or the new one.</td></tr>
+<tr><td><strong>Unknown Error</strong></td><td>the reader is in use by something else (for example the SAM setup or the scan of another extension): try again</td></tr>
+</table>
+
+<h2>A project that writes and checks a tag</h2>
+
+<ol>
+<li>Add <strong>NFC: Check compatibility</strong> as task 10.</li>
+<li>Add <strong>NFC: Write NDEF message</strong> as task 20 with the execute condition that task 10 ended with <strong>No Error</strong>, and put the message together in the editor.</li>
+<li>Add <strong>NFC: Verify NDEF message</strong> as task 30 with the same message and the execute condition that task 20 ended with <strong>No Error</strong>.</li>
+</ol>
+
+</body>
+</html>
