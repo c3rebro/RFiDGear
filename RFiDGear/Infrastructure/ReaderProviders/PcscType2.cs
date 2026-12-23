@@ -84,7 +84,11 @@ namespace RFiDGear.Infrastructure.ReaderProviders
             return data.Length >= UltralightMemoryMap.PageSize ? data : null;
         }
 
-        /// <summary>Identifies the tag. Only reads are sent.</summary>
+        /// <summary>
+        /// Identifies the tag. Only reads are sent. Page 0 is the first read and has to be answered: a reader that refuses it ends as
+        /// <see cref="PcscType2Finding.NotAType2Tag"/>. <strong>Known problem:</strong> the OMNIKEY 5x21-CL refuses the first read after
+        /// every connect (<c>6400</c>), so a Type 2 tag on it is not carried; that is not worked around (see <c>DEVELOPER_NOTES.md</c>).
+        /// </summary>
         /// <param name="transport">The data transport of the connected card.</param>
         /// <returns>What was found.</returns>
         internal static PcscType2Identification Identify(ISamTransport transport)

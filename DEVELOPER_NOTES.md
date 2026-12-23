@@ -422,7 +422,8 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   Classic (0001, 0002, 0026, 0036, 0037: PC/SC part 3) is not connected: a
   refused access halts it, and it is no Type 2 tag. Nothing but reads is sent
   to find the layout (`PcscType2Probe`, about ten reads for any chip): page 0
-  must be readable (a card that refuses it is `CardNotSupported`), page 231
+  must be readable (a card that refuses it is `CardNotSupported`, as the
+  5x21-CL does once per connect: see the known problem below), page 231
   (`MaxPageCount`, which no chip has) must be refused (a reader that wraps at
   the end cannot count pages: the tag is unidentified), and the first start
   page that is refused is the page count. **The OMNIKEY refuses a start page
@@ -449,6 +450,31 @@ What is in the code is in `CLAUDE.md` ("Store Edition"). This is what to know be
   the pages past the user memory refused by the host; a read of all pages
   before and after, with plain WinSCard, was identical). The SCL3711 was
   probed with raw reads only (M0), the link has not run on it.
+- **The OMNIKEY 5x21-CL is a known problem with a Type 2 tag, and RFiDGear
+  does not work around it** (2026-12-23, an NTAG215 and an MF0UL21 on the
+  5x21-CL, Microsoft driver; the same rule as for the 5422CL above). The first
+  READ BINARY (`FF B0 00 <page> 10`) after every connect answers `6400`,
+  whatever the page, and a GET UID before it does not count: the first read is
+  the one that fails, and every read after it works. Measured with the host's
+  own link and plain status-word probes in four orders of commands. The probe
+  reads page 0 first and takes one refusal for "no tag with 4-byte pages", so a
+  session on such a tag ends `CardNotSupported`, and so do the NFC tasks of an
+  extension. A Type 4 card (a DESFire EV3) is carried normally on that reader:
+  Check and Read, ten runs of chip read, application listing and session, and
+  the update procedure of the NDEF file three times (restored each time). The
+  reader also refuses page 16 and up with `6A82`, so even a second try of the
+  first read would make an NTAG215 an unidentified, read-only tag there.
+  **Twice the reader changed its state to "empty" with the tag untouched on it
+  and the LED on, until the tag was lifted and put back:** once about a minute
+  after a plain WinSCard probe, once right after a run of the card access cases
+  (their fixture reads the chip with the singleton provider and the case opens
+  a second provider, a known trap of the harness). An idle time of 45 s, a
+  disconnect with leave, reset or unpower, and one read of the chip by the
+  provider did not do it, and the USB power management (idle timeout 5 s) was
+  looked at and does not explain it. **Use a TWN4, an SCL3711 or a 5422CL for
+  NFC tags.** Not tried: a second try of the first read in the probe (no
+  special treatment of a reader, but it would exist for one), another driver,
+  another PC.
 - **A link that is cancelled gave up.** The links get no token of the caller
   (it is looked at before anything is sent), so an `OperationCanceledException`
   that comes out of a link, also from the read-back of a write, ends as
