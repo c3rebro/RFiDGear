@@ -152,6 +152,17 @@ combined with **MEF** (Managed Extensibility Framework) for ViewModel discovery.
 The active provider is selected at startup from settings and injected into the
 task system.
 
+A COM port can be open in one provider object only: the SDK device of every
+`ElatecNetProvider` is its own. `Dispose()` of the Elatec provider does nothing
+on purpose (the application disposes its one shared provider after many
+operations and expects the reader to stay open), so a provider that is dropped
+lets go of the port with `ReaderDevice.ReleaseReader()`: the settings window
+does it for the provider it made itself (when it closes and when it replaces
+that provider), and `ReaderDevice.Replace` does it for the provider of the
+application when the provider setting changes. Without it the new provider is
+refused the port (`ReaderException: NotOpen`, "port busy" in the status bar)
+until the process ends (found on 2026-12-23 after a change from PC/SC to the
+TWN4 in the settings window).
 With the PC/SC provider the MIFARE SAM AV3 sits in a reader of its own (the
 contact slot of a pair such as the OMNIKEY 5422, the card in the other slot).
 Its name is the setting `SamReaderName` (Reader setup, PC/SC only; empty for

@@ -38,6 +38,9 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         // The monitor retries a connect every few seconds; the log gets one line per distinct failure, not one per retry.
         private string lastLoggedConnectFailure;
 
+        // How often ReleaseReader was asked for. A connect that is under way when it grows closes the device it opened when it is done.
+        private int releaseRequests;
+
         private bool IsMultiTechReader => ReaderUnitVersion?.Contains("CCF") == true;
 
         /// <summary>
@@ -289,6 +292,11 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         {
             LastConnectError = null;
 
+            // Serialized with every operation on the reader and with ReleaseReader: a release that is asked for while this connects waits
+            // until it is done (it must not close the device that is being opened, nor leave this to find it gone when it resumes).
+            await _comPortLock.WaitAsync();
+            var releaseRequestsAtStart = Volatile.Read(ref releaseRequests);
+
             try
             {
                 readerDevice = EnumerateReaders().FirstOrDefault();
@@ -322,8 +330,97 @@ namespace RFiDGear.Infrastructure.ReaderProviders
 
                 return ERROR.TransportError;
             }
+            finally
+            {
+                // The provider was dropped while this connect was under way (a release found no device to close yet, or closes it only
+                // after this): what this connect opened is closed now, under the lock. A connect that is asked for later is not touched.
+                var opened = readerDevice;
+                if (opened != null && Volatile.Read(ref releaseRequests) != releaseRequestsAtStart)
+                {
+                    CloseReader(opened);
+                }
+
+                _comPortLock.Release();
+            }
         }
 
+        /// <summary>
+        /// Closes the COM port of the reader and forgets the SDK device, so that another provider object can open the port: the SDK device
+        /// of every provider object is its own, and a port that one has open is refused to the others (<c>ReaderException: NotOpen</c>,
+        /// "port busy" in the status bar, for as long as the process lives). The provider can connect again afterwards.
+        /// <para>
+        /// It never blocks and never cuts an operation off. When no operation uses the reader the port is closed at once; when one does
+        /// (the settings window is closed while "Connect" is still reading the chip), the port is closed as soon as that operation has let
+        /// go of the lock, on a thread of the pool, so that the caller (the user-interface thread) neither waits for it nor takes the reader
+        /// from under it. Until then the port is still open, and a provider that is made meanwhile is refused it once; the reader monitor
+        /// looks again a few seconds later.
+        /// </para>
+        /// </summary>
+        public override void ReleaseReader()
+        {
+            // Noted first: a connect that is under way may not have made its device yet, and then there is nothing to close here.
+            Interlocked.Increment(ref releaseRequests);
+
+            var device = readerDevice;
+            if (device == null)
+            {
+                return;
+            }
+
+            if (_comPortLock.Wait(0))
+            {
+                try
+                {
+                    CloseReader(device);
+                }
+                finally
+                {
+                    _comPortLock.Release();
+                }
+
+                return;
+            }
+
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await _comPortLock.WaitAsync().ConfigureAwait(false);
+
+                    try
+                    {
+                        CloseReader(device);
+                    }
+                    finally
+                    {
+                        _comPortLock.Release();
+                    }
+                }
+                catch (Exception e)
+                {
+                    Log.ForContext<ElatecNetProvider>().Warning("Letting go of the Elatec reader failed: {ExceptionType}", e.GetType().Name);
+                }
+            });
+        }
+
+        /// <summary>Closes one SDK device and forgets it, unless the provider has opened another one meanwhile. Called with the port lock held.</summary>
+        /// <param name="device">The device that was current when the release was asked for.</param>
+        private void CloseReader(TWN4ReaderDevice device)
+        {
+            try
+            {
+                if (ReferenceEquals(readerDevice, device))
+                {
+                    readerDevice = null;
+                }
+
+                device.Dispose();
+            }
+            catch (Exception e)
+            {
+                Log.ForContext<ElatecNetProvider>().Warning("Letting go of the Elatec reader failed: {ExceptionType}", e.GetType().Name);
+            }
+        }
         /// <summary>
         /// Describes a failure to connect in a few words that carry no key, UID or port name.
         /// </summary>

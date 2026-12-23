@@ -41,8 +41,7 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                                 }
                                 else if (instance != null && !(instance is LibLogicalAccessProvider))
                                 {
-                                    instance = new LibLogicalAccessProvider(Reader, settings.DefaultReaderName, settings.SamReaderName);
-                                    return instance;
+                                    return Replace(ref instance, new LibLogicalAccessProvider(Reader, settings.DefaultReaderName, settings.SamReaderName));
                                 }
                                 else
                                 {
@@ -61,8 +60,7 @@ namespace RFiDGear.Infrastructure.ReaderProviders
                             }
                             else if (instance != null && !(instance is ElatecNetProvider))
                             {
-                                instance = new ElatecNetProvider();
-                                return instance;
+                                return Replace(ref instance, new ElatecNetProvider());
                             }
                             else
                             {
@@ -86,6 +84,37 @@ namespace RFiDGear.Infrastructure.ReaderProviders
         private static ReaderDevice instance;
 
         public abstract bool IsConnected { get; }
+
+        /// <summary>
+        /// Lets go of what this provider holds on the reader itself, so that another provider object can open the same reader: the COM
+        /// port of an Elatec TWN4 (two provider objects cannot both have it open). The provider stays usable: a later
+        /// <see cref="ConnectAsync"/> opens the reader again. The default does nothing (a PC/SC reader is shared).
+        /// <para>
+        /// Call it for a provider that is dropped for another one (<see cref="Replace"/>, the settings window). It is not
+        /// <see cref="Dispose()"/>: the application disposes the one shared provider after many operations and expects the reader to stay
+        /// open, so the Elatec provider's <see cref="Dispose()"/> does nothing on purpose.
+        /// </para>
+        /// </summary>
+        public virtual void ReleaseReader()
+        {
+        }
+
+        /// <summary>
+        /// Makes <paramref name="next"/> the provider of the application and lets go of the reader of the one it replaces. Without that the
+        /// COM port of an Elatec reader stays open in the old object for as long as the process lives, and the new one is refused it
+        /// ("port busy").
+        /// </summary>
+        /// <param name="current">The place where the provider of the application is kept.</param>
+        /// <param name="next">The new provider.</param>
+        /// <returns>The new provider.</returns>
+        internal static ReaderDevice Replace(ref ReaderDevice current, ReaderDevice next)
+        {
+            var previous = current;
+            current = next;
+            previous?.ReleaseReader();
+
+            return next;
+        }
 
         /// <summary>
         /// Whether this is a PC/SC reader. Such a reader answers a read with a transport error when there is no card on

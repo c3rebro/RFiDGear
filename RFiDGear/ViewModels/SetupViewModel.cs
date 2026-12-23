@@ -55,6 +55,7 @@ namespace RFiDGear.ViewModel
         private readonly SettingsReaderWriter settingsReaderWriter;
         private ObservableCollection<IDialogViewModel> _dialogs;
         private readonly Func<LibLogicalAccessProvider> pcscProviderFactory;
+        private readonly Func<ElatecNetProvider> elatecProviderFactory;
 
         public SetupViewModel()
             : this(null, new SettingsReaderWriter())
@@ -71,10 +72,12 @@ namespace RFiDGear.ViewModel
         /// <param name="settings">The settings.</param>
         /// <param name="dialogs">The dialogs.</param>
         /// <param name="pcscProviderFactory">Makes the provider that the dialog owns when it was given none; <see langword="null"/> for the real one.</param>
-        internal SetupViewModel(ReaderDevice _device, SettingsReaderWriter settings, ObservableCollection<IDialogViewModel> dialogs, Func<LibLogicalAccessProvider> pcscProviderFactory)
+        /// <param name="elatecProviderFactory">Makes the Elatec provider that the dialog owns; <see langword="null"/> for the real one.</param>
+        internal SetupViewModel(ReaderDevice _device, SettingsReaderWriter settings, ObservableCollection<IDialogViewModel> dialogs, Func<LibLogicalAccessProvider> pcscProviderFactory, Func<ElatecNetProvider> elatecProviderFactory = null)
         {
             settingsReaderWriter = settings ?? throw new ArgumentNullException(nameof(settings));
             this.pcscProviderFactory = pcscProviderFactory ?? (() => new LibLogicalAccessProvider());
+            this.elatecProviderFactory = elatecProviderFactory ?? (() => new ElatecNetProvider());
 
             IsRdpSession = RdpSessionDetector.IsRemoteDesktopSession && !RdpSessionDetector.CanEstablishPcscContext();
 
@@ -166,7 +169,7 @@ namespace RFiDGear.ViewModel
                         {
                             if (!(device is LibLogicalAccessProvider))
                             {
-                                device.Dispose();
+                                DisposeDevice();
                                 device = new LibLogicalAccessProvider(SelectedReader, SelectedReaderName, SelectedSamReaderName);
                                 _ownsDevice = true;
                             }
@@ -201,8 +204,8 @@ namespace RFiDGear.ViewModel
                         {
                             if (!(device is ElatecNetProvider))
                             {
-                                device.Dispose();
-                                device = new ElatecNetProvider();
+                                DisposeDevice();
+                                device = elatecProviderFactory();
                                 _ownsDevice = true;
                             }
 
@@ -214,7 +217,7 @@ namespace RFiDGear.ViewModel
                         }
                         else
                         {
-                            device = new ElatecNetProvider();
+                            device = elatecProviderFactory();
                             _ownsDevice = true;
                         }
 
@@ -357,7 +360,7 @@ namespace RFiDGear.ViewModel
                     switch (selectedReader)
                     {
                         case ReaderTypes.Elatec:
-                            device = new ElatecNetProvider();
+                            device = elatecProviderFactory();
                             _ownsDevice = true;
                             break;
                         case ReaderTypes.PCSC:
@@ -845,11 +848,27 @@ namespace RFiDGear.ViewModel
         {
             if (_ownsDevice)
             {
-                device?.Dispose();
+                DisposeDevice();
                 device = null;
                 _ownsDevice = false;
             }
             DialogClosing?.Invoke(this, new EventArgs());
+        }
+
+        /// <summary>
+        /// Gets rid of the provider of the dialog before it is replaced or when the dialog closes. One that the dialog made itself also lets
+        /// go of its reader: <c>Dispose</c> of the Elatec provider does nothing, so the COM port that the dialog opened would stay open in
+        /// an object nobody uses any more, and the provider that the application makes for it is refused the port ("port busy") for as long
+        /// as the process lives. The provider of the application (not owned) is left open: it is the one in use.
+        /// </summary>
+        private void DisposeDevice()
+        {
+            if (_ownsDevice)
+            {
+                device?.ReleaseReader();
+            }
+
+            device?.Dispose();
         }
 
         public void Show(IList<IDialogViewModel> collection)
