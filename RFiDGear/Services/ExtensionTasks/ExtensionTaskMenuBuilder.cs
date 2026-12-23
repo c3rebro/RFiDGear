@@ -43,7 +43,7 @@ namespace RFiDGear.Services.ExtensionTasks
     public static class ExtensionTaskMenuBuilder
     {
         /// <summary>What separates the group from the name in the display name of a kind: a colon and a space.</summary>
-        public const string GroupSeparator = ": ";
+        internal const string GroupSeparator = ": ";
 
         /// <summary>Makes the entries of the menu, in the order of the kinds: a group stands where its first kind stands.</summary>
         /// <param name="kinds">The kinds of task that are installed.</param>
