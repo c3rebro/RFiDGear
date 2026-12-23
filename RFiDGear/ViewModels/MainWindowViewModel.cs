@@ -296,6 +296,7 @@ namespace RFiDGear.ViewModel
 
             // The window binds its menu before this runs: the kinds are told to the menu now that they are known.
             OnPropertyChanged(nameof(ExtensionTaskKinds));
+            OnPropertyChanged(nameof(ExtensionTaskMenu));
             OnPropertyChanged(nameof(HasExtensionTaskKinds));
             taskExecutionService = taskServices.TaskExecutionService;
 
@@ -756,6 +757,12 @@ namespace RFiDGear.ViewModel
 
         /// <summary>Gets the kinds of task that extensions add, by name: what the menu "Extension tasks" offers.</summary>
         public IReadOnlyList<ExtensionTaskKindInfo> ExtensionTaskKinds => extensionTaskRegistry.Kinds;
+
+        /// <summary>
+        /// Gets the entries of the menu "Extension tasks": the kinds of task, with those whose name is <c>"Group: Name"</c> below a submenu
+        /// <c>Group</c> (see <see cref="ExtensionTaskMenuBuilder"/>).
+        /// </summary>
+        public IReadOnlyList<ExtensionTaskMenuNode> ExtensionTaskMenu => ExtensionTaskMenuBuilder.Build(ExtensionTaskKinds);
 
         /// <summary>Gets a value indicating whether any extension adds a kind of task (the menu entry is shown only then).</summary>
         public bool HasExtensionTaskKinds => ExtensionTaskKinds.Count > 0;

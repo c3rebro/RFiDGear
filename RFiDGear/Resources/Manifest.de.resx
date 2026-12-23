@@ -497,6 +497,9 @@ Ein zum Lesertyp passender RFID Chip muss sich in Leserreichweite befinden.</val
   <data name="menuItemAddNfcType4Tasks" xml:space="preserve">
     <value>NFC-Type-4-Tag-Aufgaben hinzuf&#252;gen (Desfire)</value>
   </data>
+  <data name="menuItemAddNfcType4TasksToolTip" xml:space="preserve">
+    <value>F&#252;gt am Ende des Projekts f&#252;nf gew&#246;hnliche Desfire-Aufgaben hinzu, die aus einer leeren Desfire-Karte ein NFC-Forum-Type-4-Tag machen: die Anwendung mit ihren ISO-Namen, den Capability Container, die NDEF-Datei, und den beschriebenen, schreibgesch&#252;tzten Container. Erst beim Ausf&#252;hren der Aufgaben wird etwas an eine Karte gesendet.</value>
+  </data>
   <data name="messageBoxNfcType4TasksAddedCaption" xml:space="preserve">
     <value>NFC-Type-4-Tag-Aufgaben</value>
   </data>
