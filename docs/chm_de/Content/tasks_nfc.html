@@ -49,8 +49,8 @@
 
 <table>
 <tr><th>Tag</th><th>Wie weit er erprobt ist</th></tr>
-<tr><td>NTAG213, NTAG215, NTAG216, MIFARE Ultralight, Ultralight C, Ultralight EV1</td><td>Die Erweiterung beherrscht sie und besteht ihre Tests gegen simulierte Tags. Bisher an einem echten Tag erprobt: NTAG215 (pr&uuml;fen, lesen, schreiben, vergleichen, exportieren).</td></tr>
-<tr><td>NFC-Forum-Type-4-Tag, zum Beispiel eine als solcher vorbereitete DESFire-Karte (siehe <a href="tasks_desfire.html">MIFARE DESFire</a>)</td><td>Die Erweiterung beherrscht ihn und besteht ihre Tests gegen simulierte Tags. Bisher an einer echten Karte erprobt: DESFire EV3 (pr&uuml;fen, lesen).</td></tr>
+<tr><td>NTAG213, NTAG215, NTAG216, MIFARE Ultralight, Ultralight C, Ultralight EV1</td><td>Die Erweiterung beherrscht sie und besteht ihre Tests gegen simulierte Tags. An einem echten Tag erprobt: der NTAG215, mit jeder Aufgabe, mit Nachrichten bis 491 Bytes (der gr&ouml;&szlig;ten, die passt) und mit einem Tag, das mitten im Schreiben weggezogen wurde (es liest sich dann als leer und l&auml;sst sich wieder beschreiben und l&ouml;schen). Die anderen Chips wurden an keinem Tag erprobt; ein Ultralight EV1, das nicht formatiert ist, wird mit &quot;nicht formatiert&quot; beantwortet, und nichts wird darauf geschrieben.</td></tr>
+<tr><td>NFC-Forum-Type-4-Tag, zum Beispiel eine als solcher vorbereitete DESFire-Karte (siehe <a href="tasks_desfire.html">MIFARE DESFire</a>)</td><td>Die Erweiterung beherrscht ihn und besteht ihre Tests gegen simulierte Tags. An einer echten Karte erprobt: eine DESFire EV3, als Type-4-Tag vorbereitet, mit jeder Aufgabe, mit Nachrichten bis 2046 Bytes (der gr&ouml;&szlig;ten, die passt) und mit einem Schreiben, das nach jedem Frame abgebrochen wurde (das Tag liest sich dann als leer oder enth&auml;lt die alte Nachricht und nimmt ein neues Schreiben an).</td></tr>
 <tr><td>Jeder andere Tag</td><td>Die Erweiterung beherrscht ihn nicht und r&auml;t nie einen Chip. Die Aufgabe endet, ohne den Tag ge&auml;ndert zu haben (siehe die Ergebnisse unten).</td></tr>
 </table>
 

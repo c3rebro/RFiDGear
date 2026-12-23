@@ -49,8 +49,8 @@
 
 <table>
 <tr><th>Tag</th><th>How far it has been tried</th></tr>
-<tr><td>NTAG213, NTAG215, NTAG216, MIFARE Ultralight, Ultralight C, Ultralight EV1</td><td>The extension handles them and passes its tests against simulated tags. Tried on a real tag so far: NTAG215 (check, read, write, verify, export).</td></tr>
-<tr><td>NFC Forum Type 4 tag, for example a DESFire card prepared as one (see <a href="tasks_desfire.html">MIFARE DESFire</a>)</td><td>The extension handles it and passes its tests against simulated tags. Tried on a real card so far: DESFire EV3 (check, read).</td></tr>
+<tr><td>NTAG213, NTAG215, NTAG216, MIFARE Ultralight, Ultralight C, Ultralight EV1</td><td>The extension handles them and passes its tests against simulated tags. Tried on a real tag: the NTAG215, with every task, with messages of up to 491 bytes (the largest that fits), and with a tag that was taken away in the middle of a write (it reads as empty and can be written and cleared again). The other chips were not tried on a tag; an Ultralight EV1 that is not formatted is answered with "not formatted" and nothing is written to it.</td></tr>
+<tr><td>NFC Forum Type 4 tag, for example a DESFire card prepared as one (see <a href="tasks_desfire.html">MIFARE DESFire</a>)</td><td>The extension handles it and passes its tests against simulated tags. Tried on a real card: a DESFire EV3 prepared as a Type 4 tag, with every task, with messages of up to 2046 bytes (the largest that fits), and with a write that was cut after every frame (the tag then reads as empty or holds the old message, and takes a new write).</td></tr>
 <tr><td>Any other tag</td><td>The extension does not handle it and never guesses at a chip. The task ends without having changed the tag (see the results below).</td></tr>
 </table>
 
