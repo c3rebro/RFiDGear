@@ -1330,11 +1330,14 @@ read to show a list, and the ones the vault hands out with it are erased),
 stores a key through `KeyStorage.Store` and removes one, asking before it
 replaces or removes a key, and storing nothing while the list cannot be read.
 
-File > "Move keys of a project..." (`KeyMigration`, `KeyMigrationFlow`) moves
-the typed keys of an existing project into the Credential Manager and writes a
-new project; the old one is only read. It runs on a `ProjectManager` of its own
-because creating a `DatabaseReaderWriter` deletes files in the root of its
-project manager. A task that has typed keys
+The button "Move keys of a project..." of the key manager (`KeyMigration`,
+`KeyMigrationFlow`) moves the typed keys of an existing project into the
+Credential Manager and writes a new project; the old one is only read. The
+button closes the manager (the steps of the move are windows of the main
+window), `MainWindowViewModel.OpenKeyManagerCommand` runs the flow and shows the
+manager again (`IStoredKeysLauncher.Show` says why it was closed). The move
+runs on a `ProjectManager` of its own because creating a `DatabaseReaderWriter`
+deletes files in the root of its project manager. A task that has typed keys
 implements `IKeyMigrationHost` as well (see `DEVELOPER_NOTES.md`).
 
 ### Help

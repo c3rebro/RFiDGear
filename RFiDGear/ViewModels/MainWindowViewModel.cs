@@ -2427,11 +2427,14 @@ namespace RFiDGear.ViewModel
             }
         }
 
+        /// <summary>Gets or sets what the button of the key manager runs; the tests replace it. The default moves the keys of a project.</summary>
+        internal Func<Task>? ProjectKeysMover { get; set; }
+
         /// <summary>
         /// Moves the card keys that are typed into the tasks of a project into the Windows Credential Manager and saves a new
         /// project that refers to them. The project that is open is not touched: the migration reads and writes files of its own.
+        /// It is started by a button of the key manager (<see cref="OpenKeyManagerCommand"/>).
         /// </summary>
-        public IAsyncRelayCommand MigrateProjectKeysCommand => new AsyncRelayCommand(OnMigrateProjectKeys);
         private async Task OnMigrateProjectKeys()
         {
             using (var projects = new DatabaseKeyMigrationProjects())
@@ -2479,8 +2482,16 @@ namespace RFiDGear.ViewModel
         /// Opens the key manager: the keys that are stored in the Windows Credential Manager, listed by name, with a way to store a key
         /// under a name and to remove one. It needs no project and no task, and it never shows a key.
         /// </summary>
-        public IRelayCommand OpenKeyManagerCommand => new RelayCommand(OnOpenKeyManager);
-        private void OnOpenKeyManager() => StoredKeysLauncher.Show(mw);
+        public IAsyncRelayCommand OpenKeyManagerCommand => new AsyncRelayCommand(OnOpenKeyManager);
+        private async Task OnOpenKeyManager()
+        {
+            // The button that moves the keys of a project closes the window first (the steps of the move are windows of the main window);
+            // the window comes back afterwards, with the keys that the move stored.
+            while (StoredKeysLauncher.Show(mw) == StoredKeysCloseReason.MoveProjectKeys)
+            {
+                await (ProjectKeysMover ?? OnMigrateProjectKeys)();
+            }
+        }
 
         /// <summary>Gets or sets how the SAM setup of the menu is shown; the tests replace it.</summary>
         internal ISamSetupLauncher SamSetupLauncher { get; set; } = new RFiDGear.View.WpfSamSetupLauncher();
