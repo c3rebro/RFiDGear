@@ -559,16 +559,151 @@ namespace RFiDGear.Tests
             });
         }
 
+        // The keys of a project are moved by a button of the key manager now (there was a menu entry with a long name). The button closes the
+        // window, because the steps of the move are windows of the main window; the key manager comes back after them, with the new keys.
+        [Fact]
+        public async Task The_key_manager_comes_back_after_the_move_of_the_keys_of_a_project_as_often_as_the_button_was_pressed()
+        {
+            await StaTestRunner.RunOnStaThreadAsync(async () =>
+            {
+                var folder = Directory.CreateTempSubdirectory("rfidgear-keymanager-");
+
+                try
+                {
+                    var (viewModel, _) = MainWindowViewModelTests.CreateUninitializedViewModel(folder.FullName);
+                    var launcher = new RecordingStoredKeysLauncher(StoredKeysCloseReason.MoveProjectKeys, StoredKeysCloseReason.MoveProjectKeys, StoredKeysCloseReason.Closed);
+                    var moves = 0;
+                    viewModel.StoredKeysLauncher = launcher;
+                    viewModel.ProjectKeysMover = () =>
+                    {
+                        moves++;
+
+                        return Task.CompletedTask;
+                    };
+
+                    await viewModel.OpenKeyManagerCommand.ExecuteAsync(null);
+
+                    Assert.Equal(3, launcher.Shown);
+                    Assert.Equal(2, moves);
+                }
+                finally
+                {
+                    folder.Delete(recursive: true);
+                }
+            });
+        }
+
+        [Fact]
+        public async Task The_key_manager_that_was_closed_moves_nothing()
+        {
+            await StaTestRunner.RunOnStaThreadAsync(async () =>
+            {
+                var folder = Directory.CreateTempSubdirectory("rfidgear-keymanager-");
+
+                try
+                {
+                    var (viewModel, _) = MainWindowViewModelTests.CreateUninitializedViewModel(folder.FullName);
+                    var launcher = new RecordingStoredKeysLauncher();
+                    var moves = 0;
+                    viewModel.StoredKeysLauncher = launcher;
+                    viewModel.ProjectKeysMover = () =>
+                    {
+                        moves++;
+
+                        return Task.CompletedTask;
+                    };
+
+                    await viewModel.OpenKeyManagerCommand.ExecuteAsync(null);
+
+                    Assert.Equal(1, launcher.Shown);
+                    Assert.Equal(0, moves);
+                }
+                finally
+                {
+                    folder.Delete(recursive: true);
+                }
+            });
+        }
+
+        [Fact]
+        public async Task The_window_has_a_button_with_a_description_that_moves_the_keys_of_a_project_and_closes_the_window_saying_why()
+        {
+            await OnWindow(new Setup(), (window, viewModel) =>
+            {
+                var button = Of<Button>(window, "MoveProjectKeysButton");
+                var description = Of<TextBlock>(window, "MoveDescription");
+                var closed = false;
+                window.Closed += (_, _) => closed = true;
+
+                Assert.True(button.IsVisible);
+                Assert.True(button.IsEnabled);
+                Assert.False(button.IsDefault);
+                Assert.False(string.IsNullOrWhiteSpace(description.Text));
+                Assert.False(string.IsNullOrWhiteSpace(Convert.ToString(button.Content)));
+                Assert.False(viewModel.MoveProjectKeysRequested);
+
+                button.Command.Execute(null);
+
+                Assert.True(closed);
+                Assert.True(viewModel.MoveProjectKeysRequested);
+
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public async Task The_launcher_tells_the_move_from_a_plain_close()
+        {
+            await OnWindow(new Setup(), (window, viewModel) =>
+            {
+                Assert.Equal(StoredKeysCloseReason.Closed, WpfStoredKeysLauncher.ReasonFor(viewModel));
+
+                Of<Button>(window, "MoveProjectKeysButton").Command.Execute(null);
+
+                Assert.Equal(StoredKeysCloseReason.MoveProjectKeys, WpfStoredKeysLauncher.ReasonFor(viewModel));
+
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public async Task The_close_button_does_not_ask_for_the_move()
+        {
+            await OnWindow(new Setup(), (window, viewModel) =>
+            {
+                Of<Button>(window, "CloseButton").Command.Execute(null);
+
+                Assert.False(viewModel.MoveProjectKeysRequested);
+
+                return Task.CompletedTask;
+            });
+        }
+
+        [Fact]
+        public void The_menu_of_the_window_has_no_entry_for_the_move_of_the_keys_any_more()
+        {
+            var xaml = File.ReadAllText(Path.Combine(DotNetTool.RepositoryRoot(), "RFiDGear", "Views", "MainWindow.xaml"));
+
+            Assert.DoesNotContain("MigrateProjectKeys", xaml, StringComparison.Ordinal);
+            Assert.Contains("OpenKeyManagerCommand", xaml, StringComparison.Ordinal);
+        }
+
         private sealed class RecordingStoredKeysLauncher : IStoredKeysLauncher
         {
+            private readonly Queue<StoredKeysCloseReason> _reasons;
+
+            public RecordingStoredKeysLauncher(params StoredKeysCloseReason[] reasons) => _reasons = new Queue<StoredKeysCloseReason>(reasons);
+
             public int Shown { get; private set; }
 
             public Window? LastOwner { get; private set; }
 
-            public void Show(Window? owner)
+            public StoredKeysCloseReason Show(Window? owner)
             {
                 Shown++;
                 LastOwner = owner;
+
+                return _reasons.Count > 0 ? _reasons.Dequeue() : StoredKeysCloseReason.Closed;
             }
         }
 
@@ -589,7 +724,7 @@ namespace RFiDGear.Tests
                 Assert.True(window.ActualWidth >= 460);
                 Assert.True(window.ActualHeight <= 780, "the window is " + window.ActualHeight + " px high");
 
-                foreach (var button in All<Button>(window, "RemoveButton").Take(5).Concat(new[] { Of<Button>(window, "CloseButton"), Of<Button>(window, "StoreButton") }))
+                foreach (var button in All<Button>(window, "RemoveButton").Take(5).Concat(new[] { Of<Button>(window, "CloseButton"), Of<Button>(window, "StoreButton"), Of<Button>(window, "MoveProjectKeysButton") }))
                 {
                     var right = button.TransformToAncestor(window).Transform(new Point(button.ActualWidth, 0)).X;
                     Assert.True(right <= window.ActualWidth + 0.5, button.Name + " is outside the window");

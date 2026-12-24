@@ -419,6 +419,9 @@ namespace RFiDGear.Tests.SecureKeys
                 nameof(StoredKeysViewModel.StoreButtonText), nameof(StoredKeysViewModel.StoreToolTip), nameof(StoredKeysViewModel.ResultText),
                 nameof(StoredKeysViewModel.ShowKeyText), nameof(StoredKeysViewModel.ShowKeyToolTip),
                 nameof(StoredKeysViewModel.CloseText), nameof(StoredKeysViewModel.SupplierStatusText),
+
+                // The section that moves the keys of a project: a heading, what the button does, and the text of the button (labels only).
+                nameof(StoredKeysViewModel.MoveProjectKeysHeader), nameof(StoredKeysViewModel.MoveProjectKeysDescription), nameof(StoredKeysViewModel.MoveProjectKeysText),
             };
 
             var found = new List<string>();

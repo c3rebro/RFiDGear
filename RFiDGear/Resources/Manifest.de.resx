@@ -2284,8 +2284,14 @@ https://github.com/c3rebro/rfidgear</value>
   <data name="labelKeySlotReferenceNoName" xml:space="preserve">
     <value>(noch kein Name)</value>
   </data>
-  <data name="menuItemMigrateProjectKeys" xml:space="preserve">
-    <value>Schlüssel eines Projekts in die Anmeldeinformationsverwaltung verschieben...</value>
+  <data name="labelStoredKeysMoveHeader" xml:space="preserve">
+    <value>Schl&#252;ssel in einer Projektdatei</value>
+  </data>
+  <data name="labelStoredKeysMoveDescription" xml:space="preserve">
+    <value>Ein Projekt kann Kartenschl&#252;ssel enthalten, die in seine Aufgaben getippt wurden. Das verschiebt sie in die Windows-Anmeldeinformationsverwaltung und speichert das Projekt als neue Datei, die sie nur noch beim Namen nennt. Die alte Projektdatei wird nur gelesen, nie ge&#228;ndert.</value>
+  </data>
+  <data name="buttonContentStoredKeysMove" xml:space="preserve">
+    <value>Schl&#252;ssel eines Projekts verschieben...</value>
   </data>
   <data name="menuItemInstallExtension" xml:space="preserve">
     <value>Erweiterungs-Update installieren...</value>

@@ -57,6 +57,40 @@
             </TextBlock.Style>
         </TextBlock>
 
+        <!-- The keys that are typed into the tasks of a project can be moved here (they were a menu entry with a long name before). The
+             button closes this window: the steps of the move are windows of the main window, and the key manager comes back after them. -->
+        <StackPanel
+            x:Name="MovePanel"
+            Margin="0,10,0,0"
+            DockPanel.Dock="Bottom">
+            <TextBlock
+                Margin="4,0,4,2"
+                FontWeight="SemiBold"
+                Text="{Binding MoveProjectKeysHeader}" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    x:Name="MoveDescription"
+                    Margin="4,2,10,2"
+                    VerticalAlignment="Center"
+                    Text="{Binding MoveProjectKeysDescription}"
+                    TextWrapping="Wrap" />
+                <Button
+                    x:Name="MoveProjectKeysButton"
+                    Grid.Column="1"
+                    Height="26"
+                    MinWidth="170"
+                    Margin="0,2,4,2"
+                    Padding="10,2"
+                    VerticalAlignment="Center"
+                    Command="{Binding MoveProjectKeysCommand}"
+                    Content="{Binding MoveProjectKeysText}" />
+            </Grid>
+        </StackPanel>
+
         <TextBlock
             x:Name="IntroText"
             Margin="4,0,4,8"
