@@ -231,7 +231,9 @@ typed. A refused PICC key is retried without authentication as for an
 application without names.
 
 **The NFC Type 4 preset** (Edit > Add / Edit Task(s) > Mifare > "Add NFC Type 4
-Tag Tasks (Desfire)", `MainWindowViewModel.AddType4TagTasksCommand` /
+Tag Tasks (Desfire)", the last entry of that submenu, below a separator and
+with a tooltip, because it opens no dialog but adds five tasks at once;
+`MainWindowViewModel.AddType4TagTasksCommand` /
 `TryAddType4TagTasks`, built by `Type4TagPreset`) adds five **ordinary** DESFire
 tasks after the tasks of the project, under the same edit gate as any change of
 the list (refused while a run, load or other edit is in progress): create
@@ -1152,8 +1154,10 @@ task is named `ext:<KindId>` (`TaskOutcomeMapper`). The registry is created once
 in `TaskServiceInitializer` and given to the service.
 
 The user adds such a task from Edit > Create task > "Extension tasks" (one
-entry for each kind, `MainWindowViewModel.ExtensionTaskKinds` /
-`CreateExtensionTaskCommand`; the menu is hidden when no extension adds one)
+entry for each kind, `MainWindowViewModel.ExtensionTaskMenu` /
+`CreateExtensionTaskCommand`; the menu is hidden when no extension adds one;
+a display name `Group: Name` is listed as `Name` below a submenu `Group` by
+`ExtensionTaskMenuBuilder`, nothing else shows it split)
 and changes one with Add / Edit (`OnNewGetAddEditCommand` has a case for
 `ExtensionTaskViewModel`). `ExtensionTaskDialogViewModel` (window
 `ExtensionTaskView`, template in `App.xaml`) edits a **copy** (`Draft`, whose
