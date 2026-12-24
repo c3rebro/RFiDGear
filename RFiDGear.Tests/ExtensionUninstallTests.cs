@@ -276,6 +276,137 @@ namespace RFiDGear.Tests
             Assert.Equal(new[] { Id }, Installer().ListInstalled().Select(item => item.Id));
         }
 
+        // ── links ──
+
+        // A junction needs no privilege (a symbolic link does); mklink makes it.
+        private static void MakeJunction(string link, string target)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+            var info = new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c mklink /J \"" + link + "\" \"" + target + "\"") { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+            using var process = System.Diagnostics.Process.Start(info)!;
+            process.StandardOutput.ReadToEnd();
+            process.StandardError.ReadToEnd();
+            process.WaitForExit();
+            Assert.True(process.ExitCode == 0 && Directory.Exists(link), "the test could not make a junction");
+        }
+
+        // What lies outside the root of the installed extensions, with a file that must never be touched.
+        private string Outside()
+        {
+            var outside = Path.Combine(_root, "outside");
+            Directory.CreateDirectory(outside);
+            File.WriteAllText(Path.Combine(outside, Id + ".dll"), "not ours");
+            File.WriteAllText(Path.Combine(outside, "precious.txt"), "not ours");
+
+            return outside;
+        }
+
+        private static void AssertUntouched(string outside)
+        {
+            Assert.Equal("not ours", File.ReadAllText(Path.Combine(outside, Id + ".dll")));
+            Assert.Equal("not ours", File.ReadAllText(Path.Combine(outside, "precious.txt")));
+        }
+
+        [Fact]
+        public void AVersionFolderThatIsALink_IsNeverMarked_AndNothingBehindItIsWritten()
+        {
+            var outside = Outside();
+            var link = Path.Combine(UserRoot, Id, Ver(1, 1));
+            MakeJunction(link, outside);
+
+            try
+            {
+                Assert.Equal(ExtensionRemoval.CannotWrite, Installer().Uninstall(Id));
+
+                Assert.False(File.Exists(Path.Combine(outside, ExtensionPackageLayout.RemovedMarkerFileName)));
+                AssertUntouched(outside);
+            }
+            finally
+            {
+                Directory.Delete(link);
+            }
+        }
+
+        [Fact]
+        public void AnExtensionFolderThatIsALink_IsNeverMarked_AndNothingBehindItIsWritten()
+        {
+            var outside = Outside();
+            Directory.CreateDirectory(Path.Combine(outside, Ver(1, 1)));
+            File.WriteAllText(Path.Combine(outside, Ver(1, 1), Id + ".dll"), "not ours");
+            var link = Path.Combine(UserRoot, Id);
+            MakeJunction(link, outside);
+
+            try
+            {
+                Assert.Equal(ExtensionRemoval.CannotWrite, Installer().Uninstall(Id));
+
+                Assert.False(File.Exists(Path.Combine(outside, Ver(1, 1), ExtensionPackageLayout.RemovedMarkerFileName)));
+                AssertUntouched(outside);
+            }
+            finally
+            {
+                Directory.Delete(link);
+            }
+        }
+
+        [Fact]
+        public void AtTheNextStart_AMarkedVersionFolderThatIsALink_IsLeftAlone_AndNothingBehindItIsDeleted()
+        {
+            var outside = Outside();
+            File.WriteAllText(Path.Combine(outside, ExtensionPackageLayout.RemovedMarkerFileName), string.Empty);   // it looks marked through the link
+            var link = Path.Combine(UserRoot, Id, Ver(1, 1));
+            MakeJunction(link, outside);
+
+            try
+            {
+                ExtensionPackageInstaller.Tidy(UserRoot);
+
+                Assert.True(Directory.Exists(link));
+                AssertUntouched(outside);
+                Assert.True(File.Exists(Path.Combine(outside, ExtensionPackageLayout.RemovedMarkerFileName)));
+            }
+            finally
+            {
+                Directory.Delete(link);
+            }
+        }
+
+        [Fact]
+        public void AtTheNextStart_AMarkedExtensionFolderThatIsALink_IsLeftAlone()
+        {
+            var outside = Outside();
+            Directory.CreateDirectory(Path.Combine(outside, Ver(1, 1)));
+            File.WriteAllText(Path.Combine(outside, Ver(1, 1), Id + ".dll"), "not ours");
+            File.WriteAllText(Path.Combine(outside, Ver(1, 1), ExtensionPackageLayout.RemovedMarkerFileName), string.Empty);
+            var link = Path.Combine(UserRoot, Id);
+            MakeJunction(link, outside);
+
+            try
+            {
+                ExtensionPackageInstaller.Tidy(UserRoot);
+
+                Assert.Equal("not ours", File.ReadAllText(Path.Combine(outside, Ver(1, 1), Id + ".dll")));
+                AssertUntouched(outside);
+            }
+            finally
+            {
+                Directory.Delete(link);
+            }
+        }
+
+        [Fact]
+        public void AtTheNextStart_ALinkInsideAMarkedFolder_IsTakenAwayItself_AndWhatItPointsToStays()
+        {
+            var outside = Outside();
+            var folder = MakeInstalled(Ver(1, 1));
+            Installer().Uninstall(Id);
+            MakeJunction(Path.Combine(folder, "linked"), outside);
+
+            ExtensionPackageInstaller.Tidy(UserRoot);
+
+            Assert.False(Directory.Exists(Path.Combine(UserRoot, Id)));
+            AssertUntouched(outside);
+        }
         // ── which copy is used ──
 
         [Fact]

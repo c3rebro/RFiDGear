@@ -291,6 +291,12 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
                 return ExtensionRemoval.NotInstalled;
             }
 
+            // A link (a junction or a symbolic link) leads out of the user's root: nothing is written behind it.
+            if (IsReparsePoint(extensionFolder))
+            {
+                return ExtensionRemoval.CannotWrite;
+            }
+
             var marked = 0;
             var failed = 0;
 
@@ -298,6 +304,13 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
             {
                 foreach (var versionFolder in Directory.EnumerateDirectories(extensionFolder).ToList())
                 {
+                    if (IsReparsePoint(versionFolder))
+                    {
+                        failed++;
+
+                        continue;
+                    }
+
                     try
                     {
                         File.WriteAllBytes(Path.Combine(versionFolder, ExtensionPackageLayout.RemovedMarkerFileName), Array.Empty<byte>());
@@ -395,9 +408,14 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
             // The versions that an uninstall marked go first, and the folder of the extension with them when nothing else is in it. The
             // marker is the last thing that is deleted: a folder whose files are open (another RFiDGear is running) keeps it and is tried
             // again at the next start, and is never taken for an extension that works.
-            foreach (var marked in Directory.EnumerateDirectories(extensionFolder).Where(folder => File.Exists(Path.Combine(folder, ExtensionPackageLayout.RemovedMarkerFileName))).ToList())
+            // A link (a junction or a symbolic link) is never followed: what it points to is not ours to delete, so a marked folder
+            // that is a link, or that is in a folder that is one, is left as it is (it is not used either, because it is marked).
+            if (!IsReparsePoint(extensionFolder))
             {
-                DeleteMarkedFolder(marked);
+                foreach (var marked in Directory.EnumerateDirectories(extensionFolder).Where(folder => !IsReparsePoint(folder) && File.Exists(Path.Combine(folder, ExtensionPackageLayout.RemovedMarkerFileName))).ToList())
+                {
+                    DeleteMarkedFolder(marked);
+                }
             }
 
             if (!Directory.EnumerateFileSystemEntries(extensionFolder).Any())
@@ -459,7 +477,8 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
                     {
                         if (Directory.Exists(entry))
                         {
-                            Directory.Delete(entry, recursive: true);
+                            // A link inside the folder is taken away itself; what it points to stays.
+                            Directory.Delete(entry, recursive: !IsReparsePoint(entry));
                         }
                         else
                         {
@@ -491,6 +510,19 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
             catch (Exception ex) when (IsFileProblem(ex))
             {
                 // The marker stays with what is left; the next start tries again.
+            }
+        }
+
+        // Says whether a folder is a link (a junction or a symbolic link). What cannot be looked at counts as one: it is not touched.
+        private static bool IsReparsePoint(string path)
+        {
+            try
+            {
+                return (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+            }
+            catch (Exception ex) when (IsFileProblem(ex))
+            {
+                return true;
             }
         }
 
