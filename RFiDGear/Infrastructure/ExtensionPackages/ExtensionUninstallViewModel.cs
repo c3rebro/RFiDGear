@@ -204,6 +204,13 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
                     Refresh();
                     break;
 
+                case ExtensionRemoval.Partly:
+                    // The versions that were marked go at the next start and the rest is used then: the list shows what is left.
+                    RestartNeeded = true;
+                    Refresh();
+                    _dialogs.Inform(string.Format(CultureInfo.CurrentCulture, _text("messageUninstallExtensionPartly"), name), true);
+                    break;
+
                 default:
                     _dialogs.Inform(string.Format(CultureInfo.CurrentCulture, _text("messageUninstallExtensionFailed"), name), true);
                     break;

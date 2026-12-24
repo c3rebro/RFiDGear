@@ -6,6 +6,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Resources;
+using System.Security.AccessControl;
+using System.Security.Principal;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
@@ -82,9 +84,9 @@ namespace RFiDGear.Tests
         [Fact]
         public void TheList_HasTheExtensionsOfTheUser_WithTheirNewestVersion_InTheOrderOfTheirIds()
         {
-            MakeInstalled(Ver(1, 2), Id);
-            MakeInstalled(Ver(1, 10), Id);
-            MakeInstalled(Ver(1, 9), Id);
+            MakeInstalled(Ver(1, 2));
+            MakeInstalled(Ver(1, 10));
+            MakeInstalled(Ver(1, 9));
             MakeInstalled(Ver(3, 0), Other);
 
             var list = Installer().ListInstalled();
@@ -98,9 +100,9 @@ namespace RFiDGear.Tests
         [Fact]
         public void TheList_SaysThatACopyForAllUsersIsInstalledAsWell()
         {
-            MakeInstalled(Ver(1, 2), Id);
+            MakeInstalled(Ver(1, 2));
             MakeInstalled(Ver(1, 2), Other);
-            MakeMachineCopy(Id);
+            MakeMachineCopy();
 
             var list = Installer().ListInstalled();
 
@@ -119,6 +121,44 @@ namespace RFiDGear.Tests
 
             Assert.Empty(Installer().ListInstalled());
             Assert.Empty(new ExtensionPackageInstaller(Path.Combine(_root, "no-such-folder"), MachineFolder, new Version(2, 2, 0, 0)).ListInstalled());
+        }
+
+        // Denies the listing of a folder to everybody for the time of a test; the rule is taken away again, whatever happens.
+        private sealed class DeniedListing : IDisposable
+        {
+            private readonly DirectoryInfo _folder;
+            private readonly FileSystemAccessRule _rule = new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.WorldSid, null), FileSystemRights.ListDirectory, AccessControlType.Deny);
+
+            public DeniedListing(string folder)
+            {
+                _folder = new DirectoryInfo(folder);
+                var security = _folder.GetAccessControl();
+                security.AddAccessRule(_rule);
+                _folder.SetAccessControl(security);
+            }
+
+            public void Dispose()
+            {
+                var security = _folder.GetAccessControl();
+                security.RemoveAccessRule(_rule);
+                _folder.SetAccessControl(security);
+            }
+        }
+
+        [Fact]
+        public void AnExtensionWhoseFolderCannotBeRead_IsNotListed_ButTheOnesAfterItAre()
+        {
+            MakeInstalled(Ver(1, 0), "RFiDGear.Extensions.Aaa");
+            MakeInstalled(Ver(2, 0), Other);
+
+            using (new DeniedListing(Path.Combine(UserRoot, "RFiDGear.Extensions.Aaa")))
+            {
+                var list = Installer().ListInstalled();
+
+                Assert.Equal(new[] { Other }, list.Select(item => item.Id));
+            }
+
+            Assert.Equal(new[] { "RFiDGear.Extensions.Aaa", Other }, Installer().ListInstalled().Select(item => item.Id));
         }
 
         [Fact]
@@ -221,8 +261,19 @@ namespace RFiDGear.Tests
 
             var result = Installer().Uninstall(Id);
 
-            Assert.Equal(ExtensionRemoval.CannotWrite, result);
+            Assert.Equal(ExtensionRemoval.Partly, result);
             Assert.True(IsMarked(good));
+            Assert.False(IsMarked(bad));
+        }
+
+        [Fact]
+        public void AnUninstall_ThatCannotMarkAnyVersionFolder_ChangesNothing()
+        {
+            var only = MakeInstalled(Ver(1, 2));
+            Directory.CreateDirectory(Path.Combine(only, ExtensionPackageLayout.RemovedMarkerFileName));
+
+            Assert.Equal(ExtensionRemoval.CannotWrite, Installer().Uninstall(Id));
+            Assert.Equal(new[] { Id }, Installer().ListInstalled().Select(item => item.Id));
         }
 
         // ── which copy is used ──
@@ -422,9 +473,9 @@ namespace RFiDGear.Tests
         [Fact]
         public void TheRows_ShowTheIdAndTheVersion_AndWhatBecomesOfACopyForAllUsers()
         {
-            MakeInstalled(Ver(1, 2), Id);
+            MakeInstalled(Ver(1, 2));
             MakeInstalled(Ver(3, 0), Other);
-            MakeMachineCopy(Id);
+            MakeMachineCopy();
 
             var viewModel = ViewModel(new Dialogs());
 
@@ -460,7 +511,7 @@ namespace RFiDGear.Tests
 
             var question = Assert.Single(dialogs.Questions);
             Assert.Contains(Id, question, StringComparison.Ordinal);
-            Assert.Contains("1.2.0.0", question, StringComparison.Ordinal);
+            Assert.Contains(Ver(1, 2), question, StringComparison.Ordinal);
             Assert.False(IsMarked(folder));
             Assert.Empty(dialogs.Messages);
             Assert.False(viewModel.RestartNeeded);
@@ -528,6 +579,30 @@ namespace RFiDGear.Tests
             Assert.False(viewModel.Rows[0].IsPending);
             Assert.True(viewModel.Rows[0].UninstallCommand.CanExecute(null));
             Assert.False(viewModel.RestartNeeded);
+        }
+
+        [Fact]
+        public void WhenOnlyOneVersionCouldBeMarked_ThePersonIsToldThatTheRestStays_AndTheListShowsWhatIsLeft()
+        {
+            var newest = MakeInstalled(Ver(1, 2));
+            var older = MakeInstalled(Ver(1, 1));
+            Directory.CreateDirectory(Path.Combine(older, ExtensionPackageLayout.RemovedMarkerFileName));   // this one cannot be marked
+            var dialogs = new Dialogs();
+            var viewModel = ViewModel(dialogs);
+            Assert.Equal(new Version(1, 2, 0, 0), viewModel.Rows[0].Extension.Version);
+
+            viewModel.Rows[0].UninstallCommand.Execute(null);
+
+            // The newest version is marked and goes at the next start, so the extension that is left is the older one.
+            Assert.True(IsMarked(newest));
+            var message = Assert.Single(dialogs.Messages);
+            Assert.True(message.IsError);
+            Assert.Contains("messageUninstallExtensionPartly", message.Text, StringComparison.Ordinal);
+            Assert.True(viewModel.RestartNeeded);
+            var row = Assert.Single(viewModel.Rows);
+            Assert.Equal(new Version(1, 1, 0, 0), row.Extension.Version);
+            Assert.False(row.IsPending);
+            Assert.True(row.UninstallCommand.CanExecute(null));
         }
 
         [Fact]
@@ -647,9 +722,9 @@ namespace RFiDGear.Tests
         [Fact]
         public async Task TheWindow_ListsEveryExtension_WithAButtonThatNamesIt_AndFitsItsWidth()
         {
-            MakeInstalled(Ver(1, 2), Id);
+            MakeInstalled(Ver(1, 2));
             MakeInstalled(Ver(3, 0), Other);
-            MakeMachineCopy(Id);
+            MakeMachineCopy();
 
             await StaTestRunner.RunOnStaThreadAsync(async () =>
             {
@@ -695,7 +770,7 @@ namespace RFiDGear.Tests
         [Fact]
         public async Task TheButtonOfAnExtensionThatWasUninstalled_GivesWayToTheTextThatItGoesAtTheNextStart()
         {
-            MakeInstalled(Ver(1, 2), Id);
+            MakeInstalled(Ver(1, 2));
             MakeInstalled(Ver(3, 0), Other);
 
             await StaTestRunner.RunOnStaThreadAsync(async () =>
@@ -771,13 +846,16 @@ namespace RFiDGear.Tests
 
             public RecordingLauncher(bool restartNeeded) => _restartNeeded = restartNeeded;
 
-            public int Shown { get; private set; }
+            public int TimesShown { get; private set; }
+
+            public Window? Owner { get; private set; }
 
             public ExtensionPackageInstaller? Installer { get; private set; }
 
             public bool Show(Window? owner, ExtensionPackageInstaller installer)
             {
-                Shown++;
+                TimesShown++;
+                Owner = owner;
                 Installer = installer;
 
                 return _restartNeeded;
@@ -804,7 +882,7 @@ namespace RFiDGear.Tests
 
                     viewModel.UninstallExtensionCommand.Execute(null);
 
-                    Assert.Equal(1, launcher.Shown);
+                    Assert.Equal(1, launcher.TimesShown);
                     Assert.NotNull(launcher.Installer);
                     Assert.Equal(dialogs, viewModel.Dialogs.OfType<CustomDialogViewModel>().Count());
 
@@ -818,6 +896,71 @@ namespace RFiDGear.Tests
                     Directory.Delete(folder, recursive: true);
                 }
             }
+        }
+
+        // The main window with the bridge on, whose process cannot end and whose question about a run in flight is answered by the test.
+        private async Task WithNotice(bool runInFlight, bool answer, Action<int, int> check)
+        {
+            await StaTestRunner.RunOnStaThreadAsync(async () =>
+            {
+                var viewModel = await ExternalControl.ExternalControlWiringTests.InitializeAsync("RFiDGear.Bridge.test-" + Guid.NewGuid().ToString("N"), setting: true);
+
+                try
+                {
+                    var exits = 0;
+                    var asked = 0;
+                    viewModel.ExternalControl!.RunInFlight = () => runInFlight;
+                    viewModel.ExitProcess = () => exits++;
+                    viewModel.ConfirmCloseDuringBridgeRun = () =>
+                    {
+                        asked++;
+
+                        return answer;
+                    };
+                    viewModel.ExtensionUninstallLauncher = new RecordingLauncher(true);
+                    viewModel.ExtensionInstallerSource = Installer;
+
+                    viewModel.UninstallExtensionCommand.Execute(null);
+                    var notice = Assert.Single(viewModel.Dialogs.OfType<CustomDialogViewModel>());
+                    notice.OnOk(notice);
+
+                    check(exits, asked);
+                }
+                finally
+                {
+                    viewModel.ExternalControl?.Dispose();
+                }
+            });
+        }
+
+        [Fact]
+        public async Task TheRestartNotice_ClosesWithoutAsking_WhenNoRunOfTheBridgeIsInFlight()
+        {
+            await WithNotice(runInFlight: false, answer: false, (exits, asked) =>
+            {
+                Assert.Equal(1, exits);
+                Assert.Equal(0, asked);
+            });
+        }
+
+        [Fact]
+        public async Task TheRestartNotice_AsksBeforeItCutsARunOfTheBridgeOff_AndStaysOpenWhenThePersonSaysNo()
+        {
+            await WithNotice(runInFlight: true, answer: false, (exits, asked) =>
+            {
+                Assert.Equal(0, exits);
+                Assert.Equal(1, asked);
+            });
+        }
+
+        [Fact]
+        public async Task TheRestartNotice_ClosesDuringARunOfTheBridge_WhenThePersonSaysYes()
+        {
+            await WithNotice(runInFlight: true, answer: true, (exits, asked) =>
+            {
+                Assert.Equal(1, exits);
+                Assert.Equal(1, asked);
+            });
         }
 
         [Fact]
@@ -846,7 +989,7 @@ namespace RFiDGear.Tests
 
                 viewModel.UninstallExtensionCommand.Execute(null);
 
-                Assert.Equal(0, launcher.Shown);
+                Assert.Equal(0, launcher.TimesShown);
                 Assert.Empty(viewModel.Dialogs);
 
                 return Task.CompletedTask;

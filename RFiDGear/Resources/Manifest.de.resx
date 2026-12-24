@@ -2326,7 +2326,10 @@ Sie arbeitet weiter, bis RFiDGear neu gestartet wird, und wird dann entfernt. Di
     <value>{0} wird entfernt, wenn RFiDGear neu gestartet wird.</value>
   </data>
   <data name="messageUninstallExtensionFailed" xml:space="preserve">
-    <value>{0} konnte nicht deinstalliert werden: Der Ordner ist nicht beschreibbar. Schlie&#223;en Sie die Programme, die sie verwenden, und versuchen Sie es erneut.</value>
+    <value>{0} konnte nicht deinstalliert werden: Der Ordner ist nicht beschreibbar. Pr&#252;fen Sie Ihre Rechte am Ordner %LocalAppData%\RFiDGear\InstalledExtensions und versuchen Sie es erneut.</value>
+  </data>
+  <data name="messageUninstallExtensionPartly" xml:space="preserve">
+    <value>{0} konnte nicht vollst&#228;ndig entfernt werden: Der Ordner einer Version ist nicht beschreibbar. Die Versionen, die markiert werden konnten, werden entfernt, wenn RFiDGear neu gestartet wird; danach wird die Erweiterung aus den Versionen verwendet, die &#252;brig bleiben. Pr&#252;fen Sie Ihre Rechte am Ordner %LocalAppData%\RFiDGear\InstalledExtensions und versuchen Sie es erneut.</value>
   </data>
   <data name="messageUninstallExtensionGone" xml:space="preserve">
     <value>{0} ist f&#252;r Ihren Windows-Benutzer nicht mehr installiert.</value>

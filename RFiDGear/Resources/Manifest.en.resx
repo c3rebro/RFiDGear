@@ -2304,7 +2304,10 @@ It keeps working until RFiDGear is restarted, and is removed then. The settings 
     <value>{0} is removed when RFiDGear is restarted.</value>
   </data>
   <data name="messageUninstallExtensionFailed" xml:space="preserve">
-    <value>{0} could not be uninstalled: its folder cannot be written. Close the programs that use it and try again.</value>
+    <value>{0} could not be uninstalled: its folder cannot be written. Check your rights on the folder %LocalAppData%\RFiDGear\InstalledExtensions and try again.</value>
+  </data>
+  <data name="messageUninstallExtensionPartly" xml:space="preserve">
+    <value>{0} could not be removed completely: a folder of one version cannot be written. The versions that could be marked are removed when RFiDGear is restarted, and the extension is used from the versions that are left. Check your rights on the folder %LocalAppData%\RFiDGear\InstalledExtensions and try again.</value>
   </data>
   <data name="messageUninstallExtensionGone" xml:space="preserve">
     <value>{0} is not installed for your Windows user any more.</value>

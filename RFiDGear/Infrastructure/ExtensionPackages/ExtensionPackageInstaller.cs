@@ -45,8 +45,11 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
         /// <summary>The user has no such extension installed (nothing was changed).</summary>
         NotInstalled = 1,
 
-        /// <summary>A version folder could not be marked: the extension stays.</summary>
+        /// <summary>No version folder could be marked (the folder cannot be written): nothing was changed and the extension stays.</summary>
         CannotWrite = 2,
+
+        /// <summary>Some version folders are marked and some could not be: the marked versions go at the next start, the others stay and are used then.</summary>
+        Partly = 3,
     }
 
     /// <summary>What preparing a package came to: the staged extension, or the one reason it cannot be installed.</summary>
@@ -234,18 +237,25 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
                         continue;
                     }
 
-                    var versions = Directory.EnumerateDirectories(extensionFolder)
-                        .Where(folder => File.Exists(Path.Combine(folder, id + ".dll")) && !File.Exists(Path.Combine(folder, ExtensionPackageLayout.RemovedMarkerFileName)))
-                        .Select(folder => Version.TryParse(Path.GetFileName(folder), out var version) ? version : null)
-                        .ToList();
-
-                    if (versions.Count == 0)
+                    try
                     {
-                        continue;
-                    }
+                        var versions = Directory.EnumerateDirectories(extensionFolder)
+                            .Where(folder => File.Exists(Path.Combine(folder, id + ".dll")) && !File.Exists(Path.Combine(folder, ExtensionPackageLayout.RemovedMarkerFileName)))
+                            .Select(folder => Version.TryParse(Path.GetFileName(folder), out var version) ? version : null)
+                            .ToList();
 
-                    var machineCopy = !string.IsNullOrWhiteSpace(_machineFolder) && File.Exists(Path.Combine(_machineFolder, id + ".dll"));
-                    list.Add(new InstalledExtension(id, versions.Where(version => version != null).OrderByDescending(version => version).FirstOrDefault(), machineCopy));
+                        if (versions.Count == 0)
+                        {
+                            continue;
+                        }
+
+                        var machineCopy = !string.IsNullOrWhiteSpace(_machineFolder) && File.Exists(Path.Combine(_machineFolder, id + ".dll"));
+                        list.Add(new InstalledExtension(id, versions.Where(version => version != null).OrderByDescending(version => version).FirstOrDefault(), machineCopy));
+                    }
+                    catch (Exception ex) when (IsFileProblem(ex))
+                    {
+                        // An extension whose folder cannot be read is not offered; the ones after it are.
+                    }
                 }
             }
             catch (Exception ex) when (IsFileProblem(ex))
@@ -281,36 +291,41 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
                 return ExtensionRemoval.NotInstalled;
             }
 
-            var allMarked = true;
-            var found = false;
+            var marked = 0;
+            var failed = 0;
 
             try
             {
                 foreach (var versionFolder in Directory.EnumerateDirectories(extensionFolder).ToList())
                 {
-                    found = true;
-
                     try
                     {
                         File.WriteAllBytes(Path.Combine(versionFolder, ExtensionPackageLayout.RemovedMarkerFileName), Array.Empty<byte>());
+                        marked++;
                     }
                     catch (Exception ex) when (IsFileProblem(ex))
                     {
-                        allMarked = false;
+                        failed++;
                     }
                 }
             }
             catch (Exception ex) when (IsFileProblem(ex))
             {
-                return ExtensionRemoval.CannotWrite;
+                // The folders could not be listed; what was marked until then is marked.
+                failed++;
             }
 
-            if (!found)
+            if (marked == 0 && failed == 0)
             {
                 return ExtensionRemoval.NotInstalled;
             }
 
-            return allMarked ? ExtensionRemoval.Marked : ExtensionRemoval.CannotWrite;
+            if (failed == 0)
+            {
+                return ExtensionRemoval.Marked;
+            }
+
+            return marked == 0 ? ExtensionRemoval.CannotWrite : ExtensionRemoval.Partly;
         }
 
         /// <summary>Gets the version of an extension that is used now: the higher of the machine-wide and the user's copy.</summary>

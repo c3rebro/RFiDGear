@@ -2220,11 +2220,12 @@ namespace RFiDGear.ViewModel
                     sender.Close();
                 },
 
+                // The same way out as the Exit menu entry: it asks first when a run of the bridge is in flight. When the user says no
+                // the process goes on and the notice is closed.
                 OnOk = (sender) =>
                 {
-                    {
-                        Environment.Exit(0);
-                    }
+                    CloseApplicationNow();
+                    sender.Close();
                 }
             });
 
@@ -2898,15 +2899,29 @@ namespace RFiDGear.ViewModel
         /// 
         /// </summary>
         public ICommand CloseApplication => new RelayCommand(OnCloseRequest);
-        private void OnCloseRequest()
+        private void OnCloseRequest() => CloseApplicationNow();
+
+        /// <summary>Gets or sets what ends the process once the application may close; the tests replace it.</summary>
+        internal Action ExitProcess { get; set; } = () => Environment.Exit(0);
+
+        /// <summary>Gets or sets what asks whether to close while another program runs the tasks; the tests replace it. The default asks with a message box.</summary>
+        internal Func<bool> ConfirmCloseDuringBridgeRun { get; set; }
+
+        /// <summary>
+        /// Closes the application the way the Exit menu entry does: when a run that another program started is in flight the user
+        /// is asked first and only a yes goes on; the bridge is told that the application shuts down; then the process ends. Every
+        /// way of ending the process on purpose (Exit, and the notice that a restart is needed) goes through here, so that none of
+        /// them cuts a run off on the card without the question.
+        /// </summary>
+        internal void CloseApplicationNow()
         {
-            if (!ShouldClose(AskToCloseDuringBridgeRun))
+            if (!ShouldClose(ConfirmCloseDuringBridgeRun ?? AskToCloseDuringBridgeRun))
             {
                 return;
             }
 
             externalControl?.Shutdown(RFiDGear.Bridge.ShutdownReasons.UserClose);
-            Environment.Exit(0);
+            ExitProcess();
         }
 
         #endregion Menu Commands
