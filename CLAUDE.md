@@ -1059,7 +1059,10 @@ skips marked folders at once, and `Tidy` (before MEF loads anything) deletes
 the marked folders, the mark last, so a file that is still open keeps the mark
 and is tried again at the next start; a marked folder never counts as a version
 to keep. The id must be the plain name of a folder that starts with
-`RFiDGear.Extensions` (no path, nothing outside the user's root). The machine-
+`RFiDGear.Extensions` (no path, nothing outside the user's root), and a link
+(junction, symbolic link) is never followed: not marked, and a marked folder
+that is one is left alone. Some folders marked and some not is `Partly`: the
+window says so and shows what is left. The machine-
 wide folder is not ours to write in and is not listed; a copy there is used
 again after the restart (the row says so). An extension's own settings outside
 its version folder stay. The window asks first, never repeats, and the main

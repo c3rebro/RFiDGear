@@ -477,8 +477,8 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
                     {
                         if (Directory.Exists(entry))
                         {
-                            // A link inside the folder is taken away itself; what it points to stays.
-                            Directory.Delete(entry, recursive: !IsReparsePoint(entry));
+                            // A link inside the folder is taken away itself and not followed (the framework does that); a test pins it.
+                            Directory.Delete(entry, recursive: true);
                         }
                         else
                         {
