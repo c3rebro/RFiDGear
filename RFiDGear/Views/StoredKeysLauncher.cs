@@ -13,7 +13,7 @@ namespace RFiDGear.View
     internal sealed class WpfStoredKeysLauncher : IStoredKeysLauncher
     {
         /// <inheritdoc />
-        public void Show(Window? owner)
+        public StoredKeysCloseReason Show(Window? owner)
         {
             var dispatcher = Dispatcher.CurrentDispatcher;
 
@@ -24,7 +24,15 @@ namespace RFiDGear.View
                 post: action => dispatcher.BeginInvoke(action));
 
             new StoredKeysView(viewModel) { Owner = owner }.ShowDialog();
+
+            return ReasonFor(viewModel);
         }
+
+        /// <summary>Says why the window was closed: by the button that moves the keys of a project, or otherwise.</summary>
+        /// <param name="viewModel">The view model of the window that was closed.</param>
+        /// <returns>The reason.</returns>
+        internal static StoredKeysCloseReason ReasonFor(StoredKeysViewModel viewModel) =>
+            viewModel.MoveProjectKeysRequested ? StoredKeysCloseReason.MoveProjectKeys : StoredKeysCloseReason.Closed;
     }
 
     /// <summary>The questions of the key manager of the menu, asked with message boxes.</summary>

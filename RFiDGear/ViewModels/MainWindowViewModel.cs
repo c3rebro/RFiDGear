@@ -296,6 +296,7 @@ namespace RFiDGear.ViewModel
 
             // The window binds its menu before this runs: the kinds are told to the menu now that they are known.
             OnPropertyChanged(nameof(ExtensionTaskKinds));
+            OnPropertyChanged(nameof(ExtensionTaskMenu));
             OnPropertyChanged(nameof(HasExtensionTaskKinds));
             taskExecutionService = taskServices.TaskExecutionService;
 
@@ -756,6 +757,12 @@ namespace RFiDGear.ViewModel
 
         /// <summary>Gets the kinds of task that extensions add, by name: what the menu "Extension tasks" offers.</summary>
         public IReadOnlyList<ExtensionTaskKindInfo> ExtensionTaskKinds => extensionTaskRegistry.Kinds;
+
+        /// <summary>
+        /// Gets the entries of the menu "Extension tasks": the kinds of task, with those whose name is <c>"Group: Name"</c> below a submenu
+        /// <c>Group</c> (see <see cref="ExtensionTaskMenuBuilder"/>).
+        /// </summary>
+        public IReadOnlyList<ExtensionTaskMenuNode> ExtensionTaskMenu => ExtensionTaskMenuBuilder.Build(ExtensionTaskKinds);
 
         /// <summary>Gets a value indicating whether any extension adds a kind of task (the menu entry is shown only then).</summary>
         public bool HasExtensionTaskKinds => ExtensionTaskKinds.Count > 0;
@@ -2220,11 +2227,12 @@ namespace RFiDGear.ViewModel
                     sender.Close();
                 },
 
+                // The same way out as the Exit menu entry: it asks first when a run of the bridge is in flight. When the user says no
+                // the process goes on and the notice is closed.
                 OnOk = (sender) =>
                 {
-                    {
-                        Environment.Exit(0);
-                    }
+                    CloseApplicationNow();
+                    sender.Close();
                 }
             });
 
@@ -2427,11 +2435,14 @@ namespace RFiDGear.ViewModel
             }
         }
 
+        /// <summary>Gets or sets what the button of the key manager runs; the tests replace it. The default moves the keys of a project.</summary>
+        internal Func<Task>? ProjectKeysMover { get; set; }
+
         /// <summary>
         /// Moves the card keys that are typed into the tasks of a project into the Windows Credential Manager and saves a new
         /// project that refers to them. The project that is open is not touched: the migration reads and writes files of its own.
+        /// It is started by a button of the key manager (<see cref="OpenKeyManagerCommand"/>).
         /// </summary>
-        public IAsyncRelayCommand MigrateProjectKeysCommand => new AsyncRelayCommand(OnMigrateProjectKeys);
         private async Task OnMigrateProjectKeys()
         {
             using (var projects = new DatabaseKeyMigrationProjects())
@@ -2451,25 +2462,70 @@ namespace RFiDGear.ViewModel
         public IAsyncRelayCommand InstallExtensionCommand => new AsyncRelayCommand(OnInstallExtension);
         private async Task OnInstallExtension()
         {
-            // The Store edition runs only what its package carries; the menu entry is hidden there, and this is the second lock.
-            if (!editionPolicy.AllowExternalExtensions)
+            var installer = CreateExtensionInstaller();
+            if (installer == null)
             {
                 return;
+            }
+
+            var flow = new ExtensionInstallFlow(installer, new MvvmExtensionInstallDialogs(Dialogs, mw), ResourceLoader.GetResource);
+
+            await flow.RunAsync();
+        }
+
+        /// <summary>
+        /// Makes the installer of the packages of this user, or gives <see langword="null"/> when this edition runs no extension that
+        /// was added later (the Store edition runs only what its package carries; the menu entries are hidden there, and this is the
+        /// second lock) or when the folder of the user cannot be found.
+        /// </summary>
+        private ExtensionPackageInstaller CreateExtensionInstaller()
+        {
+            if (!editionPolicy.AllowExternalExtensions)
+            {
+                return null;
+            }
+
+            if (ExtensionInstallerSource != null)
+            {
+                return ExtensionInstallerSource();
             }
 
             var userRoot = ExtensionPackageLayout.DefaultUserRoot();
             if (string.IsNullOrEmpty(userRoot))
             {
-                return;
+                return null;
             }
 
-            var installer = new ExtensionPackageInstaller(
+            return new ExtensionPackageInstaller(
                 userRoot,
                 MefHelper.Instance.ExtensionsPath,
                 typeof(MefHelper).Assembly.GetName().Version ?? new Version(0, 0, 0, 0));
-            var flow = new ExtensionInstallFlow(installer, new MvvmExtensionInstallDialogs(Dialogs, mw), ResourceLoader.GetResource);
+        }
 
-            await flow.RunAsync();
+        /// <summary>Gets or sets what makes the installer of the packages of this user; the tests replace it, so that they work on a folder of their own and never see the real extensions of the person.</summary>
+        internal Func<ExtensionPackageInstaller> ExtensionInstallerSource { get; set; }
+
+        /// <summary>Gets or sets how the window that uninstalls extensions is shown; the tests replace it.</summary>
+        internal IExtensionUninstallLauncher ExtensionUninstallLauncher { get; set; } = new RFiDGear.View.WpfExtensionUninstallLauncher();
+
+        /// <summary>
+        /// Opens the window that lists the extensions which were installed for this user from a package and uninstalls the one that
+        /// the person chooses. Nothing is deleted while RFiDGear runs (a loaded extension is locked): the extension is marked and goes
+        /// when RFiDGear is started again, which the person is told when they closed the window after an uninstall.
+        /// </summary>
+        public IRelayCommand UninstallExtensionCommand => new RelayCommand(OnUninstallExtension);
+        private void OnUninstallExtension()
+        {
+            var installer = CreateExtensionInstaller();
+            if (installer == null)
+            {
+                return;
+            }
+
+            if (ExtensionUninstallLauncher.Show(mw, installer))
+            {
+                OnNewLanguageChangedDialog();
+            }
         }
 
         /// <summary>Gets or sets how the key manager of the menu is shown; the tests replace it.</summary>
@@ -2479,8 +2535,16 @@ namespace RFiDGear.ViewModel
         /// Opens the key manager: the keys that are stored in the Windows Credential Manager, listed by name, with a way to store a key
         /// under a name and to remove one. It needs no project and no task, and it never shows a key.
         /// </summary>
-        public IRelayCommand OpenKeyManagerCommand => new RelayCommand(OnOpenKeyManager);
-        private void OnOpenKeyManager() => StoredKeysLauncher.Show(mw);
+        public IAsyncRelayCommand OpenKeyManagerCommand => new AsyncRelayCommand(OnOpenKeyManager);
+        private async Task OnOpenKeyManager()
+        {
+            // The button that moves the keys of a project closes the window first (the steps of the move are windows of the main window);
+            // the window comes back afterwards, with the keys that the move stored.
+            while (StoredKeysLauncher.Show(mw) == StoredKeysCloseReason.MoveProjectKeys)
+            {
+                await (ProjectKeysMover ?? OnMigrateProjectKeys)();
+            }
+        }
 
         /// <summary>Gets or sets how the SAM setup of the menu is shown; the tests replace it.</summary>
         internal ISamSetupLauncher SamSetupLauncher { get; set; } = new RFiDGear.View.WpfSamSetupLauncher();
@@ -2853,15 +2917,29 @@ namespace RFiDGear.ViewModel
         /// 
         /// </summary>
         public ICommand CloseApplication => new RelayCommand(OnCloseRequest);
-        private void OnCloseRequest()
+        private void OnCloseRequest() => CloseApplicationNow();
+
+        /// <summary>Gets or sets what ends the process once the application may close; the tests replace it.</summary>
+        internal Action ExitProcess { get; set; } = () => Environment.Exit(0);
+
+        /// <summary>Gets or sets what asks whether to close while another program runs the tasks; the tests replace it. The default asks with a message box.</summary>
+        internal Func<bool> ConfirmCloseDuringBridgeRun { get; set; }
+
+        /// <summary>
+        /// Closes the application the way the Exit menu entry does: when a run that another program started is in flight the user
+        /// is asked first and only a yes goes on; the bridge is told that the application shuts down; then the process ends. Every
+        /// way of ending the process on purpose (Exit, and the notice that a restart is needed) goes through here, so that none of
+        /// them cuts a run off on the card without the question.
+        /// </summary>
+        internal void CloseApplicationNow()
         {
-            if (!ShouldClose(AskToCloseDuringBridgeRun))
+            if (!ShouldClose(ConfirmCloseDuringBridgeRun ?? AskToCloseDuringBridgeRun))
             {
                 return;
             }
 
             externalControl?.Shutdown(RFiDGear.Bridge.ShutdownReasons.UserClose);
-            Environment.Exit(0);
+            ExitProcess();
         }
 
         #endregion Menu Commands

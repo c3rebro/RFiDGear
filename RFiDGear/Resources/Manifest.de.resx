@@ -497,6 +497,9 @@ Ein zum Lesertyp passender RFID Chip muss sich in Leserreichweite befinden.</val
   <data name="menuItemAddNfcType4Tasks" xml:space="preserve">
     <value>NFC-Type-4-Tag-Aufgaben hinzuf&#252;gen (Desfire)</value>
   </data>
+  <data name="menuItemAddNfcType4TasksToolTip" xml:space="preserve">
+    <value>F&#252;gt am Ende des Projekts f&#252;nf gew&#246;hnliche Desfire-Aufgaben hinzu, die aus einer leeren Desfire-Karte ein NFC-Forum-Type-4-Tag machen: die Anwendung mit ihren ISO-Namen, den Capability Container, die NDEF-Datei, und den beschriebenen, schreibgesch&#252;tzten Container. Erst beim Ausf&#252;hren der Aufgaben wird etwas an eine Karte gesendet.</value>
+  </data>
   <data name="messageBoxNfcType4TasksAddedCaption" xml:space="preserve">
     <value>NFC-Type-4-Tag-Aufgaben</value>
   </data>
@@ -2281,11 +2284,64 @@ https://github.com/c3rebro/rfidgear</value>
   <data name="labelKeySlotReferenceNoName" xml:space="preserve">
     <value>(noch kein Name)</value>
   </data>
-  <data name="menuItemMigrateProjectKeys" xml:space="preserve">
-    <value>Schlüssel eines Projekts in die Anmeldeinformationsverwaltung verschieben...</value>
+  <data name="labelStoredKeysMoveHeader" xml:space="preserve">
+    <value>Schl&#252;ssel in einer Projektdatei</value>
+  </data>
+  <data name="labelStoredKeysMoveDescription" xml:space="preserve">
+    <value>Ein Projekt kann Kartenschl&#252;ssel enthalten, die in seine Aufgaben getippt wurden. Das verschiebt sie in die Windows-Anmeldeinformationsverwaltung und speichert das Projekt als neue Datei, die sie nur noch beim Namen nennt. Die alte Projektdatei wird nur gelesen, nie ge&#228;ndert.</value>
+  </data>
+  <data name="buttonContentStoredKeysMove" xml:space="preserve">
+    <value>Schl&#252;ssel eines Projekts verschieben...</value>
   </data>
   <data name="menuItemInstallExtension" xml:space="preserve">
     <value>Erweiterungs-Update installieren...</value>
+  </data>
+  <data name="menuItemUninstallExtension" xml:space="preserve">
+    <value>Erweiterung deinstallieren...</value>
+  </data>
+  <data name="windowTitleUninstallExtension" xml:space="preserve">
+    <value>Erweiterung deinstallieren</value>
+  </data>
+  <data name="labelUninstallExtensionIntro" xml:space="preserve">
+    <value>Diese Erweiterungen wurden f&#252;r Ihren Windows-Benutzer aus einem Paket installiert (Datei > Erweiterungs-Update installieren...). Eine deinstallierte Erweiterung arbeitet weiter, bis RFiDGear neu gestartet wird, und wird dann entfernt. Die Einstellungen, die sie selbst verwaltet, bleiben erhalten.</value>
+  </data>
+  <data name="labelUninstallExtensionNone" xml:space="preserve">
+    <value>F&#252;r Ihren Windows-Benutzer ist keine Erweiterung installiert.</value>
+  </data>
+  <data name="labelUninstallExtensionAllUsers" xml:space="preserve">
+    <value>Erweiterungen, die f&#252;r alle Benutzer installiert wurden (im Ordner des Programms), werden hier nicht aufgef&#252;hrt: Sie werden mit dem Setup des Programms oder von einem Administrator entfernt.</value>
+  </data>
+  <data name="buttonContentUninstallExtension" xml:space="preserve">
+    <value>Deinstallieren</value>
+  </data>
+  <data name="buttonContentUninstallExtensionClose" xml:space="preserve">
+    <value>Schlie&#223;en</value>
+  </data>
+  <data name="toolTipUninstallExtension" xml:space="preserve">
+    <value>Markiert diese Erweiterung zum Entfernen. Bis RFiDGear neu gestartet wird, wird nichts gel&#246;scht; bis dahin arbeitet sie weiter.</value>
+  </data>
+  <data name="textUninstallExtensionAlsoAllUsers" xml:space="preserve">
+    <value>Eine Kopie f&#252;r alle Benutzer ist ebenfalls installiert. Sie bleibt und wird nach dem Neustart wieder verwendet.</value>
+  </data>
+  <data name="textUninstallExtensionPending" xml:space="preserve">
+    <value>Wird entfernt, wenn RFiDGear neu gestartet wird.</value>
+  </data>
+  <data name="messageUninstallExtensionConfirm" xml:space="preserve">
+    <value>{0} {1} deinstallieren?{2}
+
+Sie arbeitet weiter, bis RFiDGear neu gestartet wird, und wird dann entfernt. Die Einstellungen, die sie selbst verwaltet, bleiben erhalten.</value>
+  </data>
+  <data name="messageUninstallExtensionPending" xml:space="preserve">
+    <value>{0} wird entfernt, wenn RFiDGear neu gestartet wird.</value>
+  </data>
+  <data name="messageUninstallExtensionFailed" xml:space="preserve">
+    <value>{0} konnte nicht deinstalliert werden: Der Ordner ist nicht beschreibbar. Pr&#252;fen Sie Ihre Rechte am Ordner %LocalAppData%\RFiDGear\InstalledExtensions und versuchen Sie es erneut.</value>
+  </data>
+  <data name="messageUninstallExtensionPartly" xml:space="preserve">
+    <value>{0} konnte nicht vollst&#228;ndig entfernt werden: Der Ordner einer Version ist nicht beschreibbar. Die Versionen, die markiert werden konnten, werden entfernt, wenn RFiDGear neu gestartet wird; danach wird die Erweiterung aus den Versionen verwendet, die &#252;brig bleiben. Pr&#252;fen Sie Ihre Rechte am Ordner %LocalAppData%\RFiDGear\InstalledExtensions und versuchen Sie es erneut.</value>
+  </data>
+  <data name="messageUninstallExtensionGone" xml:space="preserve">
+    <value>{0} ist f&#252;r Ihren Windows-Benutzer nicht mehr installiert.</value>
   </data>
   <data name="captionExtensionInstall" xml:space="preserve">
     <value>Erweiterungs-Update installieren</value>

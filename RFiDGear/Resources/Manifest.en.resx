@@ -484,6 +484,9 @@ slot of an available reader</value>
   <data name="menuItemAddNfcType4Tasks" xml:space="preserve">
     <value>Add NFC Type 4 Tag Tasks (Desfire)</value>
   </data>
+  <data name="menuItemAddNfcType4TasksToolTip" xml:space="preserve">
+    <value>Adds five ordinary Desfire tasks to the end of the project that make a blank Desfire card an NFC Forum Type 4 tag: the application with its ISO names, the capability container, the NDEF file, and the container written and set to read-only. Nothing is sent to a card until you run the tasks.</value>
+  </data>
   <data name="messageBoxNfcType4TasksAddedCaption" xml:space="preserve">
     <value>NFC Type 4 tag tasks</value>
   </data>
@@ -2259,11 +2262,64 @@ https://github.com/c3rebro/rfidgear</value>
   <data name="labelKeySlotReferenceNoName" xml:space="preserve">
     <value>(no name yet)</value>
   </data>
-  <data name="menuItemMigrateProjectKeys" xml:space="preserve">
-    <value>Move keys of a project to the Credential Manager...</value>
+  <data name="labelStoredKeysMoveHeader" xml:space="preserve">
+    <value>Keys in a project file</value>
+  </data>
+  <data name="labelStoredKeysMoveDescription" xml:space="preserve">
+    <value>A project can hold card keys that were typed into its tasks. This moves them into the Credential Manager and saves the project as a new file that names them instead. The old project file is only read, never changed.</value>
+  </data>
+  <data name="buttonContentStoredKeysMove" xml:space="preserve">
+    <value>Move keys of a project...</value>
   </data>
   <data name="menuItemInstallExtension" xml:space="preserve">
     <value>Install extension update...</value>
+  </data>
+  <data name="menuItemUninstallExtension" xml:space="preserve">
+    <value>Uninstall extension...</value>
+  </data>
+  <data name="windowTitleUninstallExtension" xml:space="preserve">
+    <value>Uninstall extension</value>
+  </data>
+  <data name="labelUninstallExtensionIntro" xml:space="preserve">
+    <value>These extensions were installed for your Windows user from a package (File > Install extension update...). An extension that is uninstalled keeps working until RFiDGear is restarted, and is removed then. The settings that it keeps of its own stay.</value>
+  </data>
+  <data name="labelUninstallExtensionNone" xml:space="preserve">
+    <value>No extension is installed for your Windows user.</value>
+  </data>
+  <data name="labelUninstallExtensionAllUsers" xml:space="preserve">
+    <value>Extensions that were installed for all users (in the folder of the program) are not listed here: they are removed with the setup of the program, or by an administrator.</value>
+  </data>
+  <data name="buttonContentUninstallExtension" xml:space="preserve">
+    <value>Uninstall</value>
+  </data>
+  <data name="buttonContentUninstallExtensionClose" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="toolTipUninstallExtension" xml:space="preserve">
+    <value>Marks this extension for removal. Nothing is deleted until RFiDGear is restarted; until then it keeps working.</value>
+  </data>
+  <data name="textUninstallExtensionAlsoAllUsers" xml:space="preserve">
+    <value>A copy for all users is installed as well. It stays, and is used again after the restart.</value>
+  </data>
+  <data name="textUninstallExtensionPending" xml:space="preserve">
+    <value>Is removed when RFiDGear is restarted.</value>
+  </data>
+  <data name="messageUninstallExtensionConfirm" xml:space="preserve">
+    <value>Uninstall {0} {1}?{2}
+
+It keeps working until RFiDGear is restarted, and is removed then. The settings that it keeps of its own stay.</value>
+  </data>
+  <data name="messageUninstallExtensionPending" xml:space="preserve">
+    <value>{0} is removed when RFiDGear is restarted.</value>
+  </data>
+  <data name="messageUninstallExtensionFailed" xml:space="preserve">
+    <value>{0} could not be uninstalled: its folder cannot be written. Check your rights on the folder %LocalAppData%\RFiDGear\InstalledExtensions and try again.</value>
+  </data>
+  <data name="messageUninstallExtensionPartly" xml:space="preserve">
+    <value>{0} could not be removed completely: a folder of one version cannot be written. The versions that could be marked are removed when RFiDGear is restarted, and the extension is used from the versions that are left. Check your rights on the folder %LocalAppData%\RFiDGear\InstalledExtensions and try again.</value>
+  </data>
+  <data name="messageUninstallExtensionGone" xml:space="preserve">
+    <value>{0} is not installed for your Windows user any more.</value>
   </data>
   <data name="captionExtensionInstall" xml:space="preserve">
     <value>Install extension update</value>

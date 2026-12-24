@@ -64,6 +64,24 @@ extension.</p>
 
 <p>If an extension in the shared folder and a package of yours are both present, RFiDGear uses the higher version, and the one of the shared folder when they are equal.</p>
 
+<h3>Uninstall an extension</h3>
+
+<p>An extension that you installed from a package can be removed again, for your own user:</p>
+
+<ol>
+<li>Choose <strong>File &gt; Uninstall extension...</strong>. The window lists the extensions that were installed from a package for your Windows user, with their version.</li>
+<li>Press <strong>Uninstall</strong> next to the extension and confirm.</li>
+<li>Restart RFiDGear (it asks you to when you close the window, as after a change of the language). The extension keeps working until then, because a running extension has its files open; at the next start RFiDGear removes it before anything is loaded.</li>
+</ol>
+
+<ul>
+<li>Every version of the extension that you installed is removed, not only the newest.</li>
+<li>An extension that was installed for all users (in the folder of the program) is not listed and not removed here: it is removed with the setup of the program or by an administrator. If a package of yours and such a copy are both present, the copy for all users is used again after the restart; the window says so.</li>
+<li>Settings and files that an extension keeps of its own, outside its program folder, stay.</li>
+<li>If a file of the extension is still in use at the next start (for example by a second RFiDGear), it is removed at a later start.</li>
+<li>To install the same version again, restart RFiDGear first; until then RFiDGear says that this version is installed already.</li>
+</ul>
+
 <h2>The Microsoft Store edition</h2>
 
 <p>RFiDGear is also available from the Microsoft Store. It is the same program with the same tasks, but it is delivered and updated by the Store, so a few things differ. The About window shows <strong>(Store)</strong> after the version number.</p>
@@ -71,7 +89,7 @@ extension.</p>
 <table>
 <tr><th>Topic</th><th>In the Store edition</th></tr>
 <tr><td>Updates</td><td>The Store updates RFiDGear. The entries <strong>Help &gt; Check for Updates</strong> and <strong>Help &gt; Changelog</strong> and the setting <strong>Check for Updates on Start</strong> are not shown, and RFiDGear does not look for an update itself.</td></tr>
-<tr><td>Extensions</td><td>The Card Check Assistant and every other extension of the Store edition are part of the package. RFiDGear loads only the extensions inside its package: <strong>File &gt; Install extension update...</strong> is not shown, and the shared folder and the folder of installed packages are not used.</td></tr>
+<tr><td>Extensions</td><td>The Card Check Assistant and every other extension of the Store edition are part of the package. RFiDGear loads only the extensions inside its package: <strong>File &gt; Install extension update...</strong> and <strong>File &gt; Uninstall extension...</strong> are not shown, and the shared folder and the folder of installed packages are not used.</td></tr>
 <tr><td>Your files</td><td>The settings and the log are in <code>%LocalAppData%\RFiDGear</code>, as in the other edition, also for files that are new to the program (seen in tests with a package on one PC). If you have both editions on one PC, they share these files (see <a href="files_folders.html">Files and folders</a>).</td></tr>
 <tr><td>Trial</td><td>You can try the Store edition for free for a limited time (the Store listing says how long). While the trial runs, the status bar shows how many days are left, and <strong>Help &gt; Buy RFiDGear...</strong> opens the purchase. Without a purchase the Store does not start RFiDGear after the trial.</td></tr>
 <tr><td>When the trial ends while RFiDGear is open</td><td>A run that is going on is finished. New runs are not started, automatic mode is stopped, and RFiDGear asks you to buy the program or to close it. If you buy it, you go on without a restart.</td></tr>

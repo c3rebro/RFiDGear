@@ -14,12 +14,23 @@ using RFiDGear.Infrastructure;
 
 namespace RFiDGear.Services.SecureKeys
 {
+    /// <summary>Why the key manager was closed: the person closed it, or asked for the keys of a project to be moved (which needs the window out of the way).</summary>
+    internal enum StoredKeysCloseReason
+    {
+        /// <summary>The person closed the window.</summary>
+        Closed = 0,
+
+        /// <summary>The person pressed the button that moves the keys of a project into the Credential Manager.</summary>
+        MoveProjectKeys = 1,
+    }
+
     /// <summary>How the key manager of the menu is shown. The application uses a window, the tests a recording.</summary>
     internal interface IStoredKeysLauncher
     {
         /// <summary>Shows the key manager and returns when the person closed it.</summary>
         /// <param name="owner">The window it belongs to; <see langword="null"/> for none.</param>
-        void Show(Window? owner);
+        /// <returns>Why the window was closed.</returns>
+        StoredKeysCloseReason Show(Window? owner);
     }
 
     /// <summary>The questions the key manager of the menu asks the person. The window answers them with message boxes, the tests with a script.</summary>
@@ -136,6 +147,11 @@ namespace RFiDGear.Services.SecureKeys
             };
 
             CloseCommand = new RelayCommand(() => CloseRequested?.Invoke(this, EventArgs.Empty));
+            MoveProjectKeysCommand = new RelayCommand(() =>
+            {
+                MoveProjectKeysRequested = true;
+                CloseRequested?.Invoke(this, EventArgs.Empty);
+            });
 
             _supplier.Changed += OnSupplierChanged;
             Refresh();
@@ -263,6 +279,25 @@ namespace RFiDGear.Services.SecureKeys
 
         /// <summary>Gets the command that closes the window.</summary>
         public ICommand CloseCommand { get; }
+
+        /// <summary>
+        /// Gets the command of the button that moves the keys of a project into the Credential Manager: it closes the window and notes why
+        /// (<see cref="MoveProjectKeysRequested"/>), because the steps that follow (the choice of a project, the question, the new file)
+        /// are windows of the main window and must not stand behind this one.
+        /// </summary>
+        public ICommand MoveProjectKeysCommand { get; }
+
+        /// <summary>Gets a value indicating whether the window was closed by the button that moves the keys of a project.</summary>
+        internal bool MoveProjectKeysRequested { get; private set; }
+
+        /// <summary>Gets the heading of the section of the window that moves the keys of a project.</summary>
+        public string MoveProjectKeysHeader => _text("labelStoredKeysMoveHeader");
+
+        /// <summary>Gets what the button does.</summary>
+        public string MoveProjectKeysDescription => _text("labelStoredKeysMoveDescription");
+
+        /// <summary>Gets the text of the button.</summary>
+        public string MoveProjectKeysText => _text("buttonContentStoredKeysMove");
 
         /// <summary>Makes the view model.</summary>
         /// <param name="keyStore">The Windows Credential Manager provider.</param>

@@ -231,7 +231,9 @@ typed. A refused PICC key is retried without authentication as for an
 application without names.
 
 **The NFC Type 4 preset** (Edit > Add / Edit Task(s) > Mifare > "Add NFC Type 4
-Tag Tasks (Desfire)", `MainWindowViewModel.AddType4TagTasksCommand` /
+Tag Tasks (Desfire)", the last entry of that submenu, below a separator and
+with a tooltip, because it opens no dialog but adds five tasks at once;
+`MainWindowViewModel.AddType4TagTasksCommand` /
 `TryAddType4TagTasks`, built by `Type4TagPreset`) adds five **ordinary** DESFire
 tasks after the tasks of the project, under the same edit gate as any change of
 the list (refused while a run, load or other edit is in progress): create
@@ -1049,6 +1051,27 @@ enforced. See `DEVELOPER_NOTES.md` ("Shipping an extension update as
 a package"). An extension shows its own version in its UI (the Card Check
 Assistant reads it from its file version, set once in `CardCheckVersion.props`).
 
+File > "Uninstall extension..." (`ExtensionUninstallView`,
+`ExtensionUninstallViewModel`; hidden with the install entry in the Store
+edition) removes what a person installed from a package, for their own user.
+It deletes **nothing** while the program runs, because a loaded extension has
+its files open: `ExtensionPackageInstaller.Uninstall(id)` writes a `.removed`
+mark into every version folder of `InstalledExtensions\<id>`, the selector
+skips marked folders at once, and `Tidy` (before MEF loads anything) deletes
+the marked folders, the mark last, so a file that is still open keeps the mark
+and is tried again at the next start; a marked folder never counts as a version
+to keep. The id must be the plain name of a folder that starts with
+`RFiDGear.Extensions` (no path, nothing outside the user's root), and a link
+(junction, symbolic link) is never followed: not marked, and a marked folder
+that is one is left alone. Some folders marked and some not is `Partly`: the
+window says so and shows what is left. The machine-
+wide folder is not ours to write in and is not listed; a copy there is used
+again after the restart (the row says so). An extension's own settings outside
+its version folder stay. The window asks first, never repeats, and the main
+window offers the restart notice (the one of the language change) when
+something was marked. A version that was uninstalled cannot be installed again
+before the restart (its folder is still there: `AlreadyInstalled`).
+
 An application extension (`HostPlacement.Application`) implements
 `IApplicationUIExtension` from the SDK. RFiDGear creates the exported class on
 the first click on its Extensions menu entry, never at start-up, and calls
@@ -1152,8 +1175,10 @@ task is named `ext:<KindId>` (`TaskOutcomeMapper`). The registry is created once
 in `TaskServiceInitializer` and given to the service.
 
 The user adds such a task from Edit > Create task > "Extension tasks" (one
-entry for each kind, `MainWindowViewModel.ExtensionTaskKinds` /
-`CreateExtensionTaskCommand`; the menu is hidden when no extension adds one)
+entry for each kind, `MainWindowViewModel.ExtensionTaskMenu` /
+`CreateExtensionTaskCommand`; the menu is hidden when no extension adds one;
+a display name `Group: Name` is listed as `Name` below a submenu `Group` by
+`ExtensionTaskMenuBuilder`, nothing else shows it split)
 and changes one with Add / Edit (`OnNewGetAddEditCommand` has a case for
 `ExtensionTaskViewModel`). `ExtensionTaskDialogViewModel` (window
 `ExtensionTaskView`, template in `App.xaml`) edits a **copy** (`Draft`, whose
@@ -1330,11 +1355,14 @@ read to show a list, and the ones the vault hands out with it are erased),
 stores a key through `KeyStorage.Store` and removes one, asking before it
 replaces or removes a key, and storing nothing while the list cannot be read.
 
-File > "Move keys of a project..." (`KeyMigration`, `KeyMigrationFlow`) moves
-the typed keys of an existing project into the Credential Manager and writes a
-new project; the old one is only read. It runs on a `ProjectManager` of its own
-because creating a `DatabaseReaderWriter` deletes files in the root of its
-project manager. A task that has typed keys
+The button "Move keys of a project..." of the key manager (`KeyMigration`,
+`KeyMigrationFlow`) moves the typed keys of an existing project into the
+Credential Manager and writes a new project; the old one is only read. The
+button closes the manager (the steps of the move are windows of the main
+window), `MainWindowViewModel.OpenKeyManagerCommand` runs the flow and shows the
+manager again (`IStoredKeysLauncher.Show` says why it was closed). The move
+runs on a `ProjectManager` of its own because creating a `DatabaseReaderWriter`
+deletes files in the root of its project manager. A task that has typed keys
 implements `IKeyMigrationHost` as well (see `DEVELOPER_NOTES.md`).
 
 ### Help

@@ -96,6 +96,14 @@ New:
 - The help (F1) has pages for the tasks of extensions and for the NFC tasks, in German and
   English. The licenses of the components that RFiDGear uses are in the folder Licenses
   next to RFiDGear.exe (THIRD-PARTY-NOTICES.txt).
+- File > Uninstall extension... removes an extension that was installed from a package. The
+  extension keeps working until RFiDGear is restarted and is removed at the next start; the
+  program asks to restart when you close the window. Extensions that were installed for all
+  users (in the folder of the program) are not listed: they are removed with the setup or
+  by an administrator. The entry is not shown in the Store edition.
+- The extension tasks of one group are listed below one submenu: the six NFC tasks are in
+  Edit > Add / Edit Task(s) > Extension Tasks > NFC. An extension names such a task
+  "Group: Name".
 
 Changed:
 - The PC/SC library is a patched build of LibLogicalAccess 3.7.0: two fixes for reading and
@@ -106,6 +114,17 @@ Changed:
   the HID driver keeps it.
 - The PC/SC link for extensions sends exactly the frames of the extension. An extra read
   between two frames was removed; it made an SCL3711 fail every second run.
+- The function that moves the keys of a project into the Windows Credential Manager is a
+  button with a description in File > Key manager... The long entry in the File menu is
+  gone. The key manager opens again after the move.
+- "Add NFC Type 4 Tag Tasks (Desfire)" stands at the end of the Mifare submenu, below a
+  separator, and has a tooltip: it adds five tasks at once and opens no dialog, unlike the
+  entries above it.
+- The tab "Chip and authentication" of the Ultralight task dialog has the layout of the
+  other task dialogs (the dropdowns are stretched).
+- The notice that RFiDGear has to be restarted (after a change of the language, and after
+  an uninstall of an extension) asks first when another program is running tasks through the
+  external control; before, it ended the program at once.
 
 Fixed:
 - settings.xml is written in one step (a file of its own replaces the old one), so that a
@@ -118,6 +137,8 @@ Fixed:
   is closed: the window now lets go of the COM port that it opened, and so does the program
   when the provider setting changes.
 - The Connect button of the reader settings has its left margin.
+- Opening a task that the NFC Type 4 preset made (a double click on "Create Application")
+  ended in a NullReference error and left the dialog half filled.
 
 Please note:
 - Known problems of readers (see the notes under Settings in the help): the OMNIKEY 5422 and
