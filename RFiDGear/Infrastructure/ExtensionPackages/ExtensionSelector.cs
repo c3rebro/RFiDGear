@@ -102,6 +102,7 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
                     if (Version.TryParse(Path.GetFileName(versionFolder), out var folderVersion) &&
                         File.Exists(main) &&
                         !File.Exists(Path.Combine(versionFolder, ExtensionPackageLayout.FailedMarkerFileName)) &&
+                        !File.Exists(Path.Combine(versionFolder, ExtensionPackageLayout.RemovedMarkerFileName)) &&
                         (bestFolderVersion == null || folderVersion > bestFolderVersion))
                     {
                         best = main;

@@ -47,6 +47,14 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
         /// </summary>
         internal const string LoadedMarkerFileName = ".loaded";
 
+        /// <summary>
+        /// The file that an uninstall leaves in every version folder of an extension. A version that is marked is not chosen any more, and
+        /// the start-up tidying removes it before anything is loaded. A loaded extension cannot be deleted while the program runs (its files
+        /// are open), and a folder that is deleted half way must never look like an extension that works, so the folder is only marked and
+        /// the removal waits for the next start.
+        /// </summary>
+        internal const string RemovedMarkerFileName = ".removed";
+
         /// <summary>The prefix of the name of an extension assembly; the host scans the machine-wide folder for it.</summary>
         internal const string ExtensionNamePrefix = "RFiDGear.Extensions";
 
