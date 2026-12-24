@@ -101,9 +101,9 @@ New:
   program asks to restart when you close the window. Extensions that were installed for all
   users (in the folder of the program) are not listed: they are removed with the setup or
   by an administrator. The entry is not shown in the Store edition.
-- The extension tasks of one group are listed below one submenu: the six NFC tasks are in
-  Edit > Add / Edit Task(s) > Extension Tasks > NFC. An extension names such a task
-  "Group: Name".
+- The extension tasks of one group are listed below one submenu of Edit > Add / Edit Task(s)
+  > Extension Tasks. An extension names such a task "Group: Name"; the NFC tasks of the
+  Store edition are below NFC.
 
 Changed:
 - The PC/SC library is a patched build of LibLogicalAccess 3.7.0: two fixes for reading and
