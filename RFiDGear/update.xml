@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<Manifest version="2.1.1.0">
+<Manifest version="2.2.0.0">
   <CheckInterval>900</CheckInterval>
   <RemoteConfigUri>https://github.com/c3rebro/RFiDGear/releases/latest/download/update.xml</RemoteConfigUri>
   <SecurityToken>D68EF3A7-E787-4CC4-B020-878BA649B4DC</SecurityToken>
@@ -55,6 +55,103 @@ Available internal Variables
 
 ################# END OF GENERAL INFORMATION ####################
 
+Version 2.2.0.0
+-----------------------------------------------------------------
+Please read first:
+- RFiDGear 2.2.0 runs on 64-bit Windows only. There is no 32-bit setup any more: Windows 11
+  has no 32-bit edition, and the PC/SC library (LibLogicalAccess) never worked in a 32-bit
+  process. The setup stops on a 32-bit Windows and leaves the installed version as it is.
+- The setup does not carry the Card Check Assistant any more. It is a package (.rfext) that
+  is attached to every release: install it with File > Install extension update... (compare
+  its hash with SHA256SUMS.txt). If the Card Check Assistant is missing after this update,
+  install it that way.
+
+New:
+- Tasks of extensions: an extension can add its own kinds of task to the project (Edit > Add /
+  Edit Task(s) > Extension Tasks). Such a task is an ordinary task in the list: it has a
+  number, an execute condition and a result. A project that holds one opens on a PC without
+  the extension; the task is kept as it is and ends with "Protocol Constraint" when run.
+- Card access for extensions: an extension can read and write the NDEF message of an NFC
+  Forum Type 2 tag (NTAG, Ultralight) and of a Type 4 tag (for example a DESFire card that
+  is prepared as one), on the card that the run reads, with the Elatec TWN4 and with PC/SC
+  readers. There are no raw commands: every frame is built by the program.
+- MIFARE DESFire: the task "Create Application" can set the ISO file ID and the DF name of
+  the application, and the task "Create File" the ISO file ID of a standard data or backup
+  file (the boxes are hexadecimal and are saved only when something was typed). With a TWN4
+  these are plain native frames without authentication: the card has to allow creating
+  without a key (a blank card, an application with the matching key setting).
+- Edit > Add / Edit Task(s) > Mifare > "Add NFC Type 4 Tag Tasks (Desfire)" adds five
+  ordinary DESFire tasks that make a DESFire card an NFC Forum Type 4 tag: the application
+  with the DF name D2760000850101, the capability container (E103), the NDEF file (E104,
+  2048 bytes), the container written, and the container set to read-only.
+- Placeholders in the text of a program task and of a report checkpoint: {{Card.UID}},
+  {{Card.Type}}, {{Date.Today}}, {{Var.NAME}}, {{Task.Result}} and {{Task.n.Result}}. A
+  placeholder that cannot be replaced stops the task before anything is sent to the card
+  or written. The markers %UID and $NAME work as before.
+- PC/SC: a DESFire card with the generic ATR 3B 81 80 01 80 80 (a DESFire EV3 on the
+  OMNIKEY 5422CL) is connected in EV1 mode. The library cannot name that ATR, and every
+  DESFire task failed on such a card.
+- The program is per-monitor DPI aware (version 2): on a screen with another scale than the
+  main screen the window is no longer scaled up by Windows.
+- The help (F1) has pages for the tasks of extensions and for the NFC tasks, in German and
+  English. The licenses of the components that RFiDGear uses are in the folder Licenses
+  next to RFiDGear.exe (THIRD-PARTY-NOTICES.txt).
+- File > Uninstall extension... removes an extension that was installed from a package. The
+  extension keeps working until RFiDGear is restarted and is removed at the next start; the
+  program asks to restart when you close the window. Extensions that were installed for all
+  users (in the folder of the program) are not listed: they are removed with the setup or
+  by an administrator. The entry is not shown in the Store edition.
+- The extension tasks of one group are listed below one submenu of Edit > Add / Edit Task(s)
+  > Extension Tasks. An extension names such a task "Group: Name"; the NFC tasks of the
+  Store edition are below NFC.
+
+Changed:
+- The PC/SC library is a patched build of LibLogicalAccess 3.7.0: two fixes for reading and
+  erasing NDEF data of NFC tags (reading no longer loops, erasing keeps the capability
+  container and the control TLVs). RFiDGear itself does not call these functions.
+- The setup no longer offers the HID driver for the OMNIKEY 5422; the reader works with the
+  driver of Windows. The drivers for the OMNIKEY 5321 and the SCL3711 stay. A PC that has
+  the HID driver keeps it.
+- The PC/SC link for extensions sends exactly the frames of the extension. An extra read
+  between two frames was removed; it made an SCL3711 fail every second run.
+- The function that moves the keys of a project into the Windows Credential Manager is a
+  button with a description in File > Key manager... The long entry in the File menu is
+  gone. The key manager opens again after the move.
+- "Add NFC Type 4 Tag Tasks (Desfire)" stands at the end of the Mifare submenu, below a
+  separator, and has a tooltip: it adds five tasks at once and opens no dialog, unlike the
+  entries above it.
+- The tab "Chip and authentication" of the Ultralight task dialog has the layout of the
+  other task dialogs (the dropdowns are stretched).
+- The notice that RFiDGear has to be restarted (after a change of the language, and after
+  an uninstall of an extension) asks first when another program is running tasks through the
+  external control; before, it ended the program at once.
+
+Fixed:
+- settings.xml is written in one step (a file of its own replaces the old one), so that a
+  read in the middle of a save no longer finds half a file ("Failed to read settings").
+- Card work cannot be started by hand (read chip, quick check, run selected task, run all
+  tasks) while the status bar still shows INIT. A run that started then met the first look
+  at the reader, and the program had to be restarted.
+- Changing the reader provider in the settings window (for example from PC/SC to the Elatec
+  TWN4) and pressing Connect no longer leaves "port busy" in the status bar until the program
+  is closed: the window now lets go of the COM port that it opened, and so does the program
+  when the provider setting changes.
+- The Connect button of the reader settings has its left margin.
+- Opening a task that the NFC Type 4 preset made (a double click on "Create Application")
+  ended in a NullReference error and left the dialog half filled.
+
+Please note:
+- Known problems of readers (see the notes under Settings in the help): the OMNIKEY 5422 and
+  5422CL answer 6E00 to a command that follows a command that is no read, with the driver of
+  Windows as well as with the HID driver, and a DESFire EV3 is unreliable on them; the
+  OMNIKEY 5x21-CL refuses the first read of an NTAG or an Ultralight after every connection.
+  RFiDGear does not work around these readers: use the Elatec TWN4 or the SCL3711 for NFC
+  tags and for DESFire cards.
+- The setup carries no extension. The functions for extensions (tasks, card access) are used
+  by the extensions that you install.
+- Tried on real cards: the card access, the ISO names and the Type 4 preset on an Elatec
+  TWN4 with a DESFire EV3 and an NTAG215. With PC/SC readers there are fewer hands-on runs
+  (the SCL3711 for NFC tags).
 Version 2.1.1.0
 -----------------------------------------------------------------
 New:
