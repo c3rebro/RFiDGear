@@ -497,6 +497,9 @@ Ein zum Lesertyp passender RFID Chip muss sich in Leserreichweite befinden.</val
   <data name="menuItemAddNfcType4Tasks" xml:space="preserve">
     <value>NFC-Type-4-Tag-Aufgaben hinzuf&#252;gen (Desfire)</value>
   </data>
+  <data name="menuItemAddNfcType4TasksToolTip" xml:space="preserve">
+    <value>F&#252;gt am Ende des Projekts f&#252;nf gew&#246;hnliche Desfire-Aufgaben hinzu, die aus einer leeren Desfire-Karte ein NFC-Forum-Type-4-Tag machen: die Anwendung mit ihren ISO-Namen, den Capability Container, die NDEF-Datei, und den beschriebenen, schreibgesch&#252;tzten Container. Erst beim Ausf&#252;hren der Aufgaben wird etwas an eine Karte gesendet.</value>
+  </data>
   <data name="messageBoxNfcType4TasksAddedCaption" xml:space="preserve">
     <value>NFC-Type-4-Tag-Aufgaben</value>
   </data>
@@ -2281,8 +2284,14 @@ https://github.com/c3rebro/rfidgear</value>
   <data name="labelKeySlotReferenceNoName" xml:space="preserve">
     <value>(noch kein Name)</value>
   </data>
-  <data name="menuItemMigrateProjectKeys" xml:space="preserve">
-    <value>Schlüssel eines Projekts in die Anmeldeinformationsverwaltung verschieben...</value>
+  <data name="labelStoredKeysMoveHeader" xml:space="preserve">
+    <value>Schl&#252;ssel in einer Projektdatei</value>
+  </data>
+  <data name="labelStoredKeysMoveDescription" xml:space="preserve">
+    <value>Ein Projekt kann Kartenschl&#252;ssel enthalten, die in seine Aufgaben getippt wurden. Das verschiebt sie in die Windows-Anmeldeinformationsverwaltung und speichert das Projekt als neue Datei, die sie nur noch beim Namen nennt. Die alte Projektdatei wird nur gelesen, nie ge&#228;ndert.</value>
+  </data>
+  <data name="buttonContentStoredKeysMove" xml:space="preserve">
+    <value>Schl&#252;ssel eines Projekts verschieben...</value>
   </data>
   <data name="menuItemInstallExtension" xml:space="preserve">
     <value>Erweiterungs-Update installieren...</value>

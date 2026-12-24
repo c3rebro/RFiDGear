@@ -80,7 +80,7 @@ The main window exposes keyboard-driven file and options commands described in t
 * **Save as…** (`Alt` + `D`, `U`): store multiple projects under distinct paths
 * **Language** (`Alt` + `O`, `L`): change the UI language (requires restart)
 * **Load last project on startup** (`Alt` + `O`, `P`): automatically reopen the default project saved via the file menu
-* **Move keys of a project to the Credential Manager…** (file menu): see the next section
+* **Move keys of a project…** (a button of the key manager): see the next section
 
 ## Keeping card keys out of project files
 
@@ -92,7 +92,7 @@ A project file normally holds the card keys of its tasks as text. A task can ins
 
 **A key that cannot be obtained** (no such credential, the wrong length, the Credential Manager does not answer) stops the task before the card is touched, with the result `KeyUnavailable`. A bound slot never falls back to a key that is still typed into the task, and a task never reuses the key of an earlier task.
 
-**Moving an existing project.** File > **Move keys of a project to the Credential Manager…** takes a project whose keys are typed in, stores each different key once in the Credential Manager under a random reference (`migrated/…`), and saves a *new* project that names them. The project you choose is only read, and an existing file is never overwritten. If a step fails, everything the attempt created is removed again; if something cannot be removed (a credential, or the new file while another program has it open), the message names it so that you can remove it by hand. A typed value that is not a key of the length its slot needs is not moved: the report counts it, and it stays in the new project as it was typed. Afterwards you are asked whether the old project may be deleted; before it is, the new project is read once more and every key it refers to is compared with the key the old project holds.
+**Moving an existing project.** File > **Key manager…** > **Move keys of a project…** takes a project whose keys are typed in, stores each different key once in the Credential Manager under a random reference (`migrated/…`), and saves a *new* project that names them. The project you choose is only read, and an existing file is never overwritten. If a step fails, everything the attempt created is removed again; if something cannot be removed (a credential, or the new file while another program has it open), the message names it so that you can remove it by hand. A typed value that is not a key of the length its slot needs is not moved: the report counts it, and it stays in the new project as it was typed. Afterwards you are asked whether the old project may be deleted; before it is, the new project is read once more and every key it refers to is compared with the key the old project holds.
 
 **What this does and does not protect.** It protects against a key that ends up in a project file, a backup or an e-mail. It does not protect against a program that runs as the same Windows user: the Credential Manager gives the secret to every process of that user. The keys stay with that user on that computer; a project with references does not run on another computer or for another user until the keys are stored there too. Versions of RFiDGear before 2.1 do not know references: they open such a project, but without the keys. Plug-ins can add other places to read keys from (see `RFiDGear.ExtensionSdk/README.md`).
 

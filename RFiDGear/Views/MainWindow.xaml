@@ -57,6 +57,18 @@
         <dal:BindingProxy x:Key="proxy" Data="{Binding}" />
         <dal:ResourceLoader x:Key="Localization" />
         <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+        <!--  An entry of the menu of extension tasks: a group opens a list (it adds nothing), a kind of task adds a task. The entries below a group get this style from the menu item above them (WPF passes ItemContainerStyle on).  -->
+        <Style x:Key="ExtensionTaskMenuItemStyle" TargetType="{x:Type MenuItem}">
+            <Setter Property="Header" Value="{Binding Header}" />
+            <Setter Property="ItemsSource" Value="{Binding Children}" />
+            <Setter Property="CommandParameter" Value="{Binding KindId}" />
+            <Setter Property="Command" Value="{Binding DataContext.CreateExtensionTaskCommand, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                    <Setter Property="Command" Value="{x:Null}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <ContextMenu x:Key="EmptySpaceMenu" ItemsSource="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window}, Path=DataContext.EmptySpaceContextMenu}">
             <ContextMenu.ItemContainerStyle>
                 <Style TargetType="MenuItem">
@@ -475,7 +487,6 @@
                     <MenuItem Command="{Binding SaveChipDialogCommand}" Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemSaveChip'}" />
                     <Separator />
                     <MenuItem Command="{Binding OpenKeyManagerCommand}" Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemKeyManager'}" />
-                    <MenuItem Command="{Binding MigrateProjectKeysCommand}" Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemMigrateProjectKeys'}" />
                     <Separator />
                     <MenuItem Command="{Binding InstallExtensionCommand}" Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemInstallExtension'}" Visibility="{Binding IsExtensionInstallAllowed, Converter={StaticResource BoolToVisibilityConverter}}" />
                     <MenuItem Command="{Binding UninstallExtensionCommand}" Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemUninstallExtension'}" Visibility="{Binding IsExtensionInstallAllowed, Converter={StaticResource BoolToVisibilityConverter}}" />
@@ -493,23 +504,22 @@
                         <MenuItem Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemMifareHeader'}">
                             <MenuItem Command="{Binding CreateClassicTaskCommand}" Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddEditMifareClassicTaskHeader'}" />
                             <MenuItem Command="{Binding CreateDesfireTaskCommand}" Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddEditMifareDesfireTaskHeader'}" />
-                            <MenuItem Command="{Binding AddType4TagTasksCommand}" Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddNfcType4Tasks'}" />
                             <MenuItem Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddEditMifarePlusTaskHeader'}" IsEnabled="False" />
                             <MenuItem Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddEditMifareSAMTaskHeader'}" IsEnabled="False" />
                             <MenuItem Command="{Binding CreateUltralightTaskCommand}" Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddEditMifareUltralightTaskHeader'}" />
+                            <!--  Not a dialog like the entries above: it adds five ready-made tasks at once, so it stands apart and explains itself.  -->
+                            <Separator />
+                            <MenuItem
+                                Command="{Binding AddType4TagTasksCommand}"
+                                Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddNfcType4Tasks'}"
+                                ToolTip="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddNfcType4TasksToolTip'}"
+                                ToolTipService.ShowOnDisabled="True" />
                         </MenuItem>
                         <MenuItem
                             Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemCreateExtensionTaskHeader'}"
-                            ItemsSource="{Binding ExtensionTaskKinds}"
-                            Visibility="{Binding HasExtensionTaskKinds, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <MenuItem.ItemContainerStyle>
-                                <Style TargetType="{x:Type MenuItem}">
-                                    <Setter Property="Header" Value="{Binding DisplayName}" />
-                                    <Setter Property="CommandParameter" Value="{Binding Id}" />
-                                    <Setter Property="Command" Value="{Binding DataContext.CreateExtensionTaskCommand, RelativeSource={RelativeSource AncestorType={x:Type Window}}}" />
-                                </Style>
-                            </MenuItem.ItemContainerStyle>
-                        </MenuItem>
+                            ItemContainerStyle="{StaticResource ExtensionTaskMenuItemStyle}"
+                            ItemsSource="{Binding ExtensionTaskMenu}"
+                            Visibility="{Binding HasExtensionTaskKinds, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <MenuItem Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemTagItHeader'}" IsEnabled="False">
                             <MenuItem Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='menuItemAddEditTagitHFIPlusTaskHeader'}" IsEnabled="False" />
                         </MenuItem>

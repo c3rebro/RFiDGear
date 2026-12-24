@@ -484,6 +484,9 @@ slot of an available reader</value>
   <data name="menuItemAddNfcType4Tasks" xml:space="preserve">
     <value>Add NFC Type 4 Tag Tasks (Desfire)</value>
   </data>
+  <data name="menuItemAddNfcType4TasksToolTip" xml:space="preserve">
+    <value>Adds five ordinary Desfire tasks to the end of the project that make a blank Desfire card an NFC Forum Type 4 tag: the application with its ISO names, the capability container, the NDEF file, and the container written and set to read-only. Nothing is sent to a card until you run the tasks.</value>
+  </data>
   <data name="messageBoxNfcType4TasksAddedCaption" xml:space="preserve">
     <value>NFC Type 4 tag tasks</value>
   </data>
@@ -2259,8 +2262,14 @@ https://github.com/c3rebro/rfidgear</value>
   <data name="labelKeySlotReferenceNoName" xml:space="preserve">
     <value>(no name yet)</value>
   </data>
-  <data name="menuItemMigrateProjectKeys" xml:space="preserve">
-    <value>Move keys of a project to the Credential Manager...</value>
+  <data name="labelStoredKeysMoveHeader" xml:space="preserve">
+    <value>Keys in a project file</value>
+  </data>
+  <data name="labelStoredKeysMoveDescription" xml:space="preserve">
+    <value>A project can hold card keys that were typed into its tasks. This moves them into the Credential Manager and saves the project as a new file that names them instead. The old project file is only read, never changed.</value>
+  </data>
+  <data name="buttonContentStoredKeysMove" xml:space="preserve">
+    <value>Move keys of a project...</value>
   </data>
   <data name="menuItemInstallExtension" xml:space="preserve">
     <value>Install extension update...</value>
