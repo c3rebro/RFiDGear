@@ -18,7 +18,8 @@
             Header="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='groupBoxHeaderMifareUltralightChip'}">
             <Grid Margin="0,4,0,4">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="190" />
+                    <ColumnDefinition Width="172" />
+                    <ColumnDefinition Width="Auto" MinWidth="100" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <Grid.RowDefinitions>
@@ -31,23 +32,24 @@
                 <Label
                     Grid.Row="0"
                     Grid.Column="0"
-                    Margin="8,7,8,3"
+                    Margin="8,0,8,8"
                     VerticalContentAlignment="Center"
                     Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='labelContentMifareUltralightExpectedChip'}" />
                 <ComboBox
                     Grid.Row="0"
                     Grid.Column="1"
                     Height="26"
-                    MaxWidth="420"
-                    Margin="8,7,8,3"
+                    Margin="8,0,8,8"
                     HorizontalAlignment="Stretch"
-                    VerticalAlignment="Top"
+                    VerticalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
                     VerticalContentAlignment="Center"
                     ItemsSource="{dal:Enumerate {x:Type ult:UltralightExpectation}}"
                     SelectedItem="{Binding ExpectedChip, Converter={StaticResource Localization}, ConverterParameter={x:Type ult:UltralightExpectation}, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
                 <TextBlock
                     Grid.Row="1"
                     Grid.Column="1"
+                    Grid.ColumnSpan="2"
                     Margin="8,0,8,10"
                     Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
                     Text="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='textBlockMifareUltralightExpectedChipHint'}"
@@ -55,30 +57,32 @@
                 <Label
                     Grid.Row="2"
                     Grid.Column="0"
-                    Margin="8,7,8,3"
+                    Margin="8,0,8,8"
                     VerticalContentAlignment="Center"
                     Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='labelContentMifareUltralightAuthentication'}" />
                 <ComboBox
                     Grid.Row="2"
                     Grid.Column="1"
                     Height="26"
-                    MaxWidth="420"
-                    Margin="8,7,8,3"
+                    Margin="8,0,8,8"
                     HorizontalAlignment="Stretch"
-                    VerticalAlignment="Top"
+                    VerticalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
                     VerticalContentAlignment="Center"
                     ItemsSource="{dal:Enumerate {x:Type ult:UltralightAuth}}"
                     SelectedItem="{Binding Authentication, Converter={StaticResource Localization}, ConverterParameter={x:Type ult:UltralightAuth}, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}" />
                 <CheckBox
                     Grid.Row="3"
                     Grid.Column="1"
-                    Margin="8,16,8,3"
+                    Grid.ColumnSpan="2"
+                    Margin="8,8,8,3"
                     VerticalContentAlignment="Center"
                     Content="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='checkBoxContentMifareUltralightAllowProtectedPages'}"
                     IsChecked="{Binding AllowProtectedPages, Mode=TwoWay}" />
                 <TextBlock
                     Grid.Row="4"
                     Grid.Column="1"
+                    Grid.ColumnSpan="2"
                     Margin="28,0,8,8"
                     Foreground="{DynamicResource {x:Static SystemColors.GrayTextBrushKey}}"
                     Text="{Binding LocalizationResourceSet, Converter={StaticResource Localization}, ConverterParameter='textBlockMifareUltralightProtectedPagesWarning'}"
