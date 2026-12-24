@@ -390,6 +390,34 @@ namespace RFiDGear.Tests
             Assert.True(IsMarked(locked));
         }
         [Fact]
+        public void AtTheNextStart_WhenTheEmptyFolderCannotBeRemoved_TheMarkComesBack_AndTheNextStartTriesAgain()
+        {
+            var folder = MakeInstalled(Ver(1, 1));
+            Installer().Uninstall(Id);
+            var info = new DirectoryInfo(folder);
+
+            // A read-only folder cannot be removed, but the files in it can be deleted.
+            info.Attributes |= FileAttributes.ReadOnly;
+
+            try
+            {
+                ExtensionPackageInstaller.Tidy(UserRoot);
+
+                Assert.True(Directory.Exists(folder));
+                Assert.True(IsMarked(folder));
+                Assert.Equal(new[] { ExtensionPackageLayout.RemovedMarkerFileName }, Directory.EnumerateFileSystemEntries(folder).Select(Path.GetFileName).ToArray());
+                Assert.Empty(Installer().ListInstalled());
+            }
+            finally
+            {
+                info.Attributes &= ~FileAttributes.ReadOnly;
+            }
+
+            ExtensionPackageInstaller.Tidy(UserRoot);
+
+            Assert.False(Directory.Exists(Path.Combine(UserRoot, Id)));
+        }
+        [Fact]
         public void AtTheNextStart_AFileThatIsOpen_StaysWithTheMark_AndTheNextStartTriesAgain()
         {
             var folder = MakeInstalled(Ver(1, 1));
@@ -751,6 +779,33 @@ namespace RFiDGear.Tests
             });
         }
 
+        [Fact]
+        public async Task AVeryLongId_IsCutWithAnEllipsis_AndTheButtonStaysInTheWindow()
+        {
+            var longId = "RFiDGear.Extensions." + new string('X', 120);
+            MakeInstalled(Ver(1, 0), longId);
+            MakeInstalled(Ver(2, 0), Other);
+
+            await StaTestRunner.RunOnStaThreadAsync(async () =>
+            {
+                await WithWindow(ViewModel(new Dialogs()), window =>
+                {
+                    var buttons = All<Button>(window).Where(button => button.Name == "UninstallButton").ToList();
+
+                    Assert.Equal(2, buttons.Count);
+                    Assert.All(buttons, button =>
+                    {
+                        Assert.True(Shown(button), "a button of the list is not shown");
+                        Assert.True(button.TransformToAncestor(window).Transform(new Point(button.ActualWidth, 0)).X <= window.ActualWidth, "a button reaches out of the window");
+                    });
+
+                    var title = All<TextBlock>(window).Single(text => text.Name == "TitleText" && text.Text.StartsWith(longId, StringComparison.Ordinal));
+                    Assert.True(title.ActualWidth < window.ActualWidth, "the title is wider than the window");
+
+                    return Task.CompletedTask;
+                });
+            });
+        }
         [Fact]
         public async Task TheWindow_WithoutExtensions_ShowsTheTextThatSaysSo_AndNoButton()
         {

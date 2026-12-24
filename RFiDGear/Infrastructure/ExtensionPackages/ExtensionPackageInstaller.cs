@@ -475,12 +475,34 @@ namespace RFiDGear.Infrastructure.ExtensionPackages
                 if (everythingElseGone && !Directory.EnumerateFileSystemEntries(folder).Any(path => !string.Equals(path, marker, StringComparison.OrdinalIgnoreCase)))
                 {
                     File.Delete(marker);
-                    Directory.Delete(folder);
+
+                    try
+                    {
+                        Directory.Delete(folder);
+                    }
+                    catch (Exception ex) when (IsFileProblem(ex))
+                    {
+                        // The empty folder stays: the mark comes back, so that the next start tries again and nobody takes the
+                        // folder for a version that is installed (a reinstall of it would answer "installed already").
+                        RestoreMarker(marker);
+                    }
                 }
             }
             catch (Exception ex) when (IsFileProblem(ex))
             {
                 // The marker stays with what is left; the next start tries again.
+            }
+        }
+
+        private static void RestoreMarker(string marker)
+        {
+            try
+            {
+                File.WriteAllBytes(marker, Array.Empty<byte>());
+            }
+            catch (Exception ex) when (IsFileProblem(ex))
+            {
+                // Nothing more can be done here; the folder is empty and the next start looks at it again as a folder without a mark.
             }
         }
 

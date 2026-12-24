@@ -64,7 +64,12 @@
                     Text="{Binding NoneText}"
                     TextWrapping="Wrap"
                     Visibility="{Binding ShowNoneText, Converter={StaticResource BoolToVisConv}}" />
-                <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+                <!-- No horizontal scrolling: the rows are measured against the width of the window, so a long id is cut with an
+                     ellipsis and the button stays in view. -->
+                <ScrollViewer
+                    MaxHeight="240"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
                     <ItemsControl x:Name="ExtensionList" ItemsSource="{Binding Rows}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
