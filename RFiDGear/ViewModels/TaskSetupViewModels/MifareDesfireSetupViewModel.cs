@@ -2447,14 +2447,9 @@ namespace RFiDGear.ViewModel.TaskSetupViewModels
             get => appNumberCurrent;
             set
             {
-                try
-                {
-                    appNumberCurrent = value.Length > 8 ? value.ToUpper().Remove(8) : value;
-                }
-                catch
-                {
-                    appNumberCurrent = value.ToUpper();
-                }
+                // A task that never had a current application (the tasks of the Type 4 preset, a project saved without it) hands over null,
+                // as does the copy that the dialog makes of it: the same form as AppNumberNew.
+                appNumberCurrent = value != null && value.Length > 8 ? value.ToUpper().Remove(8) : value;
                 IsValidAppNumberCurrent = TryParseDesfireAppId(value, out appNumberCurrentAsInt);
                 OnPropertyChanged(nameof(AppNumberCurrent));
                 OnPropertyChanged(nameof(IsAppKeyChangeEnabled));
