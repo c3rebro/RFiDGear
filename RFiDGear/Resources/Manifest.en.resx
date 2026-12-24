@@ -484,6 +484,9 @@ slot of an available reader</value>
   <data name="menuItemAddNfcType4Tasks" xml:space="preserve">
     <value>Add NFC Type 4 Tag Tasks (Desfire)</value>
   </data>
+  <data name="menuItemAddNfcType4TasksToolTip" xml:space="preserve">
+    <value>Adds five ordinary Desfire tasks to the end of the project that make a blank Desfire card an NFC Forum Type 4 tag: the application with its ISO names, the capability container, the NDEF file, and the container written and set to read-only. Nothing is sent to a card until you run the tasks.</value>
+  </data>
   <data name="messageBoxNfcType4TasksAddedCaption" xml:space="preserve">
     <value>NFC Type 4 tag tasks</value>
   </data>

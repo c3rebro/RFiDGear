@@ -3,6 +3,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
+using Serilog.Events;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
 
@@ -10,6 +11,7 @@ using RFiDGear.Infrastructure;
 using RFiDGear.Infrastructure.AccessControl;
 using RFiDGear.Infrastructure.Tasks;
 using RFiDGear.Models;
+using RFiDGear.UI.MVVMDialogs.ViewModels.Interfaces;
 using RFiDGear.ViewModel.TaskSetupViewModels;
 
 using Xunit;
@@ -311,6 +313,64 @@ namespace RFiDGear.Tests
                 // The data of the write is saved with the task, and what is written is the whole container.
                 Assert.True(tasks[3].TryGetDesfireWritePayload(out var payload, out var problem), problem);
                 Assert.Equal("000F20003A00340406E10408000000", Convert.ToHexString(payload));
+            });
+        }
+
+        // A double click on a task opens a copy of it: every public property of the task is copied into the view model of the dialog.
+        // The tasks of the preset are made with the default constructor, which leaves some strings null, and a setter that took the length
+        // of its value ended in a NullReferenceException (found by hand on 2026-12-23 in a debug build: AppNumberCurrent). The constructor
+        // of the dialog catches and logs everything, so in a normal run that was no crash but a dialog whose copy stopped half way and
+        // went on with defaults: the test looks at the log, and at the values that the person relies on.
+        private static void AssertOpensWithEverythingCopied(MifareDesfireSetupViewModel task)
+        {
+            using var logs = CapturedLogs.Install();
+
+            var editor = new MifareDesfireSetupViewModel(task, new ObservableCollection<IDialogViewModel>());
+
+            Assert.Empty(logs.From(nameof(MifareDesfireSetupViewModel)).Where(entry => entry.Level == LogEventLevel.Error));
+            Assert.Equal(task.SelectedTaskType, editor.SelectedTaskType);
+            Assert.Equal(task.CurrentTaskIndex, editor.CurrentTaskIndex);
+            Assert.Equal(task.SelectedTaskDescription, editor.SelectedTaskDescription);
+            Assert.Equal(task.SelectedExecuteConditionTaskIndex, editor.SelectedExecuteConditionTaskIndex);
+            Assert.Equal(task.SelectedExecuteConditionErrorLevel, editor.SelectedExecuteConditionErrorLevel);
+            Assert.Equal(task.AppNumberNew, editor.AppNumberNew);
+            Assert.Equal(task.AppNumberCurrent, editor.AppNumberCurrent);
+            Assert.Equal(task.IsoAppFileId, editor.IsoAppFileId);
+            Assert.Equal(task.IsoAppDfName, editor.IsoAppDfName);
+            Assert.Equal(task.IsoNewFileId, editor.IsoNewFileId);
+            Assert.Equal(task.FileNumberCurrent, editor.FileNumberCurrent);
+            Assert.Equal(task.FileSizeCurrent, editor.FileSizeCurrent);
+            Assert.Equal(task.SelectedDesfireAppKeyEncryptionTypeCreateNewApp, editor.SelectedDesfireAppKeyEncryptionTypeCreateNewApp);
+        }
+        [Fact]
+        public async Task EveryTask_CanBeOpenedForEditing_AsADoubleClickDoes_WithEverythingCopied()
+        {
+            await OnSta(() =>
+            {
+                foreach (var task in Tasks())
+                {
+                    AssertOpensWithEverythingCopied(task);
+                }
+            });
+        }
+
+        [Fact]
+        public async Task EveryTask_CanBeOpenedForEditing_AfterTheProjectWasSavedAndLoaded_WithEverythingCopied()
+        {
+            await OnSta(() =>
+            {
+                var model = new ChipTaskHandlerModel();
+                Type4TagPreset.AddTo(model.TaskCollection);
+                var serializer = new XmlSerializer(typeof(ChipTaskHandlerModel));
+                using var stream = new MemoryStream();
+                serializer.Serialize(stream, model);
+                stream.Position = 0;
+                var loaded = (ChipTaskHandlerModel)serializer.Deserialize(stream)!;
+
+                foreach (var task in loaded.TaskCollection.Cast<MifareDesfireSetupViewModel>())
+                {
+                    AssertOpensWithEverythingCopied(task);
+                }
             });
         }
     }
