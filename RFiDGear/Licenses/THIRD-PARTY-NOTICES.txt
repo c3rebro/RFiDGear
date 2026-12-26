@@ -42,13 +42,23 @@ a look at its license.
                    copy is components\LibLogicalAccessNet-LICENSE.txt. The metadata of the NuGet
                    package names the license of the main repository.
 
+  The package LibLogicalAccessNetCE 3.7.0 states 69e43b5e487d7ced57a889a3b3a0e4514ed19cd9 as the
+  commit it was built from (its metadata names the repository of the main project; the commit is
+  one of the wrapper repository). The tag 3.7.0 of the wrapper repository is the next commit: it
+  changes the version number and adds 17 lines to two SWIG interface files. The package gives
+  https://github.com/liblogicalaccess/liblogicalaccess/blob/master/LICENSE.LibLogicalAccess.txt as the
+  address of its license; that file does not exist (looked at on 2026-12-26), and the file LICENSE
+  of the main repository is the LGPL 3.0. Which of the two versions of the license governs the
+  wrapper is for its authors to say; the texts of both are in this folder.
+
   The wrapper is used unchanged. The native libraries are the ones of the package 3.7.0.2 of the
   project, byte for byte, except ONE file: mifareultralightcards.dll (x64), the plugin of
   the MIFARE Ultralight and NFC Type 2 tags, was built again from the tag 3.7.0 with two fixes of
   its NFC Type 2 service (readNDEF() never returned, and writeNDEF() wrote a wrong value into the
   one-time programmable capability container of the tag; eraseNDEF() now leaves the control TLVs
-  of the tag alone). The two fixes were sent to the project:
-  https://github.com/liblogicalaccess/liblogicalaccess/pull/234 and .../pull/235. The source of
+  of the tag alone). The two fixes were sent to the project and are merged into its develop branch
+  (https://github.com/liblogicalaccess/liblogicalaccess/pull/234 and .../pull/235, 22 December
+  2026); no release of the project has them yet. The source of
   the changed library is https://github.com/c3rebro/liblogicalaccess, branch
   rfidgear/3.7.0-ndef-fixes (commit 0808a70a2b85f3cd85058ffebe2416f114a4a468: the tag 3.7.0 and
   three commits). The package 3.7.0.3-rfidgear.2 is made from the package 3.7.0.2 and that dll
@@ -56,7 +66,8 @@ a look at its license.
   which also says how the dll was built; it is a plain NuGet package in the folder
   ThirdParty\LibLogicalAccess\packages of that repository. It has no files for 32-bit Windows
   and none for Linux (RFiDGear runs on 64-bit Windows only). RFiDGear itself does not call the
-  changed functions. When the project releases the fixes, the package of the project replaces it.
+  changed functions. When the project releases the fixes (3.9.0 is expected), the package of the project
+  replaces it.
 
   In the setup of the free edition the libraries are separate dll files in the folder of
   RFiDGear.exe, loaded at run time, so that a person can
@@ -72,8 +83,20 @@ a look at its license.
     nlohmann/json 3.12.0   MIT license, a header-only library; Copyright (c) 2013-2025 Niels Lohmann:
                       components\nlohmann_json-LICENSE.txt
     zlib 1.3.1        components\zlib-LICENSE.txt
-    cppkcs11 1.2      the wrapper of PKCS#11 of the LibLogicalAccess project
-                      (https://github.com/liblogicalaccess/cppkcs11; its repository states no license)
+    cppkcs11 1.2      the wrapper of PKCS#11 of the LibLogicalAccess project (the file cppkcs11.dll of the
+                      package): https://github.com/liblogicalaccess/cppkcs11. The repository has had the
+                      file LICENSE.LGPL.txt since 2018, which is the text of the LGPL 3.0 (LGPL-3.0.txt in
+                      this folder); its README and its build recipe name no license. The recipe of the tag
+                      3.7.0 asks for the version 1.2 and names no revision. The commits of that version are
+                      1b73f3e (2024-08), 9110977 (2025-01, the move to Conan 2) and 350142e (2026-12, after
+                      the release of 3.7.0); the second is the likely one, but the package does not say.
+                      It brings the header files of "RSA Security Inc. PKCS #11 Cryptographic Token
+                      Interface (Cryptoki)" (pkcs11.h, pkcs11t.h, cryptoki.h). Their notice grants the use
+                      and derived works, provided that the software is identified in all material that
+                      mentions it as "RSA Security Inc. PKCS #11 Cryptographic Token Interface (Cryptoki)",
+                      and a derived work as "derived from the RSA Security Inc. PKCS #11 Cryptographic
+                      Token Interface (Cryptoki)". The headers tc_library.h and admin_tce.h of the
+                      repository carry no notice at their start.
   How each of them is linked into each of the dlls was not looked at; their notices are the ones of
   their projects.
 
