@@ -97,6 +97,9 @@ a look at its license.
                       and a derived work as "derived from the RSA Security Inc. PKCS #11 Cryptographic
                       Token Interface (Cryptoki)". The headers tc_library.h and admin_tce.h of the
                       repository carry no notice at their start.
+                      On the develop branch of the project, cppkcs11 is replaced by a small PKCS#11 client
+                      in the plugin (commit aeed8390, 2026-12-24), and the repository of cppkcs11 is
+                      archived; a release with that change does not use it any more.
   How each of them is linked into each of the dlls was not looked at; their notices are the ones of
   their projects.
 
