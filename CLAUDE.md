@@ -1418,6 +1418,17 @@ extension go into the Store package only, with `-ExtensionNotice`. GemBox.Pdf
 is a commercial component in its free mode (`DEVELOPER_NOTES.md` says what is
 open).
 
+Code that was taken over from an example, a snippet or another project is
+listed in section 10 of `THIRD-PARTY-NOTICES.txt` with what is known of its
+terms. Do not put code into the repository from a source that has no license:
+the first extension system (2018) came from an example whose header said "All
+rights reserved" and had no license, and `MefHelper`, `ViewModelLocator` and
+the small contract types (`ExportViewModel`, `IViewModelMetadata`,
+`UiExtensionAttribute`, `IUIExtension`, `IUIExtensionDetails`) were written
+anew for 2.2.0. Only the names of their public members are left, because
+extensions that were built earlier and the MEF metadata depend on them (issue
+480).
+
 ## Key Dependencies
 
 | Package | Purpose |

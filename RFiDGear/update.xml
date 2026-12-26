@@ -125,6 +125,11 @@ Changed:
 - The notice that RFiDGear has to be restarted (after a change of the language, and after
   an uninstall of an extension) asks first when another program is running tasks through the
   external control; before, it ended the program at once.
+- The source files of the extension loader (MefHelper), of the locator that gives the windows
+  their view models (ViewModelLocator) and of the small contracts of the extension SDK were
+  written anew. They had started from an example whose author gave no license. Only the names
+  of public members are kept, so extensions that were built earlier keep working.
+  THIRD-PARTY-NOTICES.txt (section 10) says where the old files came from.
 
 Fixed:
 - settings.xml is written in one step (a file of its own replaces the old one), so that a

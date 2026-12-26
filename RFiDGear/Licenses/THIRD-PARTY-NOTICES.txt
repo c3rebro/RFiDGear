@@ -277,3 +277,31 @@ a look at its license.
   NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
   DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+
+10. Source code taken over from other sources
+---------------------------------------------
+
+  Some source files of RFiDGear were not written from nothing but taken from an example or a snippet
+  of another author. RFiDGear is MIT licensed; this section says where such code came from, what is
+  known of its terms, and what became of it.
+
+  The extension loader and the view model locator (the extension system of 2018)
+      In March 2018 the first version of the extension system was taken from "MefMvvm", an example
+      of Computer DJ: the classes MefHelper, ViewModelLocator, ExportViewModel and
+      IViewModelMetadata, and, in the extension SDK, UiExtensionAttribute, IUIExtension and
+      IUIExtensionDetails. The file MefHelper.cs said "This code is copyright (c) 2009 Computer DJ.
+      All rights reserved." and named "Rick" in its change log; the other files of the example said
+      "Copyright (c) CompDJ. All rights reserved." (2010, 2011). The copy came with no license text
+      and no address of its source, and no license of that example is known.
+      The property descriptors in the first ViewModelLocator are the ones of a "CommandMap" snippet
+      for binding to commands by name that is copied in many places; its author and its terms are
+      not known here either.
+      These files were rewritten for version 2.2.0: the header, the change log, the layout and the
+      way the locator makes its members visible to WPF are new, and the logic of the loader
+      (probing of each extension, the editions, installed packages) is code of RFiDGear. What is
+      left of the example is the names of public members: extensions that were built earlier depend
+      on them, and MEF reads the metadata of an export by the names of the properties. The
+      versions up to 2.1.1 still have the headers and the layout of the example, and so has the
+      history of the source repository.
