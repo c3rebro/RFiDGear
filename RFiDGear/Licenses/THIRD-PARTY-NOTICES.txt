@@ -288,20 +288,50 @@ a look at its license.
   known of its terms, and what became of it.
 
   The extension loader and the view model locator (the extension system of 2018)
-      In March 2018 the first version of the extension system was taken from "MefMvvm", an example
-      of Computer DJ: the classes MefHelper, ViewModelLocator, ExportViewModel and
+      In March 2018 the first version of the extension system was taken from "MefMvvm", the sample of
+      a blog post by "Rick" of Computer DJ: "Using MEF to link view model locator and load assembly UIs
+      dynamically" (Rick's Ramblings, 24 January 2011,
+      https://rickrat.wordpress.com/2011/01/24/using-mef-to-link-view-model-locator-and-load-assembly-uis-dynamically/).
+      The sample was a download from the site compdj.com; the address that it was taken from does not
+      work any more. The classes taken were MefHelper, ViewModelLocator, ExportViewModel and
       IViewModelMetadata, and, in the extension SDK, UiExtensionAttribute, IUIExtension and
-      IUIExtensionDetails. The file MefHelper.cs said "This code is copyright (c) 2009 Computer DJ.
-      All rights reserved." and named "Rick" in its change log; the other files of the example said
-      "Copyright (c) CompDJ. All rights reserved." (2010, 2011). The copy came with no license text
-      and no address of its source, and no license of that example is known.
-      The property descriptors in the first ViewModelLocator are the ones of a "CommandMap" snippet
-      for binding to commands by name that is copied in many places; its author and its terms are
-      not known here either.
+      IUIExtensionDetails.
+      The file MefHelper.cs said "This code is copyright (c) 2009 Computer DJ. All rights reserved."
+      and named "Rick" in its change log; the other files of the sample said "Copyright (c) CompDJ. All
+      rights reserved." (2010, 2011). The post gives no license for the sample (it says "It's a
+      beginning for you to start with"), and the copy had none. The post says that its view model
+      locator was taken, with changes, from the CodeProject article "Blendable MVVM ViewModelLocator
+      using MEF"; the license of that article was not looked at. The property descriptors in the
+      locator carried the comments of a "CommandMap" snippet for binding to commands by name that is
+      copied in many places; its author and its terms are not known.
       These files were rewritten after the Store edition 2.2.0: the header, the change log, the
       layout and the way the locator makes its members visible to WPF are new, and the logic of the
-      loader (probing of each extension, the editions, installed packages) is code of RFiDGear.
-      What is left of the example is the names of public members: extensions that were built
-      earlier depend on them, and MEF reads the metadata of an export by the names of the
-      properties. The setup of the free edition up to 2.1.1 and the Store edition 2.2.0 still have
-      the headers and the layout of the example, and so has the history of the source repository.
+      loader (probing of each extension, the editions, installed packages) is code of RFiDGear. What is
+      left of the sample is the names of public members: extensions that were built earlier depend
+      on them, and MEF reads the metadata of an export by the names of the properties. The setup of
+      the free edition up to 2.1.1 and the Store edition 2.2.0 still have the headers and the layout of
+      the sample, and so has the history of the source repository.
+
+  A method of the dialog behavior
+      RFiDGear\UI\MVVMDialogs\Behaviors\DialogBehavior.cs had a method that asks whether a type is
+      built from a generic type (IsAssignableToGenericType). Its comment said "courtesy James
+      Fraumeni/StackOverflow" and gave the address of an answer to the question
+      https://stackoverflow.com/questions/74616/ (answer 1075059). Stack Overflow publishes such
+      answers under the license Creative Commons Attribution-ShareAlike (the version depends on the
+      date of the answer). The method was written anew after the Store edition 2.2.0 and no longer
+      has anything of that answer; the versions up to 2.2.0 still have it, with its credit.
+
+  The dialog library (RFiDGear\UI\MVVMDialogs)
+      The dialog behavior, the presenters and the dialog view models were first a project of their
+      own in the source repository (MVVMDialogs, April 2018) whose assembly information said
+      "Copyright 2014 Mark Feldman". It is believed to be the library "MVVM Dialogs" of Mark Feldman,
+      who wrote an article about it. The copy came without a license text and the license of the
+      original was not looked at. The files carry no notice of their own; the name is given here.
+
+  The CRC calculation (RFiDGear\Helpers\ByteArray.cs, namespace CRCTool)
+      Based on the file CRCTool.cs of Jim Blackler (the address in the source file is
+      svn.jimblackler.net, "PersistentObjects"). The notice of the original, which stays in the
+      source file, says: "Copyright (c) 2003 Thoraxcentrum, Erasmus MC, The Netherlands. Written by
+      Marcel de Wijs with help from a lot of others, especially Stefan Nelwan. This code is for free. I
+      ported it from several different sources to C#." and "JB mods: made private functions that are
+      not used externally, March 07." It names no license; that is all that is known of its terms.

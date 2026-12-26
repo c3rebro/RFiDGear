@@ -1420,14 +1420,17 @@ open).
 
 Code that was taken over from an example, a snippet or another project is
 listed in section 10 of `THIRD-PARTY-NOTICES.txt` with what is known of its
-terms. Do not put code into the repository from a source that has no license:
-the first extension system (2018) came from an example whose header said "All
-rights reserved" and had no license, and `MefHelper`, `ViewModelLocator` and
-the small contract types (`ExportViewModel`, `IViewModelMetadata`,
-`UiExtensionAttribute`, `IUIExtension`, `IUIExtensionDetails`) were written
-anew after the Store edition 2.2.0, which still has the old files. Only the
-names of their public members are left, because extensions that were built
-earlier and the MEF metadata depend on them (issue 480).
+terms. Do not put code into the repository from a source that has no license.
+The first extension system (2018) came from the sample of a blog post whose
+header said "All rights reserved" and which had no license, and a method of
+the dialog behavior from a Stack Overflow answer (CC BY-SA). `MefHelper`,
+`ViewModelLocator`, the small contract types (`ExportViewModel`,
+`IViewModelMetadata`, `UiExtensionAttribute`, `IUIExtension`,
+`IUIExtensionDetails`) and that method were written anew after the Store
+edition 2.2.0, which still has the old files. Only the names of the public
+members are left, because extensions that were built earlier and the MEF
+metadata depend on them (issue 480). The CRC part of `ByteArray.cs` and the
+dialog library are named in section 10 and were not changed.
 
 ## Key Dependencies
 
