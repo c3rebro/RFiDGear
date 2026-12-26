@@ -5,6 +5,7 @@ using System.ComponentModel.Composition.Primitives;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using RFiDGear.Contracts;
 using RFiDGear.ExtensionSdk;
 using RFiDGear.Infrastructure;
@@ -14,18 +15,13 @@ using RFiDGear.Infrastructure.ExtensionPackages;
 using RFiDGear.UI.UIExtensions.Interfaces;
 using Serilog;
 
-// Template version 1.2.0.2. Code developed for framework v2.0.50727.3074
-// This code is copyright (c) 2009 Computer DJ. All rights reserved.
-
 /// <summary>
-/// Managed Extensibility Framework Helper Class
+/// Finds the MEF parts of the application and of its extensions and builds the one <see cref="CompositionContainer"/> of the
+/// process from them.
 /// </summary>
 /// <remarks>
-/// Singleton object
-/// -- Change Log --------------------------------------------------------
-/// 4/5/2009 11:55:06 PM by Rick - Initial Creation
-/// 7/15/2009 10:00:00 PM by Rick - Changed to MEF Preview 6 (Net 4.0)
-/// 
+/// One instance serves the whole process (<see cref="Instance"/>). The folders that are scanned for extensions depend on the
+/// edition, and an extension that fails to load is skipped without stopping the others.
 /// </remarks>
 public sealed class MefHelper : IDisposable
 {
@@ -60,12 +56,10 @@ public sealed class MefHelper : IDisposable
     /// </summary>
     private static Assembly HostAssembly => typeof(MefHelper).Assembly;
 
-    #region Constructor / Destructor
-
     /// <summary>
-    /// The starting point for this class
+    /// Creates the instance of the application: the edition, the folders of the machine and the folder of the user are those
+    /// of the process.
     /// </summary>
-    /// <remarks></remarks>
     private MefHelper()
         : this(
             EditionPolicy.Current,
@@ -96,13 +90,13 @@ public sealed class MefHelper : IDisposable
 
         if (edition.AllowExternalExtensions)
         {
-            _ExtensionsPath = BuildExtensionsPath(programDataPath, HostAssembly.GetName().Name);
+            _extensionsPath = BuildExtensionsPath(programDataPath, HostAssembly.GetName().Name);
             _userExtensionsPath = userExtensionsRoot;
-            EnsureExtensionsDirectoryExists(_ExtensionsPath);
+            EnsureExtensionsDirectoryExists(_extensionsPath);
         }
         else
         {
-            _ExtensionsPath = BuildPackagedExtensionsPath(baseDirectory);
+            _extensionsPath = BuildPackagedExtensionsPath(baseDirectory);
             _userExtensionsPath = string.Empty;
         }
     }
@@ -122,80 +116,51 @@ public sealed class MefHelper : IDisposable
     /// </param>
     internal MefHelper(string extensionsPath, Assembly hostAssembly, Func<string, ComposablePartCatalog> catalogFactory = null, string userExtensionsPath = null)
     {
-        _ExtensionsPath = extensionsPath ?? string.Empty;
+        _extensionsPath = extensionsPath ?? string.Empty;
         _hostAssembly = hostAssembly ?? throw new ArgumentNullException(nameof(hostAssembly));
         _catalogFactory = catalogFactory ?? CreateAssemblyCatalog;
         _userExtensionsPath = userExtensionsPath ?? string.Empty;
     }
 
-    #region IDisposable Members
-
+    /// <summary>
+    /// Lets go of the container and of the folder of the installed extensions. The instance of the application lives until the
+    /// process ends, so this is for a helper that a test made.
+    /// </summary>
     void IDisposable.Dispose()
     {
-        _Container?.Dispose();
-        _Container = null;
+        var container = _container;
+        _container = null;
+        container?.Dispose();
 
-        // The application's helper lives until the process ends; one that is disposed earlier (a test) lets go of the folder.
         _folderGuard?.Dispose();
         _folderGuard = null;
     }
 
-    #endregion
+    private CompositionContainer _container;
 
-    #endregion
+    /// <summary>
+    /// The container of the process; <c>null</c> until <see cref="Compose"/> or <see cref="EnsureCompose"/> ran.
+    /// </summary>
+    public CompositionContainer Container => _container;
 
-    #region Public
+    private string _extensionsPath = string.Empty;
 
-    #region Public Property Declarations
-
-    private CompositionContainer _Container = null;
-    public CompositionContainer Container => _Container;
-
-    private string _ExtensionsPath = "";
+    /// <summary>
+    /// The machine-wide folder that is scanned for <c>RFiDGear.Extensions*.dll</c>; empty when the edition has none.
+    /// </summary>
     public string ExtensionsPath
     {
-        get => _ExtensionsPath;
-        set
-        {
-            if (!(_ExtensionsPath == value))
-            {
-                _ExtensionsPath = value;
-            }
-        }
+        get => _extensionsPath;
+        set => _extensionsPath = value;
     }
 
-    #endregion
+    // Made on the first use. When the constructor throws, nothing is kept and the next use tries again.
+    private static readonly Lazy<MefHelper> Shared = new Lazy<MefHelper>(() => new MefHelper(), LazyThreadSafetyMode.PublicationOnly);
 
-    #region Public Static Property Declarations
-
-    // Properties
-    public static MefHelper Instance
-    {
-        get
-        {
-            if ((MefHelper._instance == null))
-            {
-                lock (MefHelper.syncRoot)
-                {
-                    if ((MefHelper._instance == null))
-                    {
-                        MefHelper._instance = new MefHelper();
-                    }
-                }
-            }
-
-            return MefHelper._instance;
-        }
-    }
-
-    // Fields
-    //ModReq(IsVolatile)
-    private static MefHelper _instance;
-
-    private static object syncRoot = new object();
-    #endregion
-
-    #region Public Methods
+    /// <summary>
+    /// The helper of the application.
+    /// </summary>
+    public static MefHelper Instance => Shared.Value;
 
     /// <summary>
     /// What happened to each extension assembly during the last <see cref="Compose"/>: loaded, or skipped with the
@@ -204,7 +169,7 @@ public sealed class MefHelper : IDisposable
     internal IReadOnlyList<ExtensionLoadResult> LastLoadResults => _lastLoadResults;
 
     /// <summary>
-    /// Composes the application and all MEF attributed components
+    /// Builds the container of the process from the application itself and from the extensions that can be loaded.
     /// </summary>
     /// <remarks>
     /// A broken extension never prevents the others, or the application, from loading. Each extension is probed
@@ -241,7 +206,7 @@ public sealed class MefHelper : IDisposable
         }
 
         _lastLoadResults = results;
-        _Container = container;
+        _container = container;
     }
 
     // Leaves a marker in the version folder of each installed copy that was loaded (see ExtensionPackageLayout).
@@ -258,7 +223,7 @@ public sealed class MefHelper : IDisposable
     /// </summary>
     public void EnsureCompose()
     {
-        if (_Container == null)
+        if (_container == null)
         {
             Compose();
         }
@@ -707,9 +672,4 @@ public sealed class MefHelper : IDisposable
         return Directory.EnumerateFiles(catalogPath, ExtensionAssemblySearchPattern, SearchOption.TopDirectoryOnly)
             .ToList();
     }
-
-    #endregion
-
-    #endregion
-
 }
