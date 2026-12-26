@@ -56,8 +56,9 @@ a look at its license.
   the MIFARE Ultralight and NFC Type 2 tags, was built again from the tag 3.7.0 with two fixes of
   its NFC Type 2 service (readNDEF() never returned, and writeNDEF() wrote a wrong value into the
   one-time programmable capability container of the tag; eraseNDEF() now leaves the control TLVs
-  of the tag alone). The two fixes were sent to the project:
-  https://github.com/liblogicalaccess/liblogicalaccess/pull/234 and .../pull/235. The source of
+  of the tag alone). The two fixes were sent to the project and are merged into its develop branch
+  (https://github.com/liblogicalaccess/liblogicalaccess/pull/234 and .../pull/235, 22 December
+  2026); no release of the project has them yet. The source of
   the changed library is https://github.com/c3rebro/liblogicalaccess, branch
   rfidgear/3.7.0-ndef-fixes (commit 0808a70a2b85f3cd85058ffebe2416f114a4a468: the tag 3.7.0 and
   three commits). The package 3.7.0.3-rfidgear.2 is made from the package 3.7.0.2 and that dll
@@ -65,7 +66,8 @@ a look at its license.
   which also says how the dll was built; it is a plain NuGet package in the folder
   ThirdParty\LibLogicalAccess\packages of that repository. It has no files for 32-bit Windows
   and none for Linux (RFiDGear runs on 64-bit Windows only). RFiDGear itself does not call the
-  changed functions. When the project releases the fixes, the package of the project replaces it.
+  changed functions. When the project releases the fixes (3.9.0 is expected), the package of the project
+  replaces it.
 
   In the setup of the free edition the libraries are separate dll files in the folder of
   RFiDGear.exe, loaded at run time, so that a person can
