@@ -175,14 +175,18 @@ namespace RFiDGear.Tests
         [ExportViewModel(ExportedByLookup.ExportName)]
         public sealed class ExportedByLookup
         {
-            public const string ExportName = "ExportedByLookupViewModel";
+            internal const string ExportName = "ExportedByLookupViewModel";
+
+            public string Title => nameof(ExportedByLookup);
         }
 
         /// <summary>A view model that only the binding test exports.</summary>
         [ExportViewModel(ExportedByBinding.ExportName)]
         public sealed class ExportedByBinding
         {
-            public const string ExportName = "ExportedByBindingViewModel";
+            internal const string ExportName = "ExportedByBindingViewModel";
+
+            public string Title => nameof(ExportedByBinding);
         }
 
         private static string UniqueName() => "Vm_" + Guid.NewGuid().ToString("N");
