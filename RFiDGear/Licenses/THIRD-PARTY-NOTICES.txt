@@ -298,10 +298,10 @@ a look at its license.
       The property descriptors in the first ViewModelLocator are the ones of a "CommandMap" snippet
       for binding to commands by name that is copied in many places; its author and its terms are
       not known here either.
-      These files were rewritten for version 2.2.0: the header, the change log, the layout and the
-      way the locator makes its members visible to WPF are new, and the logic of the loader
-      (probing of each extension, the editions, installed packages) is code of RFiDGear. What is
-      left of the example is the names of public members: extensions that were built earlier depend
-      on them, and MEF reads the metadata of an export by the names of the properties. The
-      versions up to 2.1.1 still have the headers and the layout of the example, and so has the
-      history of the source repository.
+      These files were rewritten after the Store edition 2.2.0: the header, the change log, the
+      layout and the way the locator makes its members visible to WPF are new, and the logic of the
+      loader (probing of each extension, the editions, installed packages) is code of RFiDGear.
+      What is left of the example is the names of public members: extensions that were built
+      earlier depend on them, and MEF reads the metadata of an export by the names of the
+      properties. The setup of the free edition up to 2.1.1 and the Store edition 2.2.0 still have
+      the headers and the layout of the example, and so has the history of the source repository.

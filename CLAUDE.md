@@ -1425,9 +1425,9 @@ the first extension system (2018) came from an example whose header said "All
 rights reserved" and had no license, and `MefHelper`, `ViewModelLocator` and
 the small contract types (`ExportViewModel`, `IViewModelMetadata`,
 `UiExtensionAttribute`, `IUIExtension`, `IUIExtensionDetails`) were written
-anew for 2.2.0. Only the names of their public members are left, because
-extensions that were built earlier and the MEF metadata depend on them (issue
-480).
+anew after the Store edition 2.2.0, which still has the old files. Only the
+names of their public members are left, because extensions that were built
+earlier and the MEF metadata depend on them (issue 480).
 
 ## Key Dependencies
 
