@@ -2,6 +2,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.ComponentModel.Composition;
+using System.ComponentModel.Composition.Hosting;
 using System.Dynamic;
 using System.Linq;
 
@@ -25,6 +26,26 @@ namespace RFiDGear.Infrastructure.DI
     {
         // The view models by their name, shared by every locator of the process.
         private static readonly ConcurrentDictionary<string, object> KnownViewModels = new ConcurrentDictionary<string, object>(StringComparer.Ordinal);
+
+        // Where the exports come from; the container of the application unless a test says otherwise.
+        private readonly Func<CompositionContainer> _containerSource;
+
+        /// <summary>
+        /// Creates a locator that takes the view models from the container of the application.
+        /// </summary>
+        public ViewModelLocator()
+            : this(ContainerOfTheApplication)
+        {
+        }
+
+        /// <summary>
+        /// Creates a locator that takes the view models from another container: the test seam.
+        /// </summary>
+        /// <param name="containerSource">Gives the container to compose the locator from; may give <c>null</c>.</param>
+        internal ViewModelLocator(Func<CompositionContainer> containerSource)
+        {
+            _containerSource = containerSource ?? throw new ArgumentNullException(nameof(containerSource));
+        }
 
         /// <summary>
         /// The exported view models, filled when this locator composes itself on its first lookup.
@@ -102,8 +123,7 @@ namespace RFiDGear.Infrastructure.DI
         {
             if (ViewModels == null)
             {
-                MefHelper.Instance.EnsureCompose();
-                MefHelper.Instance.Container?.ComposeParts(this);
+                _containerSource()?.ComposeParts(this);
             }
 
             var viewModel = ViewModels
@@ -116,6 +136,12 @@ namespace RFiDGear.Infrastructure.DI
             }
 
             return viewModel;
+        }
+
+        private static CompositionContainer ContainerOfTheApplication()
+        {
+            MefHelper.Instance.EnsureCompose();
+            return MefHelper.Instance.Container;
         }
     }
 }

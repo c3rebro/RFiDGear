@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel.Composition.Hosting;
 using System.Dynamic;
 using System.Threading.Tasks;
 using System.Windows;
@@ -110,6 +111,78 @@ namespace RFiDGear.Tests
 
             Assert.True(Get(new ViewModelLocator(), name, out var found));
             Assert.Same(viewModel, found);
+        }
+
+        [Fact]
+        public void TheFirstLookup_TakesTheViewModelFromTheContainer_AndAnotherLocatorHandsOutTheSameOne()
+        {
+            using var container = new CompositionContainer(new TypeCatalog(typeof(ExportedByLookup)));
+
+            // Nothing was set before: the view model comes out of the exports, by the name of its [ExportViewModel].
+            Assert.True(Get(new ViewModelLocator(() => container), ExportedByLookup.ExportName, out var first));
+            Assert.IsType<ExportedByLookup>(first);
+
+            // The application has more than one locator in XAML. The second one has no container to ask and still finds it.
+            Assert.True(Get(new ViewModelLocator(() => null!), ExportedByLookup.ExportName, out var second));
+            Assert.Same(first, second);
+        }
+
+        [Fact]
+        public async Task AWpfBinding_ResolvesTheViewModelFromTheContainerOnTheFirstLookup()
+        {
+            using var container = new CompositionContainer(new TypeCatalog(typeof(ExportedByBinding)));
+
+            await StaTestRunner.RunOnStaThreadAsync(() =>
+            {
+                // The shape of the main window, with a container of the test in place of the one of the application.
+                var window = new FrameworkElement();
+                BindingOperations.SetBinding(
+                    window,
+                    FrameworkElement.DataContextProperty,
+                    new Binding(ExportedByBinding.ExportName) { Source = new ViewModelLocator(() => container) });
+                Assert.IsType<ExportedByBinding>(window.DataContext);
+
+                // The locator that the DESFire task view declares hands out the same instance.
+                var other = new FrameworkElement();
+                BindingOperations.SetBinding(
+                    other,
+                    FrameworkElement.DataContextProperty,
+                    new Binding(ExportedByBinding.ExportName) { Source = new ViewModelLocator(() => null!) });
+                Assert.Same(window.DataContext, other.DataContext);
+            });
+        }
+
+        [Fact]
+        public void ALookupWithoutAContainer_LogsTheFailureAndAnswersWithNothing()
+        {
+            using var logs = CapturedLogs.Install();
+            var name = UniqueName();
+
+            var handled = new ViewModelLocator(() => null!).TryGetMember(new NameOnlyGetBinder(name), out var resolved);
+
+            Assert.True(handled);
+            Assert.Null(resolved);
+            Assert.Single(logs.From(nameof(ViewModelLocator)), e => e.Level == Serilog.Events.LogEventLevel.Error);
+        }
+
+        [Fact]
+        public void TheContainerSource_MustBeGiven()
+        {
+            Assert.Throws<ArgumentNullException>(() => new ViewModelLocator(null!));
+        }
+
+        /// <summary>A view model that only the first lookup test exports.</summary>
+        [ExportViewModel(ExportedByLookup.ExportName)]
+        public sealed class ExportedByLookup
+        {
+            public const string ExportName = "ExportedByLookupViewModel";
+        }
+
+        /// <summary>A view model that only the binding test exports.</summary>
+        [ExportViewModel(ExportedByBinding.ExportName)]
+        public sealed class ExportedByBinding
+        {
+            public const string ExportName = "ExportedByBindingViewModel";
         }
 
         private static string UniqueName() => "Vm_" + Guid.NewGuid().ToString("N");
