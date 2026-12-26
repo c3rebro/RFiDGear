@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<Manifest version="2.2.0.0">
+<Manifest version="2.3.0.0">
   <CheckInterval>900</CheckInterval>
   <RemoteConfigUri>https://github.com/c3rebro/RFiDGear/releases/latest/download/update.xml</RemoteConfigUri>
   <SecurityToken>D68EF3A7-E787-4CC4-B020-878BA649B4DC</SecurityToken>
@@ -55,10 +55,10 @@ Available internal Variables
 
 ################# END OF GENERAL INFORMATION ####################
 
-Version 2.2.0.0
+Version 2.3.0.0
 -----------------------------------------------------------------
 Please read first:
-- RFiDGear 2.2.0 runs on 64-bit Windows only. There is no 32-bit setup any more: Windows 11
+- RFiDGear 2.2.0 and later runs on 64-bit Windows only. There is no 32-bit setup any more: Windows 11
   has no 32-bit edition, and the PC/SC library (LibLogicalAccess) never worked in a 32-bit
   process. The setup stops on a 32-bit Windows and leaves the installed version as it is.
 - The setup does not carry the Card Check Assistant any more. It is a package (.rfext) that
