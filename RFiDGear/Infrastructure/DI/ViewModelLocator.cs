@@ -95,6 +95,7 @@ namespace RFiDGear.Infrastructure.DI
         /// </summary>
         public static void Cleanup()
         {
+            // Nothing to do: the view models that the locator holds have no clean-up call.
         }
 
         private object Resolve(string name)

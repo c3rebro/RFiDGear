@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 using RFiDGear.UI.MVVMDialogs.Behaviors;
@@ -41,10 +42,14 @@ namespace RFiDGear.Tests
             Assert.Equal(expected, answer);
         }
 
+        // The type parameters are the point of these types: the method under test asks whether a type is built from a generic
+        // definition, so the definitions must be generic although nothing uses the parameter.
+        [SuppressMessage("Major Code Smell", "S2326:Unused type parameters should be removed", Justification = "The generic definition is what the test looks for.")]
         private interface ISample<T>
         {
         }
 
+        [SuppressMessage("Major Code Smell", "S2326:Unused type parameters should be removed", Justification = "A generic definition that is not the one that is asked for.")]
         private interface IOther<T>
         {
         }
@@ -53,6 +58,7 @@ namespace RFiDGear.Tests
         {
         }
 
+        [SuppressMessage("Major Code Smell", "S2326:Unused type parameters should be removed", Justification = "The generic base class is what the test looks for.")]
         private abstract class GenericBase<T>
         {
         }
