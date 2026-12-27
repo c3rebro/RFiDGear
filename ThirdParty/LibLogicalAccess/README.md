@@ -127,6 +127,15 @@ It reads the original package from the NuGet cache (restore the program with
 version it has restored in `%USERPROFILE%\.nuget\packages`, and it will use that
 copy whatever the file in `packages` says.
 
+**Where the fixes stand in the project:**
+
+Both pull requests are merged into the `develop` branch of
+<https://github.com/liblogicalaccess/liblogicalaccess> (234 and 235 on
+2026-12-22). A third one, for NDEF messages of 255 bytes and more (237,
+2026-12-23), is merged as well and is not part of this build. No release has
+them yet; the latest, 3.8.1, is from 2026-10-06. RFiDGear replaces this package
+when a release that has them is out (3.9.0 is expected).
+
 **When the project has released the fixes:**
 
 Delete this folder and `nuget.config`, put the version of

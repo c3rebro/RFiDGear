@@ -39,7 +39,7 @@ The original German help includes a concise hardware and OS checklist:
 
 ## Third-party components
 
-RFiDGear uses the components listed in [Licenses/THIRD-PARTY-NOTICES.txt](RFiDGear/Licenses/THIRD-PARTY-NOTICES.txt) (the same file is in the folder `Licenses` next to `RFiDGear.exe`, in both editions), with their licenses. The reader access is [LibLogicalAccess](https://github.com/liblogicalaccess/liblogicalaccess), under the GNU LGPL 3.0, used unchanged as separate dlls; the PDF reports use GemBox.Pdf, a commercial component, in its free mode.
+RFiDGear uses the components listed in [Licenses/THIRD-PARTY-NOTICES.txt](RFiDGear/Licenses/THIRD-PARTY-NOTICES.txt) (the same file is in the folder `Licenses` next to `RFiDGear.exe`, in both editions), with their licenses. The reader access is [LibLogicalAccess](https://github.com/liblogicalaccess/liblogicalaccess), under the GNU LGPL 3.0, as separate dlls, in both editions. They are the files of the project, with one exception: `mifareultralightcards.dll` is built again from a fork with two fixes for NFC tags, which the project has merged into its development branch and not released yet (see [ThirdParty/LibLogicalAccess](ThirdParty/LibLogicalAccess/README.md) and the notices for the source and the build). The PDF reports use GemBox.Pdf, a commercial component, in its free mode.
 
 ## Android Support
 
