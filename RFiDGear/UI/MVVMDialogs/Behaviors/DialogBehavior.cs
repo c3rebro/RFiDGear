@@ -356,31 +356,36 @@ namespace RFiDGear.UI.MVVMDialogs.Behaviors
             }
         }
 
-        // courtesy James Fraumeni/StackOverflow: http://stackoverflow.com/questions/74616/how-to-detect-if-type-is-another-generic-type/1075059#1075059
-        private static bool IsAssignableToGenericType(Type givenType, Type genericType)
+        /// <summary>
+        /// Tells whether a type is, implements or derives from a constructed form of a generic type, for example whether a
+        /// class is an <c>IDialogBoxPresenter&lt;T&gt;</c> for some <c>T</c>.
+        /// </summary>
+        /// <param name="givenType">The type to look at.</param>
+        /// <param name="genericDefinition">The open generic type, for example <c>typeof(IDialogBoxPresenter&lt;&gt;)</c>.</param>
+        /// <returns><c>true</c> when <paramref name="givenType"/> or one of its base types or interfaces is built from it.</returns>
+        private static bool IsAssignableToGenericType(Type givenType, Type genericDefinition)
         {
-            var interfaceTypes = givenType.GetInterfaces();
-
-            foreach (var it in interfaceTypes)
+            // The interfaces of a type include those of its base types, so one pass over them is enough.
+            if (givenType.GetInterfaces().Any(candidate => IsBuiltFrom(candidate, genericDefinition)))
             {
-                if (it.IsGenericType && it.GetGenericTypeDefinition() == genericType)
+                return true;
+            }
+
+            // The type itself and its chain of base classes.
+            for (var type = givenType; type != null; type = type.BaseType)
+            {
+                if (IsBuiltFrom(type, genericDefinition))
                 {
                     return true;
                 }
             }
 
-            if (givenType.IsGenericType && givenType.GetGenericTypeDefinition() == genericType)
-            {
-                return true;
-            }
+            return false;
+        }
 
-            Type baseType = givenType.BaseType;
-            if (baseType == null)
-            {
-                return false;
-            }
-
-            return IsAssignableToGenericType(baseType, genericType);
+        private static bool IsBuiltFrom(Type type, Type genericDefinition)
+        {
+            return type.IsGenericType && type.GetGenericTypeDefinition() == genericDefinition;
         }
     }
 }
